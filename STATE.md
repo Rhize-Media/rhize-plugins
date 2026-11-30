@@ -2,6 +2,8 @@
 
 ## Verified facts
 
+- November 30, 2026. Claude Code Desktop marks both interactive and background activity with the same entrypoint. The local macOS worker also publishes a per-process registration with its birth time, session UUID and interactive kind. The amended skill-advice trial checks these fields before assignment and reports each surface by arm. In isolated real Desktop sessions, control showed only the incumbent. A live session offered a distinct SEO skill and captured “neither / wrong_question”. The original 512 KiB transcript window missed a 1.5 MiB single-turn transcript. The 8 MiB bound preserved same-turn verification.
+
 - A native Claude verification captured a voluntary neither/wrong-question response to a genuine distinct Laya skill suggestion. Verification sessions are separate from trial data. The trial uses a session-level concurrent control and independent outcome reviews.
 
 - The live Docs connector returns tab content with nullable named ranges and rejects legacy body fields in a tab query. The agenda helper accepts the flattened connector and native single-tab formats and refuses ambiguous multi-tab documents.

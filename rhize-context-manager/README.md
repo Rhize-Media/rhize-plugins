@@ -499,4 +499,4 @@ deadline. The local service must support that header; no request is retried. Nat
 and operational deadline benchmarks retain their existing budgets and default admission.
 Waiting and unavailable responses do not establish model speed, acceptance or earned authority.
 
-Claude users can opt into a controlled trial of live skill suggestions. The working agent can challenge Laya or choose neither. [Study and measures](../docs/typed-decisions/claude-skill-advice-study.md).
+Fresh terminal and local macOS Claude Code Desktop sessions can participate in the opt-in skill trial. Half see ordinary routing alone. The working agent can challenge Laya or choose neither. [Study and measures](../docs/typed-decisions/claude-skill-advice-study.md).

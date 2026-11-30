@@ -9,10 +9,11 @@ const { instrumentSha256 } = require('./laya-instrument');
 
 const { formatSkillRef } = require('./route-core');
 
-const STUDY = 'claude-skill-advice-v1';
+const host = require('./study-host');
+const STUDY = 'claude-skill-advice-v2';
 const UUID = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
 const sha = data => crypto.createHash('sha256').update(data).digest('hex');
-const productionRoot = () => path.join(os.homedir(), '.local/share/rhize/skill-advice-study');
+const productionRoot = () => path.join(os.homedir(), '.local/share/rhize/skill-advice-study-v2');
 const root = () => process.env.RHIZE_SKILL_STUDY_ROOT || productionRoot();
 const read = file => JSON.parse(fs.readFileSync(file, 'utf8'));
 const join = path.join;
@@ -35,8 +36,12 @@ function write(file, value, replace = false) {
   }
 }
 
+function writeOnce(file, value) {
+  try { write(file, value); } catch (err) { if (err.code !== 'EEXIST') throw err; }
+}
+
 function fingerprints() {
-  const files = ['hooks.json', '../scripts/skill_study_hook.js', 'skill-router.js', 'lib/skill-study.js', 'lib/laya-instrument.js', 'lib/route-core.js',
+  const files = ['hooks.json', '../scripts/skill_study_hook.js', 'skill-router.js', 'lib/skill-study.js', 'lib/study-host.js', 'lib/laya-instrument.js', 'lib/route-core.js',
     'lib/decision-registry.js', 'lib/laya-client.js', 'lib/typed-decisions.js'];
   return sha(Buffer.concat(files.map(f => fs.readFileSync(join(__dirname, '..', f)))));
 }
@@ -56,44 +61,96 @@ function config() {
 }
 
 function sessionDir(data) {
-  if (!UUID.test(data.session_id || '') || data.agent_id || data.agent_type || data.thread_id) return null;
+  if (!UUID.test(data.session_id || '') || data.agent_id || data.agent_type || data.thread_id || data.isSidechain || data.parent_session_id) return null;
   const base = join(process.env.CLAUDE_CONFIG_DIR || join(os.homedir(), '.claude'), 'projects');
   const file = data.transcript_path || '';
   if (path.dirname(path.dirname(file)) !== base || path.basename(file) !== data.session_id + '.jsonl') return null;
   return join(root(), 'sessions', sha(data.session_id));
 }
 
+function assign(dir, cfg, data, surface, version) {
+  const session = sha(data.session_id);
+  const group = sha(STUDY + ':' + data.session_id);
+  writeOnce(join(dir, 'assignment.json'), { study: STUDY, population: cfg.population, session, surface,
+    hostVersion: version || null, config: sha(JSON.stringify(cfg)), arm: parseInt(group.slice(0, 2), 16) < 128 ? 'control' : 'live',
+    at: new Date().toISOString() });
+}
+
+function admitDesktop(dir, data, cfg, firstPrompt) {
+  const decision = join(dir, 'desktop-admission.json');
+  if (fs.existsSync(decision) && read(decision).reason !== 'interactive') return;
+  const marker = read(join(dir, 'desktop-start.json'));
+  if (marker.config !== sha(JSON.stringify(cfg)) || marker.session !== sha(data.session_id)) return;
+  const owner = host.desktopProcess();
+  const matches = owner && marker.pid === owner.pid && marker.birth === owner.birth;
+  const version = matches && host.desktopRegistration(owner, data.session_id, marker.project);
+  if (!version && !firstPrompt) return;
+  const result = { hostVersion: version || null, reason: version ? 'interactive' : 'registration_unverified' };
+  writeOnce(decision, result);
+  const accepted = read(decision);
+  if (version && accepted.reason === 'interactive') assign(dir, cfg, data, 'desktop', accepted.hostVersion);
+}
+
 function enroll(data) {
-  if (data.source !== 'startup') return;
   const dir = sessionDir(data);
   if (!dir) return;
+  if (data.source !== 'startup') {
+    if (fs.existsSync(join(dir, 'desktop-start.json')) && !fs.existsSync(join(dir, 'assignment.json'))) {
+      writeOnce(join(dir, 'desktop-admission.json'), { reason: 'continuation' });
+    }
+    return;
+  }
   const cfg = config();
   if (!cfg || (cfg.population === 'validation' && cfg.validationSession !== data.session_id)) return;
-  // Headless verification is admitted only by exact session ID in its own validation store.
-  if (cfg.population === 'live' && process.env.CLAUDE_CODE_ENTRYPOINT !== 'cli') return;
+  const entry = process.env.CLAUDE_CODE_ENTRYPOINT;
+  const desktop = entry === 'claude-desktop';
+  if (!desktop && cfg.population === 'live' && entry !== 'cli') return;
+  if (require('../skill-router').isBackgroundObserver(data)) return;
+  if (cfg.population === 'live' && fs.existsSync(join(os.homedir(), '.local/share/rhize/skill-advice-study/sessions', sha(data.session_id), 'assignment.json'))) return;
+  const owner = desktop && host.desktopProcess();
+  if (desktop && !owner) return;
   for (const p of [root(), join(root(), 'sessions'), dir]) privateDir(p);
-  const group = sha(STUDY + ':' + data.session_id);
-  write(join(dir, 'assignment.json'), { study: STUDY, population: cfg.population, session: sha(data.session_id),
-    config: sha(JSON.stringify(cfg)), arm: parseInt(group.slice(0, 2), 16) < 128 ? 'control' : 'live',
-    at: new Date().toISOString() });
+  if (!desktop) return assign(dir, cfg, data, cfg.population === 'validation' ? 'validation' : 'cli');
+  const file = join(dir, 'desktop-start.json');
+  writeOnce(file, { ...owner, project: host.projectHash(data.cwd), session: sha(data.session_id),
+    config: sha(JSON.stringify(cfg)), at: new Date().toISOString() });
+  if (!fs.existsSync(join(dir, 'assignment.json'))) admitDesktop(dir, data, cfg, false);
+}
+
+function sameSurface(a, data) {
+  const entry = process.env.CLAUDE_CODE_ENTRYPOINT;
+  if (a.surface === 'desktop') {
+    const owner = entry === 'claude-desktop' && host.desktopProcess();
+    return Boolean(owner && host.desktopRegistration(owner, data.session_id));
+  }
+  return a.surface === 'cli' ? entry === 'cli' : a.population === 'validation' && entry !== 'claude-desktop';
 }
 
 function startTurn(data) {
   const dir = sessionDir(data);
-  if (!dir || !fs.existsSync(join(dir, 'assignment.json'))) return null;
-  // Invalidate an unanswered earlier offer even when this prompt cannot produce a suggestion.
+  if (!dir) return null;
+  const file = join(dir, 'assignment.json');
+  const assigned = fs.existsSync(file);
+  if (!assigned && (process.env.CLAUDE_CODE_ENTRYPOINT !== 'claude-desktop' || !fs.existsSync(join(dir, 'desktop-start.json')))) return null;
+  if (!assigned) {
+    const decision = join(dir, 'desktop-admission.json');
+    if (fs.existsSync(decision) && read(decision).reason !== 'interactive') return null;
+  }
+  let cfg;
+  try { cfg = config(); } catch (_) { /* a retired assignment stays outside legacy research */ }
+  if (!assigned && cfg) admitDesktop(dir, data, cfg, true);
+  if (!assigned && !fs.existsSync(file)) return null;
+  const assignment = read(file);
   const token = crypto.randomBytes(16).toString('hex');
   write(join(dir, 'current.json'), { token }, true);
-  const assignment = read(join(dir, 'assignment.json'));
-  let cfg;
-  try { cfg = config(); } catch (_) { /* keep a retired assignment outside legacy research */ }
-  const inPopulation = assignment.population === 'validation' || process.env.CLAUDE_CODE_ENTRYPOINT === 'cli';
-  const active = Boolean(inPopulation && cfg && assignment.config === sha(JSON.stringify(cfg)));
+  if (!sameSurface(assignment, data)) return { outsideSurface: true };
+  const active = Boolean(cfg && assignment.config === sha(JSON.stringify(cfg)));
   return { dir, token, cfg: active ? cfg : null, arm: assignment.arm,
     reason: active ? null : 'window_source_or_population_changed', promptHash: sha(data.prompt || '') };
 }
 
 function prepare(turn, state, plan, laya, record, payloadFor) {
+  if (turn.outsideSurface) return null;
   const { dir, token, cfg, arm } = turn;
   const compatible = Boolean(cfg && record && plan.config.mode === 'shadow' && !plan.config.pinned
     && plan.config.registryRevision === cfg.registryRevision && !process.env.RHIZE_LAYA_ENDPOINT
@@ -115,12 +172,14 @@ function prepare(turn, state, plan, laya, record, payloadFor) {
 }
 
 function delivered(turn, payload) {
+  if (turn.outsideSurface) return;
   write(join(turn.dir, turn.token + '.delivered.json'), { token: turn.token, payloadHash: sha(payload || '') });
 }
 
 function current(data) {
   const dir = sessionDir(data);
   if (!dir || !fs.existsSync(join(dir, 'current.json'))) return null;
+  if (!sameSurface(read(join(dir, 'assignment.json')), data)) return null;
   const { token } = read(join(dir, 'current.json'));
   if (!/^[a-f0-9]{32}$/.test(token)) return null;
   const turn = read(join(dir, token + '.turn.json'));
@@ -147,7 +206,8 @@ function boundOffer(data, turn) {
   try {
     const stat = fs.fstatSync(fd);
     if (!stat.isFile() || stat.uid !== process.getuid()) return false;
-    const bytes = Buffer.alloc(Math.min(stat.size, 512 * 1024));
+    // Desktop hook attachments can consume more than 1 MiB even on a single short turn.
+    const bytes = Buffer.alloc(Math.min(stat.size, 8 * 1024 * 1024));
     const n = fs.readSync(fd, bytes, 0, bytes.length, stat.size - bytes.length);
     const lines = bytes.subarray(0, n).toString('utf8').split('\n');
     if (stat.size > bytes.length) lines.shift();
