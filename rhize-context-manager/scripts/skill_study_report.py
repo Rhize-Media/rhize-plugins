@@ -6,7 +6,7 @@ import os
 import re
 from pathlib import Path
 
-STUDY = "claude-skill-advice-v1"
+STUDY = "claude-skill-advice-v2"
 
 
 def load(path):
@@ -39,9 +39,10 @@ def reviewed_outcome(path, session, turn):
 
 def report(root):
     cfg = load(root / "config.json")
-    if cfg.get("study") != STUDY or cfg.get("population") not in ("live", "validation"):
+    legacy = cfg.get("study") == "claude-skill-advice-v1"
+    if (not legacy and cfg.get("study") != STUDY) or cfg.get("population") not in ("live", "validation"):
         raise ValueError("unknown study configuration")
-    result = {"study": STUDY, "population": cfg["population"], "enabled": cfg["enabled"],
+    result = {"study": cfg["study"], "population": cfg["population"], "enabled": cfg["enabled"],
               "start": cfg["start"], "end": cfg["end"], "arms": {}, "result": "descriptive_only"}
     for arm in ("control", "live"):
         result["arms"][arm] = dict.fromkeys(("assignedSessions", "observedTurns", "eligibleTurns", "nativeSkillCalls", "stoppedTurns", "wouldOffer", "malformedResponse", "unverifiedResponse", "awaitingStopOrInterrupted",
@@ -52,11 +53,26 @@ def report(root):
         arm.update(scoreStatus={}, feedbackReasons={}, measuredLatencyMs=[], indexTaskStrata={
             key: {"tasks": 0, "outcomesJoined": 0, "acceptedWithoutRework": 0}
             for key in ("would_offer", "no_alternative", "incompatible_or_unscored")})
+    baseline = "cli" if cfg["population"] == "live" else "validation"
+    surfaces = (baseline,) if legacy else (baseline, "desktop")
+    result["bySurface"] = {surface: {arm: dict.fromkeys((
+        "assignedSessions", "observedTurns", "eligibleTurns", "wouldOffer", "shownAlternatives", "feedback",
+        "unverifiedResponse", "noResponse", "awaitingStopOrInterrupted", "indexTasks", "outcomesJoined",
+        "follow", "challenge", "neither", "abstain"), 0) for arm in result["arms"]} for surface in surfaces}
+    result["desktopStartsWithoutAssignment"] = {}
+    for marker in (root / "sessions").glob("*/desktop-start.json"):
+        if not (marker.parent / "assignment.json").exists():
+            decision = marker.parent / "desktop-admission.json"
+            reason = load(decision)["reason"] if decision.is_file() else "awaiting_first_prompt"
+            counts = result["desktopStartsWithoutAssignment"]
+            counts[reason] = counts.get(reason, 0) + 1
     for assignment in sorted((root / "sessions").glob("*/assignment.json")):
         a = load(assignment)
-        if a["study"] != STUDY or a["population"] != cfg["population"] or a["session"] != assignment.parent.name:
+        if a["study"] != cfg["study"] or a["population"] != cfg["population"] or a["session"] != assignment.parent.name:
             raise ValueError("assignment binding mismatch")
         arm = result["arms"][a["arm"]]
+        surface = result["bySurface"][baseline if legacy else a["surface"]][a["arm"]]
+        before = {key: arm[key] for key in surface}
         arm["assignedSessions"] += 1
         turns = sorted((load(p) for p in assignment.parent.glob("*.turn.json")), key=lambda t: (t["at"], t["token"]))
         for t in turns:
@@ -126,6 +142,8 @@ def report(root):
                      "unsuccessful": "unsuccessful"}[review["result"]]] += 1
                 if review["result"] != "unsuccessful":
                     arm["interruptionsOnCompletedTasks"] += review["irrelevantInterruptions"]
+        for key in surface:
+            surface[key] += arm[key] - before[key]
     for arm in result["arms"].values():
         latency = sorted(arm.pop("measuredLatencyMs"))
         arm["latencyObservations"] = len(latency)
@@ -156,7 +174,7 @@ def report(root):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--root", type=Path, default=Path(os.environ.get("RHIZE_SKILL_STUDY_ROOT",
-                   Path.home() / ".local/share/rhize/skill-advice-study")))
+                   Path.home() / ".local/share/rhize/skill-advice-study-v2")))
     try:
         print(json.dumps(report(p.parse_args().root), sort_keys=True))
     except (ValueError, OSError, KeyError, TypeError) as error:

@@ -27,6 +27,7 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-11-30_ version bump — 0.52.0 → 0.53.0 (minor); marketplace 2.131.0 → 2.132.0.
 - _2026-11-27_ version bump — 0.51.1 → 0.52.0 (minor); marketplace 2.130.1 → 2.131.0.
 
 ### Fixed

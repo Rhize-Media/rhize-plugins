@@ -825,7 +825,7 @@ async function main() {
   // building), so that work counts against it; the reads are small local files.
   const optionalStartedAt = performance.now();
   let plan = null;
-  if (state.eligible) {
+  if (state.eligible && !state.study?.outsideSurface) {
     try { plan = planLaya(state); } catch (_) { plan = null; }
   }
 
@@ -883,6 +883,6 @@ async function main() {
 if (require.main === module) main();
 
 module.exports = {
-  COSIGN_HOSTS, detectHost, readCodexThread, sessionIdentity, packagedConfigEnabled, hasManualRegistration,
+  isBackgroundObserver, COSIGN_HOSTS, detectHost, readCodexThread, sessionIdentity, packagedConfigEnabled, hasManualRegistration,
   packagedMayRun, capModeForHost, isManualRouterCommand, claudeSettingsDirs,
 };
