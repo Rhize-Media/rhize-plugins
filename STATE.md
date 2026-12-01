@@ -2,6 +2,21 @@
 
 ## Verified facts
 
+- December 1, 2026 candidate: the sealed operational reader fixed receipt enumeration but the
+  pinned research fingerprint still independently failed above 10,000 receipts. The reviewed
+  adapter binds the research fingerprint to the same sealed cohort and bounds all seven sibling
+  inventories. The pre-implementation audit counted 10,986 receipts and 9,348 snapshots; a later
+  read-only sealed compatibility check covered 10,991 receipts in 7.31 seconds; sibling bytes
+  totaled about 37.6 MB against the new 128 MiB aggregate limit, so byte growth can exhaust
+  headroom before 100,000 files. The per-phase 30-second budgets also limit throughput.
+  Fingerprint failure codes now survive the frozen coordinator catch; unknown runtime hashes
+  and root overrides are refused. Historical missing/held coverage is not processing backlog
+  (legacy zero pending, v2 one historical-source hold at inspection). Source publication does
+  not activate this adapter; the explicit private operational binding and scheduled qualification
+  remain separate. Lesson: verify every consumer's fingerprint and downstream reads, not only
+  the shared inventory. `coordinator_contract_failure` masked `input_inventory_ceiling`.
+
+
 - November 30, 2026. Claude Code Desktop marks both interactive and background activity with the same entrypoint. The local macOS worker also publishes a per-process registration with its birth time, session UUID and interactive kind. The amended skill-advice trial checks these fields before assignment and reports each surface by arm. In isolated real Desktop sessions, control showed only the incumbent. A live session offered a distinct SEO skill and captured “neither / wrong_question”. The original 512 KiB transcript window missed a 1.5 MiB single-turn transcript. The 8 MiB bound preserved same-turn verification.
 
 - A native Claude verification captured a voluntary neither/wrong-question response to a genuine distinct Laya skill suggestion. Verification sessions are separate from trial data. The trial uses a session-level concurrent control and independent outcome reviews.

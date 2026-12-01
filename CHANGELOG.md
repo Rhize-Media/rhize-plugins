@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Complete sealed workflow-research fingerprinting past 10,000 inputs with reviewed source binding, bounded sibling reads, and preserved historical evidence. Operational activation remains separate.
+
+
 ## 2.67.0 — 2026-09-05
 
 - rhize-ops 0.24.0: static Codex inventory export and host-specific retention rationale in prune.

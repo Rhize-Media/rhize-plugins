@@ -420,6 +420,49 @@ labeler and the shadow-only research runner. Run each in a separate process. Pre
 individual collection, historical and research pins and record the manifest and reader digest
 beside the result. A successful export says nothing about selection, model completion or import.
 
+The shadow research adapter also replaces the reviewed coordinator's input fingerprint.
+The old coordinator enumerated receipts independently and still raised
+`input_inventory_ceiling` above 10,000 even when report/export had recovered. The adapter
+uses exact source hashes as a compatibility gate for `pilot_cycle.py` and `workflow_selection.py`, verifies
+imported paths, and refuses unknown versions with `research_source_mismatch` before running
+the consumer. This gate assumes an immutable trusted runtime; it is not bytecode attestation. There is no override. Collection and research source files remain unchanged.
+
+At fingerprint time, receipts are reverified against the same manifest. The fingerprint uses
+the original filename/content hashing and matches the original for a complete, unchanged
+manifest below the old limit. Later receipts intentionally do not change this fingerprint
+until the next manifest. Missing, changed or symlinked sealed members fail closed instead of
+becoming a diagnostic state inside the hash. Duplicate manifest object keys are rejected.
+
+The other seven inputs (context, request snapshots, context holds, consultations, v2
+observations, results and outcomes) remain in the fingerprint. Together they are limited to
+100,000 files, 128 MiB of actual bytes read and a separate 30-second scan budget; individual
+files retain the 16 MiB limit. Exceeding these bounds raises `fingerprint_inventory_limit`,
+`fingerprint_byte_limit`, `receipt inventory deadline` or `input_fingerprint_too_large`.
+The aggregate byte bound is new and can bind before the file count. The two 30-second
+scan budgets can also bind first on slower storage; the maximum count is not promised throughput.
+Fingerprint errors retain fixed, path-free codes in an `unavailable` result with
+`stage: fingerprint`, exit 1, even when the frozen coordinator catches the exception.
+Pre-consumer inventory failures still exit 78. A mismatched receipt root is refused. Missing directories stay
+empty; symlink states and per-file missing/unreadable states preserve the original vocabulary.
+Unreadable directories and unsafe special files now fail closed, rather than silently omitting
+inputs or blocking on a FIFO. No input bytes enter the report.
+
+This repairs fingerprint enumeration, not every research limit: the original 10,000 limits
+on label/assignment inventories and legacy split manifests remain, along with the accepted-label
+and research-case contracts. Replay reads context/snapshots/consultations by exact case identity;
+it does not enumerate those directories again. The research child consumes exported cases.
+An offline fingerprint pass does not prove replay coverage or successful research.
+
+Pending observations are those without a result; source-held observations remain held.
+Historical missing-context and source-held coverage totals are not a queue to drain. Never
+clear receipts, labels or diagnostic history to make those totals decrease. Existing report
+and queue outputs are unchanged by this adapter.
+
+Publishing source or staging an immutable reader is not activation. Preserve the deployed
+explicit reader path/hashes and all existing runtime pins. A separately authorized transition
+requires new qualification evidence from two distinct scheduled launches; old reader markers
+cannot qualify new bytes. Do not manually rerun daily loops or research to prove recovery.
+
 The read-only November 2026 study runs with `python3 evals/typed-decision/skill_filter_comparison.py`.
 It freezes the incumbent, rules-only floor@3, deployable cosign-v1 and experimental cosign@0.4.
 It scores fresh Claude shadow sessions from November 28 UTC until the second existing weekly
