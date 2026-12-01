@@ -232,4 +232,37 @@ def test_optional_recipient_meeting_agenda():
         person["meetingAgenda"] = {**agenda, key: invalid}
         assert_invalid(config, schema)
     person["meetingAgenda"] = {**agenda, "agendaProvider": "slack-canvas", "slackTeamId": "team"}
+    assert_invalid(config, schema)
+    canvas = {**agenda, "agendaProvider": "slack-canvas", "slackTeamId": "team",
+              "canvasWriter": "lead@example.org"}
+    person["meetingAgenda"] = canvas
+    assert_valid(config, schema)
+
+
+def test_meeting_agenda_venue_rules():
+    schema = load_schema()
+    config = copy.deepcopy(schema["examples"][0])
+    person = next(iter(config["recipients"].values()))
+    ready = dict(status="ready", label="Team sync", account="lead@example.org",
+                 calendarId="team@example.org", scheduleProvider="google-calendar",
+                 seriesIds=["weekly"], agendaProvider="google-docs", agendaId="agenda")
+    person["meetingAgenda"] = ready
+    assert_valid(config, schema)
+    person["meetingAgenda"] = {**ready, "venue": "google-meet"}
+    assert_valid(config, schema)
+    person["meetingAgenda"] = {**ready, "venue": "slack-huddle"}
+    assert_invalid(config, schema)
+    huddle = {**ready, "venue": "slack-huddle", "agendaProvider": "slack-canvas", "agendaId": "F0CANVAS",
+              "slackTeamId": "T0TEAM", "slackChannelId": "D0DM", "canvasWriter": "lead@example.org"}
+    person["meetingAgenda"] = huddle
+    assert_valid(config, schema)
+    person["meetingAgenda"] = {**huddle, "agendaProvider": "google-docs"}
+    assert_invalid(config, schema)
+    for key in ("slackChannelId", "canvasWriter", "slackTeamId"):
+        person["meetingAgenda"] = {k: v for k, v in huddle.items() if k != key}
+        assert_invalid(config, schema)
+    for key, invalid in [("venue", "zoom"), ("slackChannelId", ""), ("canvasWriter", "not an email")]:
+        person["meetingAgenda"] = {**huddle, key: invalid}
+        assert_invalid(config, schema)
+    person["meetingAgenda"] = {"status": "incomplete", "venue": "slack-huddle"}
     assert_valid(config, schema)

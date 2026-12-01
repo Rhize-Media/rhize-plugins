@@ -143,11 +143,15 @@
         "agendaProvider": { "enum": ["google-docs", "slack-canvas"] },
         "agendaId": { "type": "string", "minLength": 1 },
         "slackTeamId": { "type": "string", "minLength": 1 },
+        "venue": { "enum": ["slack-huddle", "google-meet"], "description": "Where the meeting happens. A Slack huddle keeps its agenda in a Slack canvas in the huddle's channel or DM and attaches nothing to the Calendar event." },
+        "slackChannelId": { "type": "string", "minLength": 1 },
+        "canvasWriter": { "type": "string", "format": "email", "pattern": "^[^ @]+@[^ @]+$", "description": "The one account that writes to a canvas agenda; other sessions only propose rows." },
         "jiraProjects": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }, "description": "Absent disables the recap. An empty list includes all issues visible to both editors on the configured Jira site." }
       },
       "allOf": [
         { "if": { "properties": { "status": { "const": "ready" } } }, "then": { "required": ["label", "account", "scheduleProvider", "calendarId", "seriesIds", "agendaProvider", "agendaId"] } },
-        { "if": { "required": ["agendaProvider"], "properties": { "status": { "const": "ready" }, "agendaProvider": { "const": "slack-canvas" } } }, "then": { "required": ["slackTeamId"] } }
+        { "if": { "required": ["agendaProvider"], "properties": { "status": { "const": "ready" }, "agendaProvider": { "const": "slack-canvas" } } }, "then": { "required": ["slackTeamId", "canvasWriter"] } },
+        { "if": { "required": ["venue"], "properties": { "status": { "const": "ready" }, "venue": { "const": "slack-huddle" } } }, "then": { "required": ["agendaProvider", "slackChannelId"], "properties": { "agendaProvider": { "const": "slack-canvas" } } } }
       ]
     },
     "projectList": {

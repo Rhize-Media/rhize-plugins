@@ -86,6 +86,7 @@ _No skills._
 | Skill | Description | Topics |
 | --- | --- | --- |
 | `cross-model-handoff` | Request an independent review or bounded file task from the other provider through the shared Rhize bridge, in either direction between Cla… | automation, review, testing, workflow-patterns |
+| `decision-memo` | Turn a brain dump (voice transcript, rambling text, Slack thread or meeting notes) into a one-page decision memo, share it as the pre-read… | evidence, project-planning, workflow-patterns |
 | `decision-premortem` | Stress-test a concrete decision or plan before committing. | evidence, project-planning, review |
 | `delegate-to-teammate` | Delegate tasks to a configured teammate by gathering session context, formatting clear instructions, creating a Jira issue, publishing the… | automation, obsidian, workflow-patterns |
 | `ghl-csv-import` | Convert a CSV, spreadsheet or contact list into GoHighLevel (GHL, HighLevel, LeadConnector) contact-import format and guide a safe import. | automation, python, workflow-patterns |

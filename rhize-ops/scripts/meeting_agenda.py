@@ -1,10 +1,17 @@
-"""Prepare shared-agenda updates from verified provider reads. JSON stdin/stdout, no network."""
+"""Prepare shared-agenda updates from verified provider reads. JSON stdin/stdout, no network.
+
+canvas-lock is the only operation that touches the local filesystem: it creates or removes
+one lock file per canvas under RHIZE_AGENDA_LOCK_DIR (default ~/.claude/rhize-ops/locks).
+"""
 import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
+import os
+from pathlib import Path
 import re
 import sys
+import uuid
 
 from delegation_lint import lint
 
@@ -167,13 +174,192 @@ def docs_update(data):
     return {"writeControl": {"requiredRevisionId": doc["revisionId"]}, "requests": requests}
 
 
+TAG_TOKEN = re.compile(r"\[agenda:([^\]\n]*?)\\?\]")
+STALE_SECONDS = 900
+
+
+class Held(Exception):
+    """A lock is held; main prints the payload and exits 3."""
+
+    def __init__(self, payload):
+        super().__init__("held")
+        self.payload = payload
+
+
+def tag_key(*parts):
+    return anchor(*parts)[len("agenda_"):][:32]
+
+
+def tag_pattern(key):
+    # Accept the tag as written or with the brackets backslash-escaped by a markdown export.
+    return re.compile(r"\\?\[agenda:" + re.escape(key) + r"\\?\]")
+
+
+def canvas_read(data):
+    canvas = data["canvas"]
+    if not isinstance(canvas, dict) or canvas["canvas_id"] != data["canvasId"]:
+        raise ValueError("Agenda identity missing")
+    text = canvas["markdown_content"]
+    mapping = canvas["section_id_mapping"]
+    if not isinstance(text, str) or not isinstance(mapping, dict):
+        raise TypeError("Canvas read malformed")
+    return text, mapping
+
+
+def tag_count(text, key):
+    return len(tag_pattern(key).findall(text))
+
+
+def canvas_text(value):
+    value = line(value)
+    if "[agenda:" in value:
+        raise ValueError("Unsafe agenda text")
+    return value
+
+
+def canvas_update(data):
+    text, mapping = canvas_read(data)
+    group = data["group"]
+    if group not in ("discussion", "jira"):
+        raise ValueError("Unknown agenda section")
+    # Same derivation as docs_update, so both providers agree on every key.
+    meeting_anchor = anchor(data["seriesId"], instant(data["originalStart"]).isoformat())
+    section_anchor = anchor(meeting_anchor, group)
+    meeting = meeting_anchor[len("agenda_"):][:32]
+    section = section_anchor[len("agenda_"):][:32]
+    warnings = sorted({t for t in TAG_TOKEN.findall(text) if not re.fullmatch(r"[0-9a-f]{32}", t)})
+    conflicts = {}
+
+    def present(key):
+        count = tag_count(text, key)
+        if count > 1:
+            conflicts[key] = count
+        return count > 0
+
+    def locate(key):
+        found = [sid for sid, value in mapping.items() if tag_pattern(key).search(value or "")]
+        if len(found) != 1:
+            raise ValueError("Ambiguous agenda anchor")
+        return found[0]
+
+    pending = []
+    for row in data["rows"]:
+        if not row["id"]:
+            raise ValueError("Missing row ID")
+        key = tag_key(section_anchor, row["id"])
+        if not present(key):
+            pending.append((key, row))
+    has_meeting, has_section = present(meeting), present(section)
+    result = {"conflicts": [{"key": k, "count": n} for k, n in conflicts.items()],
+              "warnings": warnings}
+    if not pending and (group != "jira" or has_section):
+        return {"operations": [], "keys": [], **result, "status": "already present"}
+    rows = []
+    for key, row in pending:
+        value = canvas_text(row["text"])
+        url = row.get("url")
+        if url:
+            if not re.fullmatch(r"https://[^\s<>()]+", url):
+                raise ValueError("Invalid task URL")
+            label = value.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
+            rows.append(f"- [{label}]({url}) [agenda:{key}]")
+        else:
+            rows.append(f"- {value} [agenda:{key}]")
+    body = "\n".join(rows)
+    heading = f"### {canvas_text(data['sectionLabel'])} [agenda:{section}]"
+    if has_section:
+        operation = {"edit_type": "append", "section_id": locate(section), "content": body}
+    elif has_meeting:
+        content = heading + ("\n\n" + body if body else "")
+        operation = {"edit_type": "append", "section_id": locate(meeting), "content": content}
+    else:
+        content = (f"## {canvas_text(data['meetingLabel'])} [agenda:{meeting}]\n\n" + heading
+                   + ("\n\n" + body if body else ""))
+        newest = next((sid for sid, value in mapping.items()
+                       if re.match(r"## [^\n]*\[agenda:", (value or "").lstrip())), None)
+        operation = ({"edit_type": "prepend", "section_id": newest, "content": content} if newest
+                     else {"edit_type": "append", "content": content})
+    return {"operations": [operation], "keys": [k for k, _ in pending], **result}
+
+
+def canvas_verify(data):
+    canvas = data["canvas"]
+    text = canvas["markdown_content"]
+    if not isinstance(text, str):
+        raise TypeError("Canvas read malformed")
+    out = {"verified": [], "duplicated": [], "missing": []}
+    for key in data["keys"]:
+        if not re.fullmatch(r"[0-9a-f]{32}", key):
+            raise ValueError("Invalid agenda key")
+        count = tag_count(text, key)
+        out["verified" if count == 1 else "duplicated" if count else "missing"].append(key)
+    return out
+
+
+def lock_path(canvas_id):
+    if not isinstance(canvas_id, str) or not canvas_id:
+        raise ValueError("Agenda identity missing")
+    root = os.environ.get("RHIZE_AGENDA_LOCK_DIR") or str(Path.home() / ".claude/rhize-ops/locks")
+    os.makedirs(root, mode=0o700, exist_ok=True)
+    digest = hashlib.sha256(canvas_id.encode()).hexdigest()[:16]
+    return Path(root) / f"agenda-{digest}.lock"
+
+
+def lock_state(path):
+    try:
+        held = json.loads(path.read_text())
+        age = (datetime.now(timezone.utc) - instant(held["acquiredAt"])).total_seconds()
+        return held, age
+    except FileNotFoundError:
+        raise ValueError("No agenda lock") from None
+    except (OSError, KeyError, TypeError, ValueError, AttributeError):
+        return {}, datetime.now(timezone.utc).timestamp() - path.stat().st_mtime
+
+
+def canvas_lock(data):
+    action = data["action"]
+    path = lock_path(data["canvasId"])
+    if action == "acquire":
+        token = uuid.uuid4().hex
+        try:
+            fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        except FileExistsError:
+            _, age = lock_state(path)
+            raise Held({"status": "held", "ageSeconds": max(0, int(age))}) from None
+        with os.fdopen(fd, "w") as handle:
+            json.dump({"token": token,
+                       "acquiredAt": datetime.now(timezone.utc).isoformat(timespec="seconds")}, handle)
+        return {"status": "acquired", "token": token}
+    held, age = lock_state(path)
+    if action == "release":
+        if not data.get("token") or held.get("token") != data["token"]:
+            raise ValueError("Agenda lock token mismatch")
+    elif action == "break":
+        if data.get("confirmStale") is not True or age <= STALE_SECONDS:
+            raise ValueError("Agenda lock is not confirmed stale")
+    else:
+        raise ValueError("Unknown lock action")
+    try:
+        path.unlink()
+    except FileNotFoundError:
+        raise ValueError("No agenda lock") from None
+    return {"status": "released" if action == "release" else "broken"}
+
+
 def main():
-    modes = {"window": meeting_window, "jira": jira_rows, "docs": docs_update}
+    modes = {"window": meeting_window, "jira": jira_rows, "docs": docs_update,
+             "canvas": canvas_update, "canvas-verify": canvas_verify, "canvas-lock": canvas_lock}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=modes)
+    operation = parser.parse_args().operation
+    # The canvas operations also reject malformed shapes and lock-file errors with exit 2.
+    extra = (AttributeError, OSError) if operation.startswith("canvas") else ()
     try:
-        print(json.dumps(modes[parser.parse_args().operation](json.load(sys.stdin))))
-    except (KeyError, TypeError, ValueError, IndexError) as exc:
+        print(json.dumps(modes[operation](json.load(sys.stdin))))
+    except Held as held:
+        print(json.dumps(held.payload))
+        return 3
+    except (KeyError, TypeError, ValueError, IndexError) + extra as exc:
         print(f"Agenda input could not be verified ({type(exc).__name__})", file=sys.stderr)
         return 2
     return 0

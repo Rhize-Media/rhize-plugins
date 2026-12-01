@@ -130,7 +130,7 @@ skipped until they connect the Slack MCP and re-run this wizard.
 
 ### Optional shared meeting agenda
 
-Offer to configure the resolved recipient’s recurring meeting and agenda using [the agenda setup and access checks](../skills/delegate-to-teammate/references/meeting-agenda.md#setup). Ask whether to include Jira activity across all shared projects or only selected projects. Preserve each other recipient’s settings. A missing block skips agendas. In the safe summary show the meeting label, providers, status, and Jira scope without identifiers.
+Offer to configure the resolved recipient’s recurring meeting and agenda using [the agenda setup and access checks](../skills/delegate-to-teammate/references/meeting-agenda.md#setup). Ask where the meeting happens: in a Slack huddle or on Google Meet. A Slack huddle’s agenda is a Slack canvas in the channel or DM where the huddle happens, with one named account that writes to it, and nothing is attached to the Calendar event. Ask whether to include Jira activity across all shared projects or only selected projects. Preserve each other recipient’s settings. A missing block skips agendas. In the safe summary show the meeting label, providers, status, and Jira scope without identifiers.
 
 ### 7. Ask inference rules
 

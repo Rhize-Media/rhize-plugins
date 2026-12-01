@@ -53,3 +53,15 @@ One entry per external-skill ingestion decision.
 - **Scope:** Renamed from `business-premortem`; extends the same method to concrete nonbusiness decisions, with financial analysis conditional on relevance.
 - **Review:** User-requested Fable consultation; proposed rigid counts, a new option flag and unsupported numeric heuristics were not adopted. Hypothetical scenarios and residual risk remain explicit.
 - **Graph relation:** provenance-only
+
+## decision-memo — 2026-12-01
+- **Source:** User-supplied skill archive `wafm-memo.skill` (one `SKILL.md`), written by a Rhize teammate. Archive SHA-256 `99ab26687784a6372bd8ddd5d37b5b09ccde564f5804b42883c42f4c24b024b4`; `SKILL.md` SHA-256 `d672b1333501aaf2932e5a60a448feded949625a2a9fc8294abbc0beb33c93b6`. No upstream repository and no license question: internal work.
+- **Framework credit:** the five-part memo layout and the "no memo, no decision" rule follow Sharran Srivatsaa's publicly described "WAFM" practice. Ideas only; no third-party text vendored.
+- **Verb:** ADAPT (human-requested). Renamed from `wafm-memo`; the old name and "WAFM" stay as trigger phrases.
+- **Target:** rhize-ops:decision-memo
+- **Gap:** A durable one-decision record that doubles as the meeting pre-read. `decision-premortem` stress-tests a plan and `delegate-to-teammate` hands work off; neither writes or tracks the decision itself.
+- **Kept:** input handling, the two setup questions, the five sections, the one-page limit, the voice rules and memo reuse.
+- **Added:** a stable `memo_id`, a status and History trail, a Decision block recorded after the meeting, a Slack canvas as the shared copy for huddles, one linked row on the shared meeting agenda, an opt-in pre-mortem offer and a content trust boundary.
+- **Changed:** output no longer defaults to a Word or Google document; those are for outside readers or on request.
+- **Review:** Independent Codex reviews on rhize-bridge jobs `abf72d2b` and `e2b75c53` (requested model `gpt-6.2-astra`, served model unattested). The first rejected unguarded automatic canvas inserts; the agreed design is a single designated canvas writer with append-only inserts.
+- **Graph relation:** provenance-only

@@ -1377,6 +1377,12 @@
     {
       "from": "plugin:rhize-ops",
       "source": "marketplace",
+      "to": "skill:rhize-ops/decision-memo",
+      "type": "contains"
+    },
+    {
+      "from": "plugin:rhize-ops",
+      "source": "marketplace",
       "to": "skill:rhize-ops/decision-premortem",
       "type": "contains"
     },
@@ -2955,6 +2961,24 @@
     },
     {
       "from": "skill:rhize-ops/cross-model-handoff",
+      "source": "frontmatter",
+      "to": "tag:topic/workflow-patterns",
+      "type": "topic-tag"
+    },
+    {
+      "from": "skill:rhize-ops/decision-memo",
+      "source": "frontmatter",
+      "to": "tag:topic/evidence",
+      "type": "topic-tag"
+    },
+    {
+      "from": "skill:rhize-ops/decision-memo",
+      "source": "frontmatter",
+      "to": "tag:topic/project-planning",
+      "type": "topic-tag"
+    },
+    {
+      "from": "skill:rhize-ops/decision-memo",
       "source": "frontmatter",
       "to": "tag:topic/workflow-patterns",
       "type": "topic-tag"
@@ -5684,6 +5708,17 @@
       "treeHash": "bdabdf071a59b7c9f29ef72df4a2186ca0c40c5cacff149e529848bc3849a455"
     },
     {
+      "contentHash": "d83f0c260e010172f3502b4465a352bbfd22b6936874627408dc7f39a56f182b",
+      "description": "Turn a brain dump (voice transcript, rambling text, Slack thread or meeting notes) into a one-page decision memo, share it as the pre-read for the next meeting, and record the outcome afterwards. Use for \"memo this\", \"WAFM\", \"write a memo\", \"write this up as a decision\", \"turn this into a memo\", a pre-read for a decision, \"record the decision on the memo\", or when the user is thinking out loud about whether to do something and wants it structured. One memo per decision. Not for stress-testing a plan (decision-premortem), handing work to a teammate (delegate-to-teammate) or general documents.",
+      "fileCount": 2,
+      "id": "skill:rhize-ops/decision-memo",
+      "kind": "skill",
+      "name": "decision-memo",
+      "path": "rhize-ops/skills/decision-memo/SKILL.md",
+      "totalBytes": 8703,
+      "treeHash": "e3006672ab3c04083bb0f0799129d029461579cac979809d9c618f09a1fb0cbd"
+    },
+    {
       "contentHash": "f0c9a4e8089d3ff98093ef57497990178911a12ff10a4c272569c989d0741d76",
       "description": "Stress-test a concrete decision or plan before committing. Use for \"run a pre-mortem\", \"why would this plan fail\", or \"stress-test this decision\" across business, projects, team processes and personal choices. Produce a revised plan, stop conditions and measurable tripwires. Not an incident postmortem, code review or execution workflow.",
       "fileCount": 2,
@@ -5702,8 +5737,8 @@
       "kind": "skill",
       "name": "delegate-to-teammate",
       "path": "rhize-ops/skills/delegate-to-teammate/SKILL.md",
-      "totalBytes": 64617,
-      "treeHash": "b1a79162f81aa78d48e9a16ed83be089a926e094fd7f5eda6dac595cb54c7c38"
+      "totalBytes": 68910,
+      "treeHash": "7d5874dc37a101fb4d0a0b63423e005966ecdb2f75f8f136dbbf158e29ee791a"
     },
     {
       "contentHash": "2bb93ae608b1fbfc6e051b78ee1020a7aeddebbac05e5dddbd201d8908cd73a2",
