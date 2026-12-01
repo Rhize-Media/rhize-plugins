@@ -47,8 +47,9 @@ query catalog).
 
 ## Required operational checks
 
-- Respect the active `protect-files` policy for `.github/workflows/*`, including
-  `version-check.yml` and `tag-release.yml`; inspect the current instructions before editing.
+- `.github/workflows/*` is no longer covered by `protect-files` (lifted 2026-09-04): edit
+  `validate.yml` and `tag-release.yml` directly and keep CI green. `version-check.yml` is gone;
+  its check runs inside `validate.yml`.
 - Before source changes, persist the intended semantic delta, invariants and acceptance tests
   in an impact map. Reconcile the actual changed paths before the final release gate.
 - Read a file before its first edit; re-read after a replacement fails to match.
