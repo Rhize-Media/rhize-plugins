@@ -102,6 +102,8 @@ restart both hosts (it also moves a registered Muse Code entry); `--rollback` re
 
 To prepare a meeting, ask “Add this item to our next team meeting agenda” or “Refresh the Jira recap for our next meeting.” The setup wizard connects the recipient’s recurring calendar series to a shared document. The handoff prompt lets you select individual items. Both people can edit the result. Jira coverage and the shared link are reported after each refresh. Use a single-tab Google Doc so the same dated section is accessible on both hosts. [Meeting agenda setup and troubleshooting](skills/delegate-to-teammate/references/meeting-agenda.md)
 
+To review past delegations, give the project, recipient, label, or date range you want to cover. The skill lists Jira keys, summaries, and statuses across pages and opens descriptions only for the issues relevant to the review. It reports incomplete coverage if paging fails.
+
 Every approved task's Jira description and Slack thread reply also share a stable [`rhize-delegation:v1` ID](./skills/delegate-to-teammate/references/rhize-delegation-v1.md). If Jira is missing or its result is uncertain, the thread reply is clearly marked `needs_jira`; Rhize Tasks can surface that one recognized delegation for approval and merge it later when Jira contains the exact same ID. The shared root message is never marked, and arbitrary Slack messages are ignored even when they look task-like.
 
 **Example prompt:**

@@ -2,6 +2,11 @@
 
 ## Verified facts
 
+- December 2, 2026. Delegate to Teammate reviews past delegations with a paginated Jira keys,
+  summaries and statuses pass, then reads descriptions by selected key. A read-only connector
+  check returned two distinct pages of two issues with no descriptions, then returned a
+  description only for the selected issue. Treat an unfinished search as partial coverage.
+
 - December 1, 2026 candidate: the sealed operational reader fixed receipt enumeration but the
   pinned research fingerprint still independently failed above 10,000 receipts. The reviewed
   adapter binds the research fingerprint to the same sealed cohort and bounds all seven sibling
