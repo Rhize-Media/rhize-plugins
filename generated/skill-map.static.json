@@ -5743,15 +5743,15 @@
       "treeHash": "d09f4c810812f349373f2364b30e5b177619c961f2f9c11a939c2137636e94ee"
     },
     {
-      "contentHash": "512086e653d37413def486dcf85b68342fe76cb2fa8ac8286827a13efeabea35",
+      "contentHash": "352401cff4280d39db68bf093d5322d34516d67f40640928e0a2db35540cdfd6",
       "description": "Delegate tasks to a configured teammate by gathering session context, formatting clear instructions, creating a Jira issue, publishing the full handoff brief to Confluence and vault notes as attachments on the Jira issue, and notifying via Slack. ALWAYS use this skill when the user says \"delegate this to [name]\", \"hand this off to [name]\", \"assign this to [name]\", \"send this to [name]\", \"[name] should handle this\", \"create a task for [name]\", or any variation of asking someone to take over a task. Also trigger on a bare \"delegate\", \"hand off\", or \"assign\" in the context of passing work to someone else — the default recipient is whoever is configured at ~/.claude/rhize-ops/delegate.config.json. Also use for a shared meeting agenda or Jira recap request.",
-      "fileCount": 6,
+      "fileCount": 7,
       "id": "skill:rhize-ops/delegate-to-teammate",
       "kind": "skill",
       "name": "delegate-to-teammate",
       "path": "rhize-ops/skills/delegate-to-teammate/SKILL.md",
-      "totalBytes": 70812,
-      "treeHash": "ba5c08d4af593334cce4d9f5b7d8009bbaaac2933ad791bda096a3f150db2292"
+      "totalBytes": 71397,
+      "treeHash": "32723b7d52fbb88d534192ee99dc78a237988bb398665fb56c85f40aa7c3f47b"
     },
     {
       "contentHash": "2bb93ae608b1fbfc6e051b78ee1020a7aeddebbac05e5dddbd201d8908cd73a2",

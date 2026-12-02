@@ -17,6 +17,14 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 - _2026-12-01_ version bump — 0.38.1 → 0.39.0 (minor); marketplace 2.132.0 → 2.133.0.
 - Add the `decision-memo` skill: turn a brain dump into a one-page, one-decision memo (Story So Far, The Issue, The Risk, My Recommendation, Open Questions) with a stable `memo_id`, status and History; share it as the meeting pre-read (a Slack canvas for a Slack huddle, never a Google Doc), add one linked row to the shared meeting agenda, and record the outcome in a single Decision block. Adapted from an internal `wafm-memo` skill (see `skills/SOURCES.md`). Includes Codex `agents/openai.yaml` and routing and quality evals.
 - Shared meeting agendas: setup asks where the meeting happens. A Slack huddle's agenda is a Slack canvas in the huddle's channel or DM with one named writer, and nothing is attached to its Calendar event. `scripts/meeting_agenda.py` gains `canvas` (plans append-only inserts with a visible `[agenda:<key>]` tag per row, using the same keys as the Docs path), `canvas-verify` (re-read check for verified, duplicated and missing rows) and `canvas-lock` (a local per-canvas lock file). The config schema adds optional `venue`, `slackChannelId` and `canvasWriter`; a ready canvas agenda now requires `canvasWriter`, and a ready huddle requires a Slack canvas and `slackChannelId`.
+- _2026-12-02_ version bump — 0.38.1 → 0.38.2 (patch); marketplace 2.132.0 → 2.132.1.
+
+### Fixed
+
+- Review past delegations with paginated Jira keys, summaries, and statuses, and fetch descriptions only for selected issues.
+
+### Added
+
 - _2026-11-27_ version bump — 0.38.0 → 0.38.1 (patch); marketplace 2.130.0 → 2.130.1.
 - _2026-11-27_ version bump — 0.37.0 → 0.38.0 (minor); marketplace 2.129.0 → 2.130.0.
 - _2026-11-24_ version bump — 0.36.0 → 0.37.0 (minor); marketplace 2.128.1 → 2.129.0.
