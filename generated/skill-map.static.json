@@ -1353,6 +1353,12 @@
     {
       "from": "plugin:rhize-ops",
       "source": "marketplace",
+      "to": "command:rhize-ops/memo",
+      "type": "contains"
+    },
+    {
+      "from": "plugin:rhize-ops",
+      "source": "marketplace",
       "to": "command:rhize-ops/parallel-optimize",
       "type": "contains"
     },
@@ -3930,6 +3936,13 @@
       "path": "rhize-ops/commands/delegate-setup.md"
     },
     {
+      "description": "Write, share or record a decision memo, or memo a finished Slack huddle — forwards to the decision-memo skill",
+      "id": "command:rhize-ops/memo",
+      "kind": "command",
+      "name": "memo",
+      "path": "rhize-ops/commands/memo.md"
+    },
+    {
       "description": "Required entry point whenever parallel agents are discussed, planned, reviewed, or employed; assess first, then use the self-contained Rhize strategy",
       "id": "command:rhize-ops/parallel-optimize",
       "kind": "command",
@@ -5708,15 +5721,15 @@
       "treeHash": "bdabdf071a59b7c9f29ef72df4a2186ca0c40c5cacff149e529848bc3849a455"
     },
     {
-      "contentHash": "d83f0c260e010172f3502b4465a352bbfd22b6936874627408dc7f39a56f182b",
-      "description": "Turn a brain dump (voice transcript, rambling text, Slack thread or meeting notes) into a one-page decision memo, share it as the pre-read for the next meeting, and record the outcome afterwards. Use for \"memo this\", \"WAFM\", \"write a memo\", \"write this up as a decision\", \"turn this into a memo\", a pre-read for a decision, \"record the decision on the memo\", or when the user is thinking out loud about whether to do something and wants it structured. One memo per decision. Not for stress-testing a plan (decision-premortem), handing work to a teammate (delegate-to-teammate) or general documents.",
+      "contentHash": "3079b7e5e5a38b2c40353b69c380c64d719f0417b5383f1c6e1ec2abafbc1706",
+      "description": "Write, draft, save, record, update, share or find a memo. Use for ANY request that mentions a memo — \"write a memo\", \"draft a memo\", \"save a memo\", \"record a memo\", \"memo this\", \"memo the huddle\", \"turn this into a memo\", \"update the memo\", \"WAFM\" — and when the user is thinking out loud about a decision and wants it structured. Turns a brain dump (voice transcript, rambling text, Slack thread, meeting or Slack huddle notes) into a one-page decision memo, shares it as the meeting pre-read, and records the outcome afterwards. One memo per decision. Two exceptions even when \"memo\" is said. Stress-testing a plan or memo is decision-premortem; handing a memo or its follow-ups to a teammate, and meeting agendas, are delegate-to-teammate.",
       "fileCount": 2,
       "id": "skill:rhize-ops/decision-memo",
       "kind": "skill",
       "name": "decision-memo",
       "path": "rhize-ops/skills/decision-memo/SKILL.md",
-      "totalBytes": 8703,
-      "treeHash": "e3006672ab3c04083bb0f0799129d029461579cac979809d9c618f09a1fb0cbd"
+      "totalBytes": 12368,
+      "treeHash": "5002ed441a2212b3f96475a08fb11470c509b5f7d59504cc2a6cfc8615c83c0b"
     },
     {
       "contentHash": "f0c9a4e8089d3ff98093ef57497990178911a12ff10a4c272569c989d0741d76",
@@ -5737,8 +5750,8 @@
       "kind": "skill",
       "name": "delegate-to-teammate",
       "path": "rhize-ops/skills/delegate-to-teammate/SKILL.md",
-      "totalBytes": 68910,
-      "treeHash": "7d5874dc37a101fb4d0a0b63423e005966ecdb2f75f8f136dbbf158e29ee791a"
+      "totalBytes": 70812,
+      "treeHash": "ba5c08d4af593334cce4d9f5b7d8009bbaaac2933ad791bda096a3f150db2292"
     },
     {
       "contentHash": "2bb93ae608b1fbfc6e051b78ee1020a7aeddebbac05e5dddbd201d8908cd73a2",

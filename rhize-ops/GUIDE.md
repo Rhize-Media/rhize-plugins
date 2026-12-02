@@ -109,12 +109,16 @@ Every approved task's Jira description and Slack thread reply also share a stabl
 
 ### decision-memo
 
-**When to use it:** When you are thinking out loud about whether to do something and want it turned into a decision someone can make. Say "memo this", "WAFM", "write a memo" or "turn this into a memo", or ask for a pre-read for a decision. After the meeting, say "record the decision on the memo".
+**When to use it:** When you are thinking out loud about whether to do something and want it turned into a decision someone can make. Any request that mentions a memo starts this skill, for example "memo this", "WAFM", "write a memo", "save a memo", "draft a memo" or "turn this into a memo", as does asking for a pre-read for a decision. After the meeting, say "record the decision on the memo", or say "memo the huddle" to start from a finished Slack huddle. Two requests go elsewhere even when they mention a memo: stress-testing a plan or memo goes to `decision-premortem`, and handing a memo or its follow-ups to a teammate goes to `delegate-to-teammate`. You can also start it by hand with `/rhize-ops:memo` or `/rhize-ops:decision-memo`.
 
 **What happens:** Claude strips the filler from your notes or transcript and writes a one-page memo with a yes/no or either/or title and five parts: Story So Far, The Issue, The Risk, My Recommendation and Open Questions. It keeps every fact and number you gave and marks anything missing as `[FILL IN]` instead of guessing. If your notes hold several decisions, it writes the most urgent one and lists the rest. The memo is saved as a markdown note, which stays the authoritative copy. For an internal meeting in a Slack huddle, Claude shares it as a Slack canvas in the huddle's channel or DM after you confirm where. If the reader has a shared meeting agenda, Claude offers to add one row to the next meeting with the memo's question and link. After the meeting, it writes a single Decision block from what you tell it or from the huddle notes it quotes back to you first. For a decision that is hard to reverse, it offers a pre-mortem on the recommendation.
 
 **Example prompt:**
 > "Memo this: I keep going back and forth on hiring a second editor before the spring launch. I need to decide by Friday."
+
+**Memo the huddle:** If you list huddle sources in `/rhize-ops:delegate-setup` (Slack channels or DMs, exact sets of people, or both), Claude can start from a finished huddle. It finds the newest "Huddle AI notes" canvas from those sources, checks that the canvas really belongs to one of them, and lists the decisions it found as quoted lines with their timestamps, each marked decided or open. Slack labels these notes as AI-generated, so Claude reminds you they may be wrong. Nothing is written until you pick which items become memos. A decided item becomes a memo with its Decision block already recorded, and an open item becomes a draft memo. Claude never reads a huddle outside the sources you configured, even if you paste its link.
+
+> "/rhize-ops:memo huddle" — or simply "Record memos from today's huddle with Alex."
 
 ### ghl-csv-import
 
@@ -199,6 +203,13 @@ runs that still need factual terminal finalization.
 
 **Example usage:**
 > "/rhize-ops:delegate-setup" — answer the interview questions, confirm the auto-looked-up Jira/Slack IDs, and you're ready to delegate. Re-run it any time to add another recipient or fix a stale mapping.
+
+### /memo
+
+**What it's for:** A short way to start the `decision-memo` skill by hand. Add `write`, `share`, `record` or `huddle` to jump straight to that part, or leave the mode out and describe what you want.
+
+**Example usage:**
+> "/rhize-ops:memo huddle" — find the latest huddle notes from a configured source and choose which decisions to turn into memos.
 
 ### /bump-version
 

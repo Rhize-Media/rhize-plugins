@@ -33,7 +33,7 @@ previously cached plugin snapshot is not mistaken for the release.
 | Skill | Description | Topics |
 | --- | --- | --- |
 | `cross-model-handoff` | Request an independent review or bounded file task from the other provider through the shared Rhize bridge, in either direction between Cla… | automation, review, testing, workflow-patterns |
-| `decision-memo` | Turn a brain dump (voice transcript, rambling text, Slack thread or meeting notes) into a one-page decision memo, share it as the pre-read… | evidence, project-planning, workflow-patterns |
+| `decision-memo` | Write, draft, save, record, update, share or find a memo. | evidence, project-planning, workflow-patterns |
 | `decision-premortem` | Stress-test a concrete decision or plan before committing. | evidence, project-planning, review |
 | `delegate-to-teammate` | Delegate tasks to a configured teammate by gathering session context, formatting clear instructions, creating a Jira issue, publishing the… | automation, obsidian, workflow-patterns |
 | `ghl-csv-import` | Convert a CSV, spreadsheet or contact list into GoHighLevel (GHL, HighLevel, LeadConnector) contact-import format and guide a safe import. | automation, python, workflow-patterns |
@@ -99,9 +99,24 @@ meeting as one linked row that carries only its question and link. After the mee
 records the outcome in a single Decision block on the same note. For a hard-to-reverse decision it
 offers `decision-premortem` on the recommendation and runs it only when you agree.
 
-**Invoked as:** `rhize-ops:decision-memo`
+**Huddle mode.** The skill can also start from a finished Slack huddle. It searches for the
+huddle's "Huddle AI notes" canvas, lists the decisions in it as quoted lines, and writes or updates
+a memo only for the items you pick. It reads only the huddle sources you configured: the optional
+top-level `memo` block in `~/.claude/rhize-ops/delegate.config.json` holds `huddleSources` (each a
+`label` plus a Slack `channelId`, an exact set of `participantSlackUserIds`, or both, in which case
+both must match) and `lookbackDays` (1 to 30, default 7). A recipient whose meeting agenda venue is
+`slack-huddle` is included automatically. `/rhize-ops:delegate-setup` writes the block. The
+stdlib helper `scripts/huddle_notes.py` does the checks without network or file access: `select`
+filters Slack search results by title, date and source before any canvas is opened, and `parse`
+confirms that an opened notes canvas belongs to a configured source and returns its canvas ID,
+permalink, people and transcript file ID. A memo made from a huddle records the canvas ID in
+`source_huddle` and the quoted item with its timestamp in `source_item`.
 
-**Triggers:** "memo this", "WAFM", "write a memo", "write this up as a decision", "turn this into a memo", a pre-read for a decision, or "record the decision on the memo".
+**Invoked as:** `/rhize-ops:decision-memo` or `/rhize-ops:memo [write|share|record|huddle]` in
+Claude Code. Codex loads the same skill; its `agents/openai.yaml` default prompt names it
+`$decision-memo`, but the exact picker spelling on the Codex host has not been confirmed.
+
+**Triggers:** any request that mentions a memo, such as "write a memo", "draft a memo", "save a memo", "record a memo", "memo this", "memo the huddle", "turn this into a memo", "update the memo" or "WAFM". Two exceptions apply even when the word "memo" is used: stress-testing a plan or memo goes to `decision-premortem`, and handing a memo or its follow-ups to a teammate, or editing a meeting agenda, goes to `delegate-to-teammate`.
 
 ### `ghl-csv-import`
 
@@ -249,6 +264,16 @@ Interview-driven setup wizard for `delegate-to-teammate`. Asks who the recipient
 3. `security add-generic-password -a "$USER" -s "claude-code:ATLASSIAN_EMAIL" -l "Atlassian account email" -U -w "<your Atlassian login email>"`
 
 **Caveat:** the interactive `-w` prompt truncates at 128 characters, so always use the clipboard form above for the token, then confirm the stored length: `security find-generic-password -a "$USER" -s "claude-code:ATLASSIAN_API_TOKEN" -w | wc -c` (a real token is ~190 characters). Without a stored token, the skill still delegates — it just lists every attachment under "Files to request from the delegator" instead of uploading.
+
+### `/memo`
+
+Short alias for the `decision-memo` skill. It holds no procedure of its own and passes its
+arguments through. A first word of `write`, `share`, `record` or `huddle` runs that part of the
+skill directly; with no mode word, the skill works out which part the conversation calls for.
+`/rhize-ops:memo huddle` finds the latest Slack huddle notes from a configured source and offers
+its decisions as memos.
+
+**Invoked as:** `/rhize-ops:memo`
 
 ### `/bump-version`
 

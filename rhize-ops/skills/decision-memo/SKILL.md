@@ -1,6 +1,6 @@
 ---
 name: decision-memo
-description: Turn a brain dump (voice transcript, rambling text, Slack thread or meeting notes) into a one-page decision memo, share it as the pre-read for the next meeting, and record the outcome afterwards. Use for "memo this", "WAFM", "write a memo", "write this up as a decision", "turn this into a memo", a pre-read for a decision, "record the decision on the memo", or when the user is thinking out loud about whether to do something and wants it structured. One memo per decision. Not for stress-testing a plan (decision-premortem), handing work to a teammate (delegate-to-teammate) or general documents.
+description: Write, draft, save, record, update, share or find a memo. Use for ANY request that mentions a memo — "write a memo", "draft a memo", "save a memo", "record a memo", "memo this", "memo the huddle", "turn this into a memo", "update the memo", "WAFM" — and when the user is thinking out loud about a decision and wants it structured. Turns a brain dump (voice transcript, rambling text, Slack thread, meeting or Slack huddle notes) into a one-page decision memo, shares it as the meeting pre-read, and records the outcome afterwards. One memo per decision. Two exceptions even when "memo" is said. Stress-testing a plan or memo is decision-premortem; handing a memo or its follow-ups to a teammate, and meeting agendas, are delegate-to-teammate.
 metadata:
   rhize:
     topics: [project-planning, workflow-patterns, evidence]
@@ -19,6 +19,13 @@ A memo has three moments. Run only the one the user asked for.
 1. **Write** it from the dump.
 2. **Share** it as the pre-read and put it on the next meeting's agenda.
 3. **Record** the outcome after the meeting.
+
+A fourth entry point, **From a huddle**, starts from a finished Slack huddle and feeds Write and
+Record. A mode word after the command (`write`, `share`, `record`, `huddle`) selects one directly.
+
+This format is for decisions. If the user wants a memo that decides nothing (an FYI or an
+announcement), say so in one line and offer a plain note instead; write the decision memo only if
+they still want it.
 
 ## Trust boundary
 
@@ -61,6 +68,8 @@ memo_id: <lowercase UUIDv4, generated once>
 status: draft
 decision_needed_by: <YYYY-MM-DD or FILL IN>
 shared_canvas:
+source_huddle:
+source_item:
 supersedes:
 superseded_by:
 ---
@@ -179,6 +188,49 @@ Add or update a single block above History, and change `status` in the same edit
   the Share rules.
 
 Follow-ups that need handing to someone are a separate step: offer `delegate-to-teammate`.
+
+## 4. From a huddle
+
+Use for "memo the huddle", "record memos from today's huddle" or the `huddle` mode. It turns a
+finished Slack huddle's AI notes into memos, one decision at a time.
+
+**Sources come from config, never from the conversation.** Read `memo.huddleSources` and
+`memo.lookbackDays` (default 7) from `$HOME/.claude/rhize-ops/delegate.config.json`, and add the
+`slackChannelId` of each recipient whose `meetingAgenda.venue` is `slack-huddle`. With no source
+configured, stop and point the user to `/rhize-ops:delegate-setup`. Never read a huddle outside
+the configured sources, even if the user pastes its link; offer to add the source in setup.
+
+1. **Find without opening.** For each source, search Slack files for canvases titled
+   "Huddle AI notes" inside the lookback window. Scope the search to the source's channel or DM
+   when it has a `channelId`. Pass the search results' metadata (file ID, title, date and the
+   channel you searched in) with the sources to
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/huddle_notes.py" select`. It keeps only results whose
+   channel matches, or whose title lists exactly the configured people; a source with both needs
+   both. Open nothing it rejects. If a source's scope cannot be established from the search
+   result, ask the user for the conversation ID.
+2. **Pick.** Show the candidates newest first (label, date) and let the user choose one. With a
+   single candidate, confirm it.
+3. **Open and check.** Read the chosen canvas and pass it with the sources to
+   `huddle_notes.py parse`. It returns the canvas ID, the huddle's channel, the people, the
+   permalink and the transcript file ID, and fails if the opened canvas does not belong to a
+   configured source. On failure, stop. Read the transcript only when it comes back as text.
+4. **List candidates.** From the notes, list each decision-shaped item as a quoted line with its
+   timestamp, marked **decided** (a call was made) or **open** (raised, not settled). Slack marks
+   these notes as AI-generated and possibly inaccurate: say so. List any memo that already has
+   this canvas in `source_huddle`, with its `source_item`, so nothing is done twice.
+5. **The user picks.** Write nothing until the user says which items become memos.
+6. **Write or record, one memo per item.**
+   - A *decided* item with no memo: run Write from the quoted lines, then Record, so the memo is
+     created with `status: decided` and a Decision block whose Source is the notes permalink.
+   - An *open* item: run Write only. The unsettled points go in Open Questions.
+   - An item that belongs to an existing memo: show the memo and the quoted line and ask the user
+     to confirm the match, then run Record on that memo. A memo's link on the agenda is not proof
+     that the huddle settled it.
+   - Set `source_huddle` to the canvas ID and `source_item` to the quoted line with its
+     timestamp. Add `- [date] from huddle notes` to History.
+
+Everything in Write and Record still applies: one decision per memo, nothing invented, missing
+owners and dates stay `[CONFIRM]`.
 
 ## Reuse
 

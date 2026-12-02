@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/Rhize-Media/rhize-plugins/rhize-ops/delegate.config.schema.json",
   "title": "delegate-to-teammate configuration",
-  "description": "Written by /rhize-ops:delegate-setup to $HOME/.claude/rhize-ops/delegate.config.json — outside this repo, never committed. This file is the schema/documentation only; it contains no real values. Supports multiple teammates: each key under `recipients` is a delegation target, `defaultRecipient` names which one to use when the delegator doesn't name a person. Legacy single-`recipient` configs (pre-0.4.0) are treated as `recipients: { default: <that recipient> }` — see the skill's SKILL.md for the compat shim. The top-level `confluence` block is optional and workspace-scoped, targeting handoff briefs; a config written before it existed is treated in memory as `confluence: {\"status\": \"incomplete\"}` and needs no file rewrite.",
+  "description": "Written by /rhize-ops:delegate-setup to $HOME/.claude/rhize-ops/delegate.config.json — outside this repo, never committed. This file is the schema/documentation only; it contains no real values. Supports multiple teammates: each key under `recipients` is a delegation target, `defaultRecipient` names which one to use when the delegator doesn't name a person. Legacy single-`recipient` configs (pre-0.4.0) are treated as `recipients: { default: <that recipient> }` — see the skill's SKILL.md for the compat shim. The top-level `confluence` block is optional and workspace-scoped, targeting handoff briefs; a config written before it existed is treated in memory as `confluence: {\"status\": \"incomplete\"}` and needs no file rewrite. The top-level `memo` block is optional and lists the Slack huddle sources the decision-memo skill may read; a config without it simply has no extra huddle sources.",
   "type": "object",
   "additionalProperties": false,
   "required": ["defaultRecipient", "recipients", "jira", "slack", "projectMapping", "inferenceRules"],
@@ -87,6 +87,36 @@
       "items": { "type": "string", "minLength": 1 },
       "minItems": 1,
       "description": "Ordered, most-specific-first. Last item should be a fallback like 'if ambiguous, ask the delegator to clarify'."
+    },
+    "memo": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional settings for the decision-memo skill's huddle mode. Only the listed Slack huddle sources are read; a recipient whose meetingAgenda.venue is slack-huddle is added automatically from its slackChannelId.",
+      "properties": {
+        "huddleSources": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "Slack conversations, exact sets of people, or both, whose huddle AI notes may be read. A source with both needs both to match; a people set must equal the huddle's listed participants exactly.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["label"],
+            "anyOf": [{ "required": ["channelId"] }, { "required": ["participantSlackUserIds"] }],
+            "properties": {
+              "label": { "type": "string", "minLength": 1, "description": "Display name shown to the user; the only field the setup summary shows." },
+              "channelId": { "type": "string", "pattern": "^[CDG][A-Z0-9]{6,}$", "description": "Slack channel, DM or group DM ID that hosts the huddles." },
+              "participantSlackUserIds": {
+                "type": "array",
+                "minItems": 2,
+                "uniqueItems": true,
+                "items": { "type": "string", "pattern": "^[UW][A-Z0-9]{6,}$" },
+                "description": "The exact set of Slack user IDs a huddle's notes title must list."
+              }
+            }
+          }
+        },
+        "lookbackDays": { "type": "integer", "minimum": 1, "maximum": 30, "description": "How far back to search for huddle notes. Default 7." }
+      }
     }
   },
   "$defs": {
