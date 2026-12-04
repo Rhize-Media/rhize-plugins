@@ -17,62 +17,62 @@
   "schedulers": [
     {
       "routineId": "daily-completed-summary",
-      "issueKey": "RT-134",
+      "issueKey": "EXAMPLE-134",
       "canonicalRegistry": "desktop_registry_a",
       "schedulerTaskId": "daily-completed-summary",
       "enabled": true,
       "cronExpression": "0 20 * * *",
       "lastRunAt": "2026-08-30T00:01:19.272Z",
       "nextScheduledLocal": "2026-08-30T20:00:00-04:00",
-      "definitionPath": "/Users/jamesdeola/Documents/Claude/Scheduled/daily-completed-summary/SKILL.md",
+      "definitionPath": "/Users/someone/Documents/Claude/Scheduled/daily-completed-summary/SKILL.md",
       "definitionSha256": "453ffa0199eef54e948301cb0a9aa4e4c0cbd0f4509768ac6156061f73ba4755"
     },
     {
       "routineId": "ai-stack-version-drift",
-      "issueKey": "RT-136",
+      "issueKey": "EXAMPLE-136",
       "canonicalRegistry": "desktop_registry_a",
       "schedulerTaskId": "ai-stack-version-drift",
       "enabled": true,
       "cronExpression": "0 15 * * 1",
       "lastRunAt": "2026-08-24T19:01:37.956Z",
       "nextScheduledLocal": "2026-08-31T15:00:00-04:00",
-      "definitionPath": "/Users/jamesdeola/Documents/Claude/Scheduled/ai-stack-version-drift/SKILL.md",
+      "definitionPath": "/Users/someone/Documents/Claude/Scheduled/ai-stack-version-drift/SKILL.md",
       "definitionSha256": "7671853a5deb0cdb307cda8a9438f3584ae5a63eb7770e8982215d32bf68b54b"
     },
     {
       "routineId": "ai-stack-version-drift",
-      "issueKey": "RT-136",
+      "issueKey": "EXAMPLE-136",
       "canonicalRegistry": "registry_b_dormant_duplicate",
       "schedulerTaskId": "ai-stack-version-drift",
       "enabled": false,
       "cronExpression": "0 6 * * 1,4",
       "lastRunAt": null,
       "nextScheduledLocal": null,
-      "definitionPath": "/Users/jamesdeola/.claude/scheduled-tasks/ai-stack-version-drift/SKILL.md",
+      "definitionPath": "/Users/someone/.claude/scheduled-tasks/ai-stack-version-drift/SKILL.md",
       "definitionSha256": "b47221a8bc31765e811ae2800b190b42c7774aa5bcf5608bb31b90719abe6ab4"
     },
     {
       "routineId": "weekly-skill-audit",
-      "issueKey": "RT-137",
+      "issueKey": "EXAMPLE-137",
       "canonicalRegistry": "desktop_registry_a_paused_duplicate",
       "schedulerTaskId": "weekly-skill-audit",
       "enabled": false,
       "cronExpression": "30 18 * * 1",
       "lastRunAt": "2026-08-17T22:31:53.995Z",
       "nextScheduledLocal": null,
-      "definitionPath": "/Users/jamesdeola/Documents/Claude/Scheduled/weekly-skill-audit/SKILL.md",
+      "definitionPath": "/Users/someone/Documents/Claude/Scheduled/weekly-skill-audit/SKILL.md",
       "definitionSha256": "17be3227bb41b07e3a26303583945327cad63883fc5e1b53b6f6a24a9fd37458"
     },
     {
       "routineId": "weekly-skill-audit",
-      "issueKey": "RT-137",
+      "issueKey": "EXAMPLE-137",
       "canonicalRegistry": "registry_b",
       "schedulerTaskId": "weekly-skill-audit",
       "enabled": true,
       "cronExpression": "30 18 * * 1",
       "lastRunAt": null,
       "nextScheduledLocal": "2026-08-31T18:30:00-04:00",
-      "definitionPath": "/Users/jamesdeola/.claude/scheduled-tasks/weekly-skill-audit/SKILL.md",
+      "definitionPath": "/Users/someone/.claude/scheduled-tasks/weekly-skill-audit/SKILL.md",
       "definitionSha256": "e12a982637f5c1b02f0936a6d36d7d0cc77f764f8bd1e1aa8b246f0254d11516"
     }
   ],
@@ -81,7 +81,7 @@
       "componentId": "rhize-ops/benchmark_status.py",
       "releasedVersion": "0.13.5",
       "sha256": "034daf99f52ce2dfbba1e27423b029c74f45942b8588cc1884455f92a9971fb4",
-      "evidencePath": "/Users/jamesdeola/.rhize/procedural-memory/benchmark-status/weekly-skill-audit.json",
+      "evidencePath": "/Users/someone/.rhize/procedural-memory/benchmark-status/weekly-skill-audit.json",
       "evidenceSha256": "d3db4ff97df0ffb36181cebd7079ef709d30f558ae440aca83ad5b3b09091bfa"
     },
     "compiledContext": {
@@ -107,21 +107,21 @@
     }
   },
   "strictCohorts": {
-    "RT-134": {
+    "EXAMPLE-134": {
       "observedRows": 4,
       "naturalObservedRows": 3,
       "strictComparable": 0,
       "required": 3,
       "legacyClassification": "non_comparable_legacy"
     },
-    "RT-136": {
+    "EXAMPLE-136": {
       "observedRows": 1,
       "naturalObservedRows": 1,
       "strictComparable": 0,
       "required": 3,
       "legacyClassification": "non_comparable_legacy"
     },
-    "RT-137": {
+    "EXAMPLE-137": {
       "observedRows": 0,
       "naturalObservedRows": 0,
       "strictComparable": 0,

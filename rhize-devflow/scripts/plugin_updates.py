@@ -577,7 +577,7 @@ def install():
         write(folder / 'config.json', config)
         for host in HOSTS:
             config_path = Path.home() / ('.claude/settings.json' if host == 'claude' else '.codex/hooks.json')
-            # Codex global hooks may intentionally link into tracked claude-config.
+            # Codex global hooks may intentionally link into a tracked config repo.
             config_path = config_path.resolve()
             allowed = {Path.home() / '.claude/settings.json', Path.home() / '.codex/hooks.json',
                        Path.home() / '.claude/codex/hooks.json'}

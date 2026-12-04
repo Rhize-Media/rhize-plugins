@@ -1,4 +1,4 @@
-# Tom's ad research guide
+# Operator's ad research guide
 
 Start with `/rhize-ad-research:setup` in Claude Code or `$rhize-ad-research-setup` in Codex. Say “Set up TAG ad research on this Mac in both hosts.” The assistant checks Python, connects the official Meta MCP and prepares private shared storage. You sign in with your own Rhize-authorized Meta identity. Never paste a token into chat. Apify is no longer required.
 
@@ -17,7 +17,7 @@ Then invoke `/rhize-ad-research:research` or `$rhize-ad-research-collect` and as
 
 Ask for JSON/CSV exports. Review detailing and coating separately; source links, missing fields and shortfalls must stay visible. Treat candidate hooks/offers as hypotheses for original tests. Public-library ads do not disclose conversion performance, so none is a verified winner from this evidence alone.
 
-Your acceptance checklist: authenticate each host, retrieve one bounded sample in each, compare captured IDs/titles with the tool result, restart/resume without re-querying, export, then inspect the same run from the other host. Verify non-search Meta tools are blocked without making an external mutation. Jim's successful host probes do not prove your permissions or Mac setup. No automatic schedules, media copying, creative production or campaign launch are included.
+Your acceptance checklist: authenticate each host, retrieve one bounded sample in each, compare captured IDs/titles with the tool result, restart/resume without re-querying, export, then inspect the same run from the other host. Verify non-search Meta tools are blocked without making an external mutation. The maintainer's successful host probes do not prove your permissions or Mac setup. No automatic schedules, media copying, creative production or campaign launch are included.
 
 ## Public research beyond ads
 
@@ -25,7 +25,7 @@ Run `/rhize-ad-research:brief` or `$rhize-research-brief` and state your questio
 
 ## Agent Reach public research
 
-Use the [public adapter setup guide](docs/agent-reach-public.md) for bounded Reddit/web search, Jina page reads, GitHub repositories/issues and V2EX topics. Docker Desktop and Python3.11+ are required; no cookies, session transfer or Meta token is used. Both native hosts passed source checks. Exa page reads returned a rate limit during qualification, so that operation has no successful live acceptance yet. See [verification](docs/verification.md) for release and Tom acceptance status. Existing tools and official Meta research remain independent.
+Use the [public adapter setup guide](docs/agent-reach-public.md) for bounded Reddit/web search, Jina page reads, GitHub repositories/issues and V2EX topics. Docker Desktop and Python3.11+ are required; no cookies, session transfer or Meta token is used. Both native hosts passed source checks. Exa page reads returned a rate limit during qualification, so that operation has no successful live acceptance yet. See [verification](docs/verification.md) for release and operator acceptance status. Existing tools and official Meta research remain independent.
 
 ## Optional local usage pilot
 

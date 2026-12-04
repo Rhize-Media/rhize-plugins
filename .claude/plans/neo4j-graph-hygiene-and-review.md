@@ -9,7 +9,7 @@
 | Planning/review tier | Sol |
 | Recommended implementation tier | Terra for identity decisions/projection/reversal; Luna for labeled-pair fixtures and reporting |
 | Cross-host surface | Extend canonical `rhize-context-manager:graph-memory` skill/CLI; thin Claude review adapter; Codex skill discovery |
-| Jira tracking | RT-153 implementation; RT-160 calibration/consolidation; automatic `SAME_AS` remains out of scope |
+| Jira tracking | EXAMPLE-153 implementation; EXAMPLE-160 calibration/consolidation; automatic `SAME_AS` remains out of scope |
 
 ## Current behavior and evidence
 
@@ -52,7 +52,7 @@ schema, external adapter, or automatic consolidation behavior changes.
 
 - Candidate scoring, ontology translation, memory-to-graph projection, live Neo4j mutation, and
   proposal-only consolidation thresholds are unchanged.
-- RT-160 continues to own calibration and measurement; this release fix closes authorization only.
+- EXAMPLE-160 continues to own calibration and measurement; this release fix closes authorization only.
 
 ## Affected files
 
@@ -304,14 +304,14 @@ Acceptance:
 
 ## Jira, observability, and release gate
 
-The RT-130 child tracks identity schemas/poison corpus, logical `SAME_AS` and dual-host review/reversal,
+The EXAMPLE-130 child tracks identity schemas/poison corpus, logical `SAME_AS` and dual-host review/reversal,
 race/failure-injection coverage, and the initial labeled-pair evaluation. Follow-up measurement tracks
 candidate/backlog rate and age, lease expiry, decision latency, rejection recurrence, stale/superseded
 candidates, reversals, false identity-accept/split reports, poison/rate-limit events, watermark lag, host/plugin
 versions, baseline/release SHAs, and operator cost. Raw candidate content, sensitive attributes,
 paths, tenant ids, and reviewer identity stay out of Jira. Proposal-only consolidation and any
-automatic `SAME_AS` authority each require separate accepted Jira decisions linked to RT-146; proven packaging
-links to RT-145.
+automatic `SAME_AS` authority each require separate accepted Jira decisions linked to EXAMPLE-146; proven packaging
+links to EXAMPLE-145.
 
 Release requires schema/unit tests, concurrency/race and transition-level failure injection, tenant/
 ACL/authorization denial, poison/backlog isolation, logical projection/reversal golden queries,

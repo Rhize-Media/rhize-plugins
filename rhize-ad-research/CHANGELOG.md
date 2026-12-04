@@ -4,10 +4,12 @@
 
 ### Added
 
+- _2026-12-04_ version bump — 0.5.0 → 0.5.1 (patch); marketplace 2.133.5 → 2.133.6.
+- Removed private names and identifiers from docs.
 - _2026-11-17_ version bump — 0.4.0 → 0.5.0 (minor); marketplace 2.126.1 → 2.127.0.
 - _2026-11-17_ version bump — 0.3.0 → 0.4.0 (minor); marketplace 2.125.2 → 2.126.0.
 - _2026-11-16_ version bump — 0.2.0 → 0.3.0 (minor); marketplace 2.124.1 → 2.125.0.
-- Replace paid Apify execution with official native Meta MCP capture; preserve historical evidence read-only. Bound queries, seal responses/records, verify exports, distinguish empty and rejected rows, and document Claude/Codex search-only setup and Tom acceptance. Agent Reach assessed as optional future dependency; nothing installed or copied.
+- Replace paid Apify execution with official native Meta MCP capture; preserve historical evidence read-only. Bound queries, seal responses/records, verify exports, distinguish empty and rejected rows, and document Claude/Codex search-only setup and operator acceptance. Agent Reach assessed as optional future dependency; nothing installed or copied.
 - _2026-11-16_ version bump — 0.1.0 → 0.2.0 (minor); marketplace 2.123.2 → 2.124.0.
 
 - Initial provider-check and collection core for a shared Mac workflow in Claude Code and Codex.

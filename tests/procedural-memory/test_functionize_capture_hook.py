@@ -54,8 +54,8 @@ def run_hook(payload, capture_dir: Path, extra_env: dict | None = None, stdin_by
 def valid_payload(**overrides):
     payload = {
         "session_id": "sess-123",
-        "transcript_path": "/Users/jim/.claude/projects/x/transcript.jsonl",
-        "cwd": "/Users/jim/dev-local/RHIZE/rhize-plugins",
+        "transcript_path": "/Users/someone/.claude/projects/x/transcript.jsonl",
+        "cwd": "/Users/someone/dev-local/RHIZE/rhize-plugins",
         "hook_event_name": "PostToolUse",
         "tool_name": "Bash",
         "tool_input": {"command": "git status", "description": "check status"},
@@ -106,7 +106,7 @@ def test_secrets_in_untracked_fields_never_written(tmp_path: Path) -> None:
     secret_result = "sk-FAKESECRET_TOOLUSERESULT_abcdef"
     secret_response = "ghp_FAKESECRET_TOOLRESPONSE_zzzzzz"
     secret_description = "xoxb-FAKESECRET_DESCRIPTION_000000"
-    secret_cwd = "/Users/jim/FAKESECRET_CWD_should_never_appear"
+    secret_cwd = "/Users/someone/FAKESECRET_CWD_should_never_appear"
     secret_transcript = "/tmp/FAKESECRET_TRANSCRIPT_PATH.jsonl"
 
     payload = valid_payload(

@@ -4,6 +4,8 @@
 
 ### Added
 
+- _2026-12-04_ version bump — 1.1.1 → 1.1.2 (patch); marketplace 2.133.7 → 2.133.8.
+- Removed private names and identifiers from docs.
 - _2026-12-01_ version bump — 1.1.0 → 1.1.1 (patch); marketplace 2.133.0 → 2.133.1.
 - Include rhize-ops `decision-memo` in the shared evaluation catalog (76 marketplace skills); setup authority unchanged.
 

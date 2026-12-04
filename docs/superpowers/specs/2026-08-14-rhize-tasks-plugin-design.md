@@ -3,25 +3,25 @@
 **Date:** 2026-08-14
 **Status:** Approved for implementation
 **Product:** `rhize-tasks`
-**Primary user:** Tom Cassidy
+**Primary user:** the operator
 **Planning/review model:** Sol
 **Implementation model:** Terra for integration-heavy work; smaller bounded slices may use a lower-cost executor
 
 ## Purpose
 
-Rhize Tasks gives Tom one practical daily plan for Rhize and client work without replacing the tools he already trusts. Jira remains authoritative for Rhize work, Google Calendar remains authoritative for fixed time, and an Apple Reminders list named **Rhize Tasks** becomes the daily execution queue. The system sees approved outside commitments so it can protect them, but it controls only Rhize work.
+Rhize Tasks gives the operator one practical daily plan for Rhize and client work without replacing the tools they already trust. Jira remains authoritative for Rhize work, Google Calendar remains authoritative for fixed time, and an Apple Reminders list named **Rhize Tasks** becomes the daily execution queue. The system sees approved outside commitments so it can protect them, but it controls only Rhize work.
 
-The plugin is local-first on Tom's Mac and exposes the same local planning service to Claude and ChatGPT/Codex. It ships one shared today-first dashboard and a read-only Claude Artifact snapshot generated from the same plan revision.
+The plugin is local-first on the operator's Mac and exposes the same local planning service to Claude and ChatGPT/Codex. It ships one shared today-first dashboard and a read-only Claude Artifact snapshot generated from the same plan revision.
 
 ## Goals
 
-1. Discover every appropriate active Rhize and client Jira project during setup and let Tom confirm the allowlist.
-2. Prioritize open Jira work assigned to Tom.
-3. Suggest urgent unassigned work that matches Tom's competencies, including ads, marketing, GHL, and non-development-heavy Sanity work, without silently assigning it.
+1. Discover every appropriate active Rhize and client Jira project during setup and let the operator confirm the allowlist.
+2. Prioritize open Jira work assigned to the operator.
+3. Suggest urgent unassigned work that matches the operator's competencies, including ads, marketing, GHL, and non-development-heavy Sanity work, without silently assigning it.
 4. Estimate duration, fit eligible work around protected commitments, preserve configurable capacity buffer, split long work into focus sessions, and explain every ranking and estimate.
 5. Carry unfinished work forward with escalating prompts instead of silently rescheduling it forever.
 6. Require approval until preferences are saved and the first live-data plan is approved.
-7. Use bounded replanning and prompted Jira reconciliation by default, while letting Tom choose other supported policies in setup.
+7. Use bounded replanning and prompted Jira reconciliation by default, while letting the operator choose other supported policies in setup.
 8. Provide resumable setup, pause, audit, recovery, doctor, and uninstall paths.
 9. Package the system as a dedicated plugin with both Claude and Codex manifests.
 
@@ -76,7 +76,7 @@ Every plan has an immutable revision. Every proposed write has a deterministic i
 
 Core lanes are:
 
-- `owned`: allowlisted, non-terminal Jira issues assigned to Tom.
+- `owned`: allowlisted, non-terminal Jira issues assigned to the operator.
 - `opportunity`: allowlisted, unassigned, above-threshold, high-fit and unblocked Jira issues.
 - `provisional`: recognized Jira-less delegations in `needs_jira` state.
 
@@ -87,10 +87,10 @@ Only owned tasks are automatically schedulable after activation. Opportunities r
 The wizard is resumable from either host and writes one shared profile.
 
 1. **Safety:** Explain global awareness, Rhize-only control, connector read/write boundaries, audit, pause, and revocation. Force approval-required mode.
-2. **Identity:** Confirm Tom's identity, timezone, and locale. Authorize Jira and Calendar, request Reminders permission, optionally authorize strict Slack fallback, validate connections, and store secrets in Keychain.
+2. **Identity:** Confirm the operator's identity, timezone, and locale. Authorize Jira and Calendar, request Reminders permission, optionally authorize strict Slack fallback, validate connections, and store secrets in Keychain.
 3. **Jira scope:** Discover projects and issue types. Confirm active Rhize/client allowlists, project importance, competencies, exclusions, opportunity threshold, and daily suggestion cap.
 4. **Time boundaries:** Choose readable calendars and reminder lists, per-list protected reminder durations, and create or adopt `Rhize Focus` and `Rhize Tasks`. A reversible create/delete permission probe runs only after explicit approval.
-5. **Work style:** Confirm days, hours, breaks, hard stops, travel, energy windows, focus-block sizes, task splitting, meeting buffers, capacity ceiling, and buffer. Recommend at least 20 percent buffer, but require Tom to confirm or change it.
+5. **Work style:** Confirm days, hours, breaks, hard stops, travel, energy windows, focus-block sizes, task splitting, meeting buffers, capacity ceiling, and buffer. Recommend at least 20 percent buffer, but require the operator to confirm or change it.
 6. **Routines:** Default to bounded replanning and prompted Jira reconciliation. Configure morning, midday, evening, catch-up, freeze window, and urgent interruption policy.
 7. **Dry run:** Read live sources, generate a complete no-write preview, show every proposed operation, allow preference changes, then require saving preferences and approving the first plan.
 
@@ -100,12 +100,12 @@ Automatic policy-based scheduling is unavailable until Stage 7 completes.
 
 Owned ordering considers, in order: due-date feasibility/overdue state, Jira priority/delegator urgency, blockers/dependencies/downstream impact, configured project importance, remaining effort versus focus windows, competency fit/estimate confidence, and context grouping/task age.
 
-Opportunity ordering combines urgency, fit, project importance, deadline/dependency risk, effort/capacity, and age. It never displaces owned work before Tom sees and approves the impact.
+Opportunity ordering combines urgency, fit, project importance, deadline/dependency risk, effort/capacity, and age. It never displaces owned work before the operator sees and approves the impact.
 
 Estimate hierarchy:
 
 1. Jira remaining estimate.
-2. Tom's explicit saved estimate.
+2. The operator's explicit saved estimate.
 3. Historical actual duration for similar completed work.
 4. Deterministic structured inference from scope, issue type, project, checklist, dependencies, and competencies.
 
@@ -168,7 +168,7 @@ The following always require approval:
 - Ambiguous Jira transitions.
 - Expanding connector scope.
 
-Tom can pause automation or return to approval-required mode immediately.
+The operator can pause automation or return to approval-required mode immediately.
 
 ## Reliability and privacy
 
@@ -188,8 +188,8 @@ Tests cover schemas/migrations, eligibility, ordering, estimates, interval fitti
 
 Invariants prove no protected overlap, no outside mutation, no silent opportunity claim, no provisional auto-scheduling, idempotent repeated plans, preserved locks, and capacity compliance.
 
-Before activation on Tom's Mac, use an approved Jira test issue plus disposable Calendar and Reminders containers. Complete setup with no production writes, approve a dry-run, apply one reminder and block, simulate manual movement/completion/carryover/reconciliation, verify outside items unchanged, test pause/restart/catch-up/credential failure/uninstall, and verify discovery from Claude and Codex. Any failed gate leaves automation paused.
+Before activation on the operator's Mac, use an approved Jira test issue plus disposable Calendar and Reminders containers. Complete setup with no production writes, approve a dry-run, apply one reminder and block, simulate manual movement/completion/carryover/reconciliation, verify outside items unchanged, test pause/restart/catch-up/credential failure/uninstall, and verify discovery from Claude and Codex. Any failed gate leaves automation paused.
 
 ## Success criteria
 
-The release succeeds when Tom can finish setup from either host without editing config files; discover and select all appropriate Rhize/client projects; see assigned tasks in explainable order; review high-fit urgent opportunities without silent claims; see Jira-less delegations only as unscheduled `needs_jira`; receive a feasible buffered plan around all visible commitments; use bounded replanning, carryover escalation, and configured reconciliation; view the same plan revision in both hosts; avoid duplicate or unsafe writes; and pause, audit, change preferences, or uninstall cleanly.
+The release succeeds when the operator can finish setup from either host without editing config files; discover and select all appropriate Rhize/client projects; see assigned tasks in explainable order; review high-fit urgent opportunities without silent claims; see Jira-less delegations only as unscheduled `needs_jira`; receive a feasible buffered plan around all visible commitments; use bounded replanning, carryover escalation, and configured reconciliation; view the same plan revision in both hosts; avoid duplicate or unsafe writes; and pause, audit, change preferences, or uninstall cleanly.

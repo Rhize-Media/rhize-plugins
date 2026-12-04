@@ -1935,7 +1935,7 @@
    "authored": "eval",
    "group": "eval",
    "id": "rhize-tasks/opportunities-positive",
-   "prompt": "Review the urgent unassigned Jira task opportunities that fit Tom's competencies.",
+   "prompt": "Review the urgent unassigned Jira task opportunities that fit the operator's competencies.",
    "should_trigger": true,
    "source": "evals/rhize-tasks/skill-evals.json",
    "target": "skill:rhize-tasks/review-task-opportunities"

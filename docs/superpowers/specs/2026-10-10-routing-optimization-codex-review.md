@@ -1,6 +1,6 @@
 # Codex review packet: skill-router optimization (branch `claude/routing-optimization`)
 
-**Authority:** Jim asked for the routing effects of the Oct 10 tag cleanup to be analyzed and optimized, with Fable and Codex consulted. He chose "Fable now, Codex before `main`." This packet asks Codex for an independent `review` before the branch is merged into `main`. The packet authorizes no edits, pushes or merges.
+**Authority:** The maintainer asked for the routing effects of the Oct 10 tag cleanup to be analyzed and optimized, with Fable and Codex consulted. They chose "Fable now, Codex before `main`." This packet asks Codex for an independent `review` before the branch is merged into `main`. The packet authorizes no edits, pushes or merges.
 
 **Target model:** use the most capable Codex model available, at high effort.
 

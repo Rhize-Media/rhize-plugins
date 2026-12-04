@@ -40,7 +40,7 @@ Compression benefit, subjective latency, semantic recall quality, optional OpenW
 health, unsupported adapters, and the host harness audit are not claimed as measured.
 Optional omissions remain visible and have review deadlines.
 
-The scheduled pilot uses the reviewed launcher in `claude-routines`, checks pinned source
+The scheduled pilot uses the reviewed launcher in the private scheduler repo, checks pinned source
 hashes, and supplies external check-in configuration. Monitor activation and Slack access
 are separate operational prerequisites. Ad-hoc calls do not send monitoring events
 unless `--monitor-config` is explicitly supplied.

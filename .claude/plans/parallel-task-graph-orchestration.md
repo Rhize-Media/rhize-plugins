@@ -8,7 +8,7 @@
 | Planning/review tier | Sol |
 | Recommended implementation tier | Terra for the contract and receipt migration; Luna for bounded fixtures and documentation |
 | Cross-host surface | Canonical `rhize-ops:parallel-agent-optimization` skill; thin Claude command; Codex skill discovery |
-| Jira tracking | RT-148 implementation; RT-155 measurement/promotion; RT-147 shared measurement; RT-129 historical decision context |
+| Jira tracking | EXAMPLE-148 implementation; EXAMPLE-155 measurement/promotion; EXAMPLE-147 shared measurement; EXAMPLE-129 historical decision context |
 
 ## Implemented review hardening
 
@@ -228,7 +228,7 @@ Promotion requires:
   regression;
 - no claim of 1,000-agent readiness without a separate host-supported load test.
 
-The shared Jira measurement record RT-147 and task-graph-specific follow-up RT-155 own
+The shared Jira measurement record EXAMPLE-147 and task-graph-specific follow-up EXAMPLE-155 own
 baseline/release SHAs, host/plugin versions, sanitized aggregate report locations, observation dates,
 hidden-edge and required-node misses, blocked/optional fan-in counts, collisions, routing-caused
 rework, verification completeness, critical-path elapsed time, and the promote/hold decision. Raw
@@ -240,10 +240,10 @@ identity-bearing fields.
 Run schema/unit fixtures, lifecycle/failure/cancellation fixtures, eval aggregation compatibility,
 privacy rejection tests, generated-map stale checks, plugin-config validation, and fresh-cache Claude
 Code/Codex discovery. Update README/GUIDE/CHANGELOG/ROADMAP and both manifests before the version
-bump. RT-148 may close after the verified dual-host contract is released and its exact release SHA is
-recorded. RT-147 and RT-155 remain open until reviewed measurement evidence produces an explicit
+bump. EXAMPLE-148 may close after the verified dual-host contract is released and its exact release SHA is
+recorded. EXAMPLE-147 and EXAMPLE-155 remain open until reviewed measurement evidence produces an explicit
 promote or hold decision; that decision gates promotion, not completion of the fail-closed first
-release. Packaging of the proven surface is linked to RT-145 and the evidence decision to RT-146.
+release. Packaging of the proven surface is linked to EXAMPLE-145 and the evidence decision to EXAMPLE-146.
 
 ## Completion criteria
 

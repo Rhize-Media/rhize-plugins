@@ -1,6 +1,6 @@
 # Three-way drift: reconciling upstream movement with local improvements
 
-**Status:** approved 2026-08-09/10 (Jim) · builds on `572f919` (remote upstream URLs)
+**Status:** approved 2026-08-09/10 (maintainer) · builds on `572f919` (remote upstream URLs)
 
 ## Problem
 

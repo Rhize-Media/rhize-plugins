@@ -21,7 +21,7 @@ def commit_fixture(repo: Path) -> str:
     subprocess.run(
         [
             "git", "-C", str(repo), "-c", "user.name=Rhize Tests",
-            "-c", "user.email=tests@rhize.media", "commit", "-qm", "fixture",
+            "-c", "user.email=tests@example.com", "commit", "-qm", "fixture",
         ],
         check=True,
     )

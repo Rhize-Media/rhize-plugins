@@ -179,7 +179,7 @@ write of this file uses the current schema.
 Do **not** echo the full file contents back into the conversation by default — some of these
 values are internal identifiers you don't need to redisplay every time. Show a **safe summary**
 instead:
-- Recipient names, with the `defaultRecipient` one marked (e.g. "Jane Doe (default), Tom Cassidy")
+- Recipient names, with the `defaultRecipient` one marked (e.g. "Jane Doe (default), John Roe")
 - Integration status: Jira `ready`/`incomplete`, Slack `ready`/`incomplete`
 - Jira tenant hostname only (not the cloud ID or account ID)
 - Slack workspace name, and each recipient's channel name (not the member/channel IDs)

@@ -92,7 +92,7 @@ scheduler. Missing launch produces no check-in; a killed run remains `in_progres
 problematic/incomplete mandatory coverage sends `error`; successful mandatory measurements
 send `ok`. Optional omissions remain in the report. Alert routing is separate from code.
 
-The user selected `#jim-automation-alerts`. Sentry must have access to that private channel.
+The user selected `#automation-alerts`. Sentry must have access to that private channel.
 Read back configuration and matching check-in identities; verify actual Slack delivery and
 recovery before describing the external path as operational. A same-host heartbeat is not
 an independent monitor.

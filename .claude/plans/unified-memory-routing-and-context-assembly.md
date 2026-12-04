@@ -9,7 +9,7 @@
 | Planning/review tier | Sol |
 | Recommended implementation tier | Terra for cross-plugin contracts; Luna for adapters and fixtures after the contract is fixed |
 | Cross-host surface | Canonical `rhize-context-manager:memory-context` skill; thin Claude command; Codex skill discovery |
-| Jira tracking | RT-151 implementation; RT-158 measurement/promotion; linked to RT-128 |
+| Jira tracking | EXAMPLE-151 implementation; EXAMPLE-158 measurement/promotion; linked to EXAMPLE-128 |
 
 ## Implemented review hardening
 
@@ -256,13 +256,13 @@ injection surface and a separate Jira canary/promotion decision is accepted.
 
 ## Jira and release gate
 
-The implementation ticket under RT-130 links to RT-128 for existing context-pack experiments. Track
+The implementation ticket under EXAMPLE-130 links to EXAMPLE-128 for existing context-pack experiments. Track
 the procedural JSON adapter as an explicit companion dependency, each live adapter as an independently
 releasable slice, the paired cross-host retrieval evaluation as a measurement follow-up, the Graphiti
 operational-surface correction as a prerequisite, and Neo4j/injection as separately blocked work.
 Jira contains sanitized aggregate metrics, baseline/release SHAs, host/plugin versions, artifact
 locations, observation dates, and promote/hold decisions—not raw memories, source IDs, paths, prompts,
-or private packs. Link proven packaging to RT-145 and evidence review to RT-146.
+or private packs. Link proven packaging to EXAMPLE-145 and evidence review to EXAMPLE-146.
 
 Before release, run schema/unit tests, authority/injection/privacy fixtures, adapter timeout/circuit-
 breaker and purge tests, deterministic ranking/conflict tests, plugin-config validation, generated-map

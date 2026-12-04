@@ -33,6 +33,6 @@ In Codex, open the chosen research workspace and also grant the registry directo
 
 ## Acceptance and access failures
 
-Run a small known-page search with the operator's own login; save actual tool evidence and compare it with the CLI export. An active account, app role, OAuth success and retrieval are separate checks. No raw credential is printed or stored by this plugin. If access fails, record the failure and diagnose the native connection; do not switch to a scraper or expand authorization. Tom's acceptance remains pending until performed on his own Mac/login.
+Run a small known-page search with the operator's own login; save actual tool evidence and compare it with the CLI export. An active account, app role, OAuth success and retrieval are separate checks. No raw credential is printed or stored by this plugin. If access fails, record the failure and diagnose the native connection; do not switch to a scraper or expand authorization. The operator's acceptance remains pending until performed on their own Mac/login.
 
 Host references: [Claude MCP permissions](https://code.claude.com/docs/en/permissions#mcp), [Claude hooks](https://code.claude.com/docs/en/hooks#match-mcp-tools), [Codex MCP configuration](https://github.com/openai/codex/blob/main/codex-rs/config/src/types.rs).

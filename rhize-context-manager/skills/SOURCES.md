@@ -21,7 +21,7 @@ One entry per external-skill ingestion decision.
 - **Upstream ref:** n/a
 - **License:** NONE STATED
 - **Verb:** DEFER
-- **Target:** /Users/jamesdeola/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
+- **Target:** $HOME/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
 - **Took:** installed as-is (1 skill dir)
 - **Verified:** n/a
 - **Drift check:** `# define how to detect upstream change for context-fundamentals`
@@ -33,7 +33,7 @@ One entry per external-skill ingestion decision.
 - **Upstream ref:** n/a
 - **License:** NONE STATED
 - **Verb:** DEFER
-- **Target:** /Users/jamesdeola/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
+- **Target:** $HOME/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
 - **Took:** installed as-is (1 skill dir)
 - **Verified:** n/a
 - **Drift check:** `# define how to detect upstream change for context-degradation`
@@ -45,7 +45,7 @@ One entry per external-skill ingestion decision.
 - **Upstream ref:** n/a
 - **License:** NONE STATED
 - **Verb:** DEFER
-- **Target:** /Users/jamesdeola/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
+- **Target:** $HOME/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
 - **Took:** installed as-is (1 skill dir)
 - **Verified:** n/a
 - **Drift check:** `# define how to detect upstream change for context-compression`
@@ -58,7 +58,7 @@ One entry per external-skill ingestion decision.
 - **Upstream ref:** n/a
 - **License:** NONE STATED
 - **Verb:** DEFER
-- **Target:** /Users/jamesdeola/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
+- **Target:** $HOME/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
 - **Took:** installed as-is (1 skill dir)
 - **Verified:** n/a
 - **Drift check:** `# define how to detect upstream change for context-optimization`
@@ -70,7 +70,7 @@ One entry per external-skill ingestion decision.
 - **Upstream ref:** n/a
 - **License:** NONE STATED
 - **Verb:** DEFER
-- **Target:** /Users/jamesdeola/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
+- **Target:** $HOME/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
 - **Took:** installed as-is (1 skill dir)
 - **Verified:** n/a
 - **Drift check:** `# define how to detect upstream change for memory-systems`
@@ -82,7 +82,7 @@ One entry per external-skill ingestion decision.
 - **Upstream ref:** n/a
 - **License:** NONE STATED
 - **Verb:** DEFER
-- **Target:** /Users/jamesdeola/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
+- **Target:** $HOME/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
 - **Took:** installed as-is (1 skill dir)
 - **Verified:** n/a
 - **Drift check:** `# define how to detect upstream change for filesystem-context`
@@ -94,7 +94,7 @@ One entry per external-skill ingestion decision.
 - **Upstream ref:** n/a
 - **License:** NONE STATED
 - **Verb:** DEFER
-- **Target:** /Users/jamesdeola/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
+- **Target:** $HOME/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
 - **Took:** installed as-is (1 skill dir)
 - **Verified:** n/a
 - **Drift check:** `# define how to detect upstream change for tool-design`
@@ -102,11 +102,11 @@ One entry per external-skill ingestion decision.
 - **Notes:** gate: safety=pass, overlap nearest=context-fundamentals (0.069)
 
 ## iterative-retrieval — 2026-07-20
-- **Source:** /Users/jamesdeola/.claude/plugins/marketplaces/everything-claude-code/skills/iterative-retrieval
+- **Source:** $HOME/.claude/plugins/marketplaces/everything-claude-code/skills/iterative-retrieval
 - **Upstream ref:** n/a
 - **License:** NONE STATED
 - **Verb:** DEFER
-- **Target:** /Users/jamesdeola/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
+- **Target:** $HOME/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
 - **Took:** installed as-is (1 skill dir)
 - **Verified:** n/a
 - **Drift check:** `# define how to detect upstream change for iterative-retrieval`
@@ -114,11 +114,11 @@ One entry per external-skill ingestion decision.
 - **RETIRED 2026-07-28:** removed from this plugin. `ecc@everything-claude-code` is enabled and ships this skill, so the copy was a duplicate that competed for the same invocations — content identical to upstream except frontmatter indentation. Per the marketplace curation rule, Rhize skills close gaps in proven plugins rather than re-shipping them; upstream now owns this outright.
 
 ## strategic-compact — 2026-07-20
-- **Source:** /Users/jamesdeola/.claude/plugins/marketplaces/everything-claude-code/skills/strategic-compact
+- **Source:** $HOME/.claude/plugins/marketplaces/everything-claude-code/skills/strategic-compact
 - **Upstream ref:** n/a
 - **License:** NONE STATED
 - **Verb:** DEFER
-- **Target:** /Users/jamesdeola/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
+- **Target:** $HOME/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
 - **Took:** installed as-is (1 skill dir)
 - **Verified:** n/a
 - **Drift check:** `# define how to detect upstream change for strategic-compact`
@@ -126,11 +126,11 @@ One entry per external-skill ingestion decision.
 - **RETIRED 2026-07-28:** removed from this plugin. `ecc@everything-claude-code` is enabled and ships this skill, so the copy was a duplicate that competed for the same invocations — fork had DRIFTED BEHIND upstream — ecc 2.0.0 gained a context-size primary signal with window-scaled thresholds (160k/200k, 250k/1M) and COMPACT_CONTEXT_THRESHOLD/INTERVAL; this copy still had the old tool-count-only logic. Per the marketplace curation rule, Rhize skills close gaps in proven plugins rather than re-shipping them; upstream now owns this outright.
 
 ## context-budget — 2026-07-20
-- **Source:** /Users/jamesdeola/.claude/plugins/marketplaces/everything-claude-code/skills/context-budget
+- **Source:** $HOME/.claude/plugins/marketplaces/everything-claude-code/skills/context-budget
 - **Upstream ref:** n/a
 - **License:** NONE STATED
 - **Verb:** DEFER
-- **Target:** /Users/jamesdeola/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
+- **Target:** $HOME/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
 - **Took:** installed as-is (1 skill dir)
 - **Verified:** n/a
 - **Drift check:** `# define how to detect upstream change for context-budget`
@@ -138,11 +138,11 @@ One entry per external-skill ingestion decision.
 - **RETIRED 2026-07-28:** removed from this plugin. `ecc@everything-claude-code` is enabled and ships this skill, so the copy was a duplicate that competed for the same invocations — content identical to upstream except frontmatter indentation. Per the marketplace curation rule, Rhize skills close gaps in proven plugins rather than re-shipping them; upstream now owns this outright.
 
 ## token-budget-advisor — 2026-07-20
-- **Source:** /Users/jamesdeola/.claude/plugins/marketplaces/everything-claude-code/skills/token-budget-advisor
+- **Source:** $HOME/.claude/plugins/marketplaces/everything-claude-code/skills/token-budget-advisor
 - **Upstream ref:** n/a
 - **License:** NONE STATED
 - **Verb:** DEFER
-- **Target:** /Users/jamesdeola/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
+- **Target:** $HOME/dev-local/RHIZE/rhize-plugins/rhize-context-manager/skills
 - **Took:** installed as-is (1 skill dir)
 - **Verified:** n/a
 - **Drift check:** `# define how to detect upstream change for token-budget-advisor`

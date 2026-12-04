@@ -18,7 +18,7 @@ lanes and an independent reviewer were used; runtime savings have not been estab
   comparison deltas. No safety severity, gate decision, installation or runtime dependency changes.
   Unreadable or bounded resource inventories stay unavailable while safety auditing continues.
 - The maintained Codex-only policy was independently reviewed, committed and merged at
-  `8ef8e7d` in `claude-config`. It scopes discovery and repeated checks to the task and continues
+  `8ef8e7d` in the private config repo. It scopes discovery and repeated checks to the task and continues
   authorized local work. Claude's policy, shared skill aliases and installed plugin caches were
   not changed.
 

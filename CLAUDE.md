@@ -10,7 +10,7 @@ rhize-outreach, perplexity-research, rhize-ad-research. Registry:
 
 A Rhize skill closes a gap an upstream plugin leaves open; it never re-ships one already
 provided. A fork must declare `metadata.rhize.extends` in the plugin's `skills/SOURCES.md`, or
-skill-forge (`/Users/jamesdeola/dev-local/RHIZE/skill-forge`) escalates it to a blocking finding.
+skill-forge (`$HOME/dev-local/RHIZE/skill-forge`) escalates it to a blocking finding.
 Procedure: `rhize-context-manager:learning-curation` skill. Why: `docs/session-guardrails.md`.
 
 Plugins are islands: shared code (e.g. `scripts/mcp-secret-launcher.sh`) is duplicated

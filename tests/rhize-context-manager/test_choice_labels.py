@@ -85,7 +85,7 @@ def root(tmp_path):
 
 
 def enable_ai_labels(pilot_root):
-    return pilot_labels.set_policy(Path(pilot_root), True, 'fixture opt-in', 'jim')
+    return pilot_labels.set_policy(Path(pilot_root), True, 'fixture opt-in', 'reviewer')
 
 
 @pytest.fixture
@@ -320,7 +320,7 @@ def test_without_the_operator_opt_in_the_run_aborts_before_any_model_call(root, 
     pilot = tmp_path / 'pilot-off'
     pilot.mkdir()
     if policy == 'human-only':
-        pilot_labels.set_policy(pilot, False, 'fixture', 'jim')
+        pilot_labels.set_policy(pilot, False, 'fixture', 'reviewer')
     elif policy == 'corrupt':
         (pilot / pilot_labels.POLICY_FILE).write_text('{not json')
     elif policy == 'wrong-schema':
@@ -350,7 +350,7 @@ def test_the_policy_sha_is_in_the_summary_and_the_receipt(root, cfg):
 def test_revoking_the_opt_in_stops_the_next_run(root, cfg):
     seed(root, ADVISORY, 3)
     assert run(root, cfg, FakeRunner(), max_cases=1)[0]['labelsWritten'] == 1
-    pilot_labels.set_policy(Path(cfg['root']), False, 'revoked', 'jim')
+    pilot_labels.set_policy(Path(cfg['root']), False, 'revoked', 'reviewer')
     runner = FakeRunner()
     summary, code = run(root, cfg, runner)
     assert code == 2 and runner.calls == [] and len(cl.read_labels(root, ADVISORY)) == 1

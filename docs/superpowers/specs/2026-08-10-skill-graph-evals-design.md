@@ -1,6 +1,6 @@
 # Skill-graph evals: measuring what the map actually buys us
 
-**Status:** approved direction 2026-08-10 (Jim: "draft the eval spec and proceed") · extends the
+**Status:** approved direction 2026-08-10 (maintainer: "draft the eval spec and proceed") · extends the
 existing `evals/` harness, does not replace it.
 
 ## Why

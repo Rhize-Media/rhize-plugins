@@ -3,7 +3,7 @@
  "rows": [
   {
    "id": "ln-001",
-   "prompt": "getting this on the Vercel build for the Glenwood site, passes locally with pnpm build but fails on deploy. no idea what changed since yesterday\n\nError: Failed to collect page data for /communities/[slug]\n    at /vercel/path0/apps/web/node_modules/next/dist/build/utils.js:1268:15\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5) {\n  type: 'Error'\n}\n> Build error occurred\nTypeError: Cannot read properties of undefined (reading 'asset')\n    at urlFor (/vercel/path0/apps/web/lib/sanity.image.ts:9:22)\n    at CommunityHero (/vercel/path0/apps/web/components/CommunityHero.tsx:31:18)\n\nI think a community doc in the dataset has no heroImage but I'm not sure how to confirm. what should I look at first",
+   "prompt": "getting this on the Vercel build for the Acme Homes site, passes locally with pnpm build but fails on deploy. no idea what changed since yesterday\n\nError: Failed to collect page data for /communities/[slug]\n    at /vercel/path0/apps/web/node_modules/next/dist/build/utils.js:1268:15\n    at process.processTicksAndRejections (node:internal/process/task_queues:95:5) {\n  type: 'Error'\n}\n> Build error occurred\nTypeError: Cannot read properties of undefined (reading 'asset')\n    at urlFor (/vercel/path0/apps/web/lib/sanity.image.ts:9:22)\n    at CommunityHero (/vercel/path0/apps/web/components/CommunityHero.tsx:31:18)\n\nI think a community doc in the dataset has no heroImage but I'm not sure how to confirm. what should I look at first",
    "kind": "stack-trace"
   },
   {
@@ -18,12 +18,12 @@
   },
   {
    "id": "ln-004",
-   "prompt": "Python script that pulls DataForSEO keyword volumes just started dying overnight. Nothing in my code changed.\n\nTraceback (most recent call last):\n  File \"/Users/jim/dev/kw/pull_volumes.py\", line 84, in <module>\n    main()\n  File \"/Users/jim/dev/kw/pull_volumes.py\", line 71, in main\n    rows = parse_tasks(resp.json())\n  File \"/Users/jim/dev/kw/pull_volumes.py\", line 33, in parse_tasks\n    for item in task[\"result\"][0][\"items\"]:\nTypeError: 'NoneType' object is not subscriptable\n\nStatus code on the response is 200 but task status_code inside is 40501 I think. Should I be retrying on that or is that a permanent failure for that keyword batch?",
+   "prompt": "Python script that pulls DataForSEO keyword volumes just started dying overnight. Nothing in my code changed.\n\nTraceback (most recent call last):\n  File \"/Users/someone/dev/kw/pull_volumes.py\", line 84, in <module>\n    main()\n  File \"/Users/someone/dev/kw/pull_volumes.py\", line 71, in main\n    rows = parse_tasks(resp.json())\n  File \"/Users/someone/dev/kw/pull_volumes.py\", line 33, in parse_tasks\n    for item in task[\"result\"][0][\"items\"]:\nTypeError: 'NoneType' object is not subscriptable\n\nStatus code on the response is 200 but task status_code inside is 40501 I think. Should I be retrying on that or is that a permanent failure for that keyword batch?",
    "kind": "stack-trace"
   },
   {
    "id": "ln-005",
-   "prompt": "Next.js hydration error showing up on only one page of the SJ Glass site and only in production:\n\nWarning: Text content did not match. Server: \"Open until 5:00 PM\" Client: \"Open until 5:00 pm\"\nError: Hydration failed because the initial UI does not match what was rendered on the server.\n    at throwOnHydrationMismatch (react-dom.development.js:12507)\n    at BranchHours (webpack-internal:///./components/BranchHours.tsx:22:7)\n\nThe hours text is built from a Sanity field and run through toLocaleTimeString. Server is Vercel (en-US) and my browser is en-US too, so why would the casing differ?",
+   "prompt": "Next.js hydration error showing up on only one page of the Acme Glass site and only in production:\n\nWarning: Text content did not match. Server: \"Open until 5:00 PM\" Client: \"Open until 5:00 pm\"\nError: Hydration failed because the initial UI does not match what was rendered on the server.\n    at throwOnHydrationMismatch (react-dom.development.js:12507)\n    at BranchHours (webpack-internal:///./components/BranchHours.tsx:22:7)\n\nThe hours text is built from a Sanity field and run through toLocaleTimeString. Server is Vercel (en-US) and my browser is en-US too, so why would the casing differ?",
    "kind": "stack-trace"
   },
   {
@@ -33,32 +33,32 @@
   },
   {
    "id": "ln-007",
-   "prompt": "pnpm install is blowing up in the monorepo after I bumped sanity to v4:\n\n ERR_PNPM_PEER_DEP_ISSUES  Unmet peer dependencies\napps/studio\n├─┬ sanity 4.2.0\n│ └── ✕ unmet peer react@^19.1: found 18.3.1\napps/web\n└─┬ next-sanity 10.0.3\n  └── ✕ unmet peer next@^15.1: found 14.2.5\n\nI know I need to upgrade next and react but I'm nervous about doing both at once on the Glenwood project since it's live. Is there a sane order to do this in?",
+   "prompt": "pnpm install is blowing up in the monorepo after I bumped sanity to v4:\n\n ERR_PNPM_PEER_DEP_ISSUES  Unmet peer dependencies\napps/studio\n├─┬ sanity 4.2.0\n│ └── ✕ unmet peer react@^19.1: found 18.3.1\napps/web\n└─┬ next-sanity 10.0.3\n  └── ✕ unmet peer next@^15.1: found 14.2.5\n\nI know I need to upgrade next and react but I'm nervous about doing both at once on the Acme Homes project since it's live. Is there a sane order to do this in?",
    "kind": "stack-trace"
   },
   {
    "id": "ln-008",
-   "prompt": "can you help me reply to this. Andrew at SJ Glass sent it this morning:\n\n\"Hey Jim, saw the call numbers for Egg Harbor went down about 30 percent last month even though the rankings report you sent says we moved up. What's going on? Chelsea says the phones have been quiet too. I need something I can show Matt before Thursday's meeting.\"\n\nI looked and the Egg Harbor location had a Google Business Profile suspension for about nine days in September, reinstated on the 19th. I didn't tell him at the time because we got it fixed quickly and I didn't want to freak him out. Want to be honest but not make it sound like we dropped the ball. Keep it short, he doesn't read long emails.",
+   "prompt": "can you help me reply to this. Derek at Acme Glass sent it this morning:\n\n\"Hey Sam, saw the call numbers for Millbrook went down about 25 percent last month even though the rankings report you sent says we moved up. What's going on? Priya says the phones have been quiet too. I need something I can show Owen before Wednesday's meeting.\"\n\nI looked and the Millbrook location had a Google Business Profile suspension for about eleven days in August, reinstated on the 22nd. I didn't tell him at the time because we got it fixed quickly and I didn't want to freak him out. Want to be honest but not make it sound like we dropped the ball. Keep it short, he doesn't read long emails.",
    "kind": "client-email"
   },
   {
    "id": "ln-009",
-   "prompt": "Draft a status update to Carla at Glenwood Homes. Things done this week: launched the new Hendersonville community page, fixed the floor plan filter that was returning duplicates, got the Facebook pixel firing on the lead form. Not done: the virtual tour embeds because Hannah still hasn't sent the Matterport links, and the inventory feed is waiting on their MLS vendor. Carla is a very busy owner and likes short bullet points with a clear ask at the end. The ask is: get Hannah to send the Matterport links by Friday so we can hit the Oct 20 date.",
+   "prompt": "Draft a status update to Renee at Acme Homes. Things done this week: launched the new Cedar Falls community page, fixed the floor plan filter that was returning duplicates, got the Facebook pixel firing on the lead form. Not done: the virtual tour embeds because Lucy still hasn't sent the Matterport links, and the inventory feed is waiting on their MLS vendor. Renee is a very busy owner and likes short bullet points with a clear ask at the end. The ask is: get Lucy to send the Matterport links by Friday so we can hit the Nov 3 date.",
    "kind": "client-email"
   },
   {
    "id": "ln-010",
-   "prompt": "Diana from Nashville Cleaning Services emailed asking why the site isn't on page one yet when we launched two weeks ago. Need a polite response that resets expectations without sounding defensive. Key points: new domain, Google needs weeks to index and test, we've already submitted the sitemap, and the Google Business Profile is the faster win for 'commercial cleaning Nashville'. I want to propose a 30-day check-in. Her husband Erik is cc'd and he tends to be more skeptical so keep the tone confident and plain.",
+   "prompt": "Marisol from Riverbend Cleaning Co. emailed asking why the site isn't on page one yet when we launched two weeks ago. Need a polite response that resets expectations without sounding defensive. Key points: new domain, Google needs weeks to index and test, we've already submitted the sitemap, and the Google Business Profile is the faster win for 'commercial cleaning Riverton'. I want to propose a 30-day check-in. Her husband Tobias is cc'd and he tends to be more skeptical so keep the tone confident and plain.",
    "kind": "client-email"
   },
   {
    "id": "ln-011",
-   "prompt": "Write a firm but friendly note to a client who is 45 days late on an invoice for $4,200. It's the second reminder. They've been a good client otherwise and I don't want to burn the relationship, but I do need to pause work on their site changes until it's paid. Last time I emailed they said their bookkeeper was out. Mention the invoice number INV-2026-0147 and offer to take card payment by phone if easier.",
+   "prompt": "Write a firm but friendly note to a client who is 45 days late on an invoice for $3,600. It's the second reminder. They've been a good client otherwise and I don't want to burn the relationship, but I do need to pause work on their site changes until it's paid. Last time I emailed they said their bookkeeper was out. Mention the invoice number INV-1042 and offer to take card payment by phone if easier.",
    "kind": "client-email"
   },
   {
    "id": "ln-012",
-   "prompt": "Ray Conrad texted me a long list of changes for the Vamp Bites site and I need to turn it into a clean reply with what we'll do now vs later. His list: change hero photo to the new bass shot, add 'Made in Jersey' badge, add a wholesale inquiry page, add a Shopify store, make the logo bigger, add a video of him fishing, put his Instagram feed at the bottom. The Shopify store is a separate project and a separate quote. Everything else is small and can go out this week except the wholesale page, which needs a form and some copy from him.",
+   "prompt": "Wes Talbot texted me a long list of changes for the Harbor Bait Co. site and I need to turn it into a clean reply with what we'll do now vs later. His list: change hero photo to the new bass shot, add 'Made in the USA' badge, add a wholesale inquiry page, add a Shopify store, make the logo bigger, add a video of him fishing, put his Instagram feed at the bottom. The Shopify store is a separate project and a separate quote. Everything else is small and can go out this week except the wholesale page, which needs a form and some copy from him.",
    "kind": "client-email"
   },
   {
@@ -68,7 +68,7 @@
   },
   {
    "id": "ln-014",
-   "prompt": "Notes from the call with Tom this morning, turn them into a clean action list with owners:\n\n- tom says GHL workflow for missed calls is sending the text twice, thinks it's two triggers (call status + voicemail) both firing\n- need to ask Siggy about the Elev8 tracking number approval, been waiting 6 days\n- Glenwood: Hannah wants lot status on the site to update daily, currently manual. tom thinks we can get a CSV from their builder software, I said I'd check what format\n- tom wants to move his hours to 20/wk in November, ok with it if retainer reporting stays on schedule\n- me: send VBA the post-launch invoice, fix the registration page bug where the second child's birthdate resets\n- decide by Friday whether to take on the mortgage advisor build or pass, scope seems squishy",
+   "prompt": "Notes from the call with Kai this morning, turn them into a clean action list with owners:\n\n- kai says GHL workflow for missed calls is sending the text twice, thinks it's two triggers (call status + voicemail) both firing\n- need to ask Marco about the Northpeak tracking number approval, been waiting 6 days\n- Acme Homes: Lucy wants lot status on the site to update daily, currently manual. kai thinks we can get a CSV from their builder software, I said I'd check what format\n- kai wants to move his hours to 25/wk in December, ok with it if retainer reporting stays on schedule\n- me: send Northside Youth League the post-launch invoice, fix the registration page bug where the second child's birthdate resets\n- decide by Friday whether to take on the mortgage advisor build or pass, scope seems squishy",
    "kind": "meeting-notes"
   },
   {
@@ -78,27 +78,27 @@
   },
   {
    "id": "ln-016",
-   "prompt": "Wrote this up after the VBA board meeting, need it shorter and in a form I can paste into an email to the board:\n\nThey approved the fall season fee changes, $10 increase for travel teams, no change for rec. Discussed the double-booking of Gym B on Saturdays, the schedule tool lets coaches book overlapping slots and the board wants a hard block. Treasurer wants a report of unpaid registrations by team every Monday. Two coaches complained the app is slow on game days, probably because everybody hits the schedule page at once. Board president asked about a text-reminder feature for parents, I said it's possible but costs per message so we need to decide who pays.",
+   "prompt": "Wrote this up after the Northside Youth League board meeting, need it shorter and in a form I can paste into an email to the board:\n\nThey approved the fall season fee changes, $15 increase for travel teams, no change for rec. Discussed the double-booking of Court 2 on Saturdays, the schedule tool lets coaches book overlapping slots and the board wants a hard block. Treasurer wants a report of unpaid registrations by team every Monday. Two coaches complained the app is slow on game days, probably because everybody hits the schedule page at once. Board president asked about a text-reminder feature for parents, I said it's possible but costs per message so we need to decide who pays.",
    "kind": "meeting-notes"
   },
   {
    "id": "ln-017",
-   "prompt": "ok brain dump, I'm trying to figure out my next 6 weeks. Retainers are covering rent and then some but I keep getting pulled into support stuff instead of building anything new. I want to launch a productized offer by end of November but I can't decide between a fixed-price local SEO setup for contractors or a booked-jobs dashboard for field service shops. Tom thinks the dashboard because he can sell it on a call. I think the SEO thing because I can deliver it mostly on autopilot. Cash flow is fine until January. I also want to get back to lifting 4 days a week, which means mornings are protected. What would you cut?",
+   "prompt": "ok brain dump, I'm trying to figure out my next 6 weeks. Retainers are covering rent and then some but I keep getting pulled into support stuff instead of building anything new. I want to launch a productized offer by end of November but I can't decide between a fixed-price local SEO setup for contractors or a booked-jobs dashboard for field service shops. Kai thinks the dashboard because he can sell it on a call. I think the SEO thing because I can deliver it mostly on autopilot. Cash flow is fine until January. I also want to get back to lifting 4 days a week, which means mornings are protected. What would you cut?",
    "kind": "brain-dump"
   },
   {
    "id": "ln-018",
-   "prompt": "thinking out loud about pricing. Current retainer clients pay between 1,500 and 4,000 a month and the ones paying least ask for the most. I'm thinking of moving to three tiers and grandfathering everyone for 90 days. Risk is that SJ Glass is my anchor client and I don't want to rock that boat. Maybe I leave them alone and only apply new pricing to new clients and anyone who asks for scope expansion. Is that fair to the others or does it create a mess where nobody knows what they're on? Also should I put prices on the website, everyone says don't but I'm tired of calls with people who can't afford us.",
+   "prompt": "thinking out loud about pricing. Current retainer clients pay between 1,200 and 3,500 a month and the ones paying least ask for the most. I'm thinking of moving to three tiers and grandfathering everyone for 90 days. Risk is that Acme Glass is my anchor client and I don't want to rock that boat. Maybe I leave them alone and only apply new pricing to new clients and anyone who asks for scope expansion. Is that fair to the others or does it create a mess where nobody knows what they're on? Also should I put prices on the website, everyone says don't but I'm tired of calls with people who can't afford us.",
    "kind": "brain-dump"
   },
   {
    "id": "ln-019",
-   "prompt": "I need to decide whether to hire a junior dev or keep leaning on contractors. Pros of hiring: consistency, can train on our stack, cheaper per hour over a year. Cons: payroll, benefits, I'd be managing someone full time and I'm already stretched. Contractors are flexible but the quality varies and I spend a lot of time re-explaining things. Budget is maybe 55k all-in. I live in Atlantic County so local talent pool is thin, remote is an option. Walk me through how you'd think about this, not just a pros and cons list.",
+   "prompt": "I need to decide whether to hire a junior dev or keep leaning on contractors. Pros of hiring: consistency, can train on our stack, cheaper per hour over a year. Cons: payroll, benefits, I'd be managing someone full time and I'm already stretched. Contractors are flexible but the quality varies and I spend a lot of time re-explaining things. Budget is maybe 60k all-in. I live in Harlow County so local talent pool is thin, remote is an option. Walk me through how you'd think about this, not just a pros and cons list.",
    "kind": "brain-dump"
   },
   {
    "id": "ln-020",
-   "prompt": "Trying to plan Q1. Ideas: (1) raise prices, (2) build a client portal so people stop emailing me for reports, (3) get two case studies written, (4) do more outbound to home builders since Glenwood went well, (5) take a real week off in February. I have maybe 25 hours a week of non-client time. Can you help me rank these by effort vs payoff and tell me what to do in what order? I tend to overbuild so be honest.",
+   "prompt": "Trying to plan Q1. Ideas: (1) raise prices, (2) build a client portal so people stop emailing me for reports, (3) get two case studies written, (4) do more outbound to home builders since Acme Homes went well, (5) take a real week off in February. I have maybe 25 hours a week of non-client time. Can you help me rank these by effort vs payoff and tell me what to do in what order? I tend to overbuild so be honest.",
    "kind": "brain-dump"
   },
   {
@@ -108,7 +108,7 @@
   },
   {
    "id": "ln-022",
-   "prompt": "Can you look at this React component and tell me why it re-renders constantly? It's the filter bar on the Glenwood floor plans page.\n\nexport function FilterBar({ plans, onChange }) {\n  const [beds, setBeds] = useState([]);\n  const [baths, setBaths] = useState([]);\n  const filters = { beds, baths };\n\n  useEffect(() => {\n    onChange(plans.filter(p => (!beds.length || beds.includes(p.beds)) && (!baths.length || baths.includes(p.baths))));\n  }, [filters, plans, onChange]);\n\n  return (\n    <div>\n      <Chips values={[1,2,3,4,5]} selected={beds} onToggle={v => setBeds(toggle(beds, v))} />\n      <Chips values={[1,2,3]} selected={baths} onToggle={v => setBaths(toggle(baths, v))} />\n    </div>\n  );\n}",
+   "prompt": "Can you look at this React component and tell me why it re-renders constantly? It's the filter bar on the Acme Homes floor plans page.\n\nexport function FilterBar({ plans, onChange }) {\n  const [beds, setBeds] = useState([]);\n  const [baths, setBaths] = useState([]);\n  const filters = { beds, baths };\n\n  useEffect(() => {\n    onChange(plans.filter(p => (!beds.length || beds.includes(p.beds)) && (!baths.length || baths.includes(p.baths))));\n  }, [filters, plans, onChange]);\n\n  return (\n    <div>\n      <Chips values={[1,2,3,4,5]} selected={beds} onToggle={v => setBeds(toggle(beds, v))} />\n      <Chips values={[1,2,3]} selected={baths} onToggle={v => setBaths(toggle(baths, v))} />\n    </div>\n  );\n}",
    "kind": "code-review"
   },
   {
@@ -126,7 +126,7 @@
   },
   {
    "id": "ln-025",
-   "prompt": "Review this middleware, I'm worried it's going to break the login redirect for the VBA coach portal\n\nimport { NextResponse } from 'next/server';\nimport { createServerClient } from '@supabase/ssr';\n\nexport async function middleware(req) {\n  const res = NextResponse.next();\n  const supabase = createServerClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY, {\n    cookies: { get: (n) => req.cookies.get(n)?.value }\n  });\n  const { data: { session } } = await supabase.auth.getSession();\n  if (!session && req.nextUrl.pathname.startsWith('/coach')) {\n    return NextResponse.redirect(new URL('/login', req.url));\n  }\n  return res;\n}\nexport const config = { matcher: ['/coach/:path*'] };\n\nUsers are saying they get logged out every hour.",
+   "prompt": "Review this middleware, I'm worried it's going to break the login redirect for the Northside Youth League coach portal\n\nimport { NextResponse } from 'next/server';\nimport { createServerClient } from '@supabase/ssr';\n\nexport async function middleware(req) {\n  const res = NextResponse.next();\n  const supabase = createServerClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY, {\n    cookies: { get: (n) => req.cookies.get(n)?.value }\n  });\n  const { data: { session } } = await supabase.auth.getSession();\n  if (!session && req.nextUrl.pathname.startsWith('/coach')) {\n    return NextResponse.redirect(new URL('/login', req.url));\n  }\n  return res;\n}\nexport const config = { matcher: ['/coach/:path*'] };\n\nUsers are saying they get logged out every hour.",
    "kind": "code-review"
   },
   {
@@ -156,32 +156,32 @@
   },
   {
    "id": "ln-031",
-   "prompt": "Write 5 headline options and a short intro paragraph for the homepage of a commercial cleaning company in Nashville. Audience is office managers and property managers who've been burned by cleaners that don't show up. Differentiators: background-checked crews, same team every visit, a text-message check-in when the crew arrives and leaves, 24 hour makegood guarantee. Tone: confident, not corporate, no clichés like 'spotless' or 'sparkling'.",
+   "prompt": "Write 5 headline options and a short intro paragraph for the homepage of a commercial cleaning company in Riverton. Audience is office managers and property managers who've been burned by cleaners that don't show up. Differentiators: background-checked crews, same team every visit, a text-message check-in when the crew arrives and leaves, 24 hour makegood guarantee. Tone: confident, not corporate, no clichés like 'spotless' or 'sparkling'.",
    "kind": "marketing-copy"
   },
   {
    "id": "ln-032",
-   "prompt": "I need a Facebook ad for Glenwood Homes targeting first-time buyers in the Hendersonville area. The offer is $8,000 toward closing costs on any quick move-in home through the end of October. Give me 3 primary text variations (short, medium, longer), 3 headlines, and a description line. Compliance reminder: we can't say anything about 'guaranteed approval' or imply financing terms without disclosures.",
+   "prompt": "I need a Facebook ad for Acme Homes targeting first-time buyers in the Cedar Falls area. The offer is $6,500 toward closing costs on any quick move-in home through the end of the month. Give me 3 primary text variations (short, medium, longer), 3 headlines, and a description line. Compliance reminder: we can't say anything about 'guaranteed approval' or imply financing terms without disclosures.",
    "kind": "marketing-copy"
   },
   {
    "id": "ln-033",
-   "prompt": "Write the 'About' section for the new Vamp Bites site. Ray started making soft plastic bass bait in his garage in Vineland about six years ago after getting frustrated with baits that tore up after one fish. He sells at a couple of local tackle shops and tournaments. Voice should sound like a guy who fishes, not a brand agency. 150 words. A little humor is fine.",
+   "prompt": "Write the 'About' section for the new Harbor Bait Co. site. Wes started making soft plastic bass bait in his garage in Pine Hollow about seven years ago after getting frustrated with baits that tore up after one fish. He sells at a couple of local tackle shops and tournaments. Voice should sound like a guy who fishes, not a brand agency. 150 words. A little humor is fine.",
    "kind": "marketing-copy"
   },
   {
    "id": "ln-034",
-   "prompt": "Give me a 5-email nurture sequence for people who requested a quote for a shower door replacement but haven't booked. Company is South Jersey Glass & Door. Emails should go out day 1, 3, 6, 10, 15. Include subject lines. Don't be pushy, mention free measurement, 2 year workmanship warranty, and that we do the install ourselves rather than subcontracting. No fake urgency.",
+   "prompt": "Give me a 5-email nurture sequence for people who requested a quote for a shower door replacement but haven't booked. Company is Acme Glass & Door. Emails should go out day 1, 3, 6, 10, 15. Include subject lines. Don't be pushy, mention free measurement, 2 year workmanship warranty, and that we do the install ourselves rather than subcontracting. No fake urgency.",
    "kind": "marketing-copy"
   },
   {
    "id": "ln-035",
-   "prompt": "Can you rewrite this LinkedIn post so it sounds less like me trying to sound smart? Draft: \"Excited to share that after 6 months of leveraging cutting-edge AI workflows, we have helped our home builder client achieve a 3x improvement in lead response velocity, unlocking significant pipeline value.\" What actually happened: we set up a text auto-reply that answers new web leads in under a minute and a follow-up sequence, and Glenwood's sales lead says she talks to way more people now.",
+   "prompt": "Can you rewrite this LinkedIn post so it sounds less like me trying to sound smart? Draft: \"Excited to share that after 6 months of leveraging cutting-edge AI workflows, we have helped our home builder client achieve a 3x improvement in lead response velocity, unlocking significant pipeline value.\" What actually happened: we set up a text auto-reply that answers new web leads in under a minute and a follow-up sequence, and Acme Homes' sales lead says she talks to way more people now.",
    "kind": "marketing-copy"
   },
   {
    "id": "ln-036",
-   "prompt": "write a google ads responsive search ad for a glass company that does shower enclosures, I need 15 headlines under 30 characters and 4 descriptions under 90 characters. location Atlantic County NJ. include phone call extension text ideas too",
+   "prompt": "write a google ads responsive search ad for a glass company that does shower enclosures, I need 15 headlines under 30 characters and 4 descriptions under 90 characters. location Harlow County, Ohio. include phone call extension text ideas too",
    "kind": "marketing-copy"
   },
   {
@@ -231,7 +231,7 @@
   },
   {
    "id": "ln-046",
-   "prompt": "I'm building out the Gains Keeper idea, basically a lifting log where the app never makes you type numbers twice. What data should a set record, and what's the minimum for a v1? I'm thinking exercise, weight, reps, RPE, rest timer, notes. What would trainers actually want that normal apps skip?",
+   "prompt": "I'm building out the RepLog idea, basically a lifting log where the app never makes you type numbers twice. What data should a set record, and what's the minimum for a v1? I'm thinking exercise, weight, reps, RPE, rest timer, notes. What would trainers actually want that normal apps skip?",
    "kind": "fitness"
   },
   {
@@ -246,22 +246,22 @@
   },
   {
    "id": "ln-049",
-   "prompt": "I need to figure out what I owe for estimated taxes this quarter. Revenue this quarter was around 41k, expenses about 12k (software, contractor payments to Tom, ads I paid for and haven't been reimbursed for yet). I'm an LLC taxed as a sole proprietor in New Jersey. Walk me through how to estimate it and what I need to pull from the books. I know you're not my accountant.",
+   "prompt": "I need to figure out what I owe for estimated taxes this quarter. Revenue this quarter was around 37k, expenses about 9k (software, contractor payments to Kai, ads I paid for and haven't been reimbursed for yet). I'm an LLC taxed as a sole proprietor in Ohio. Walk me through how to estimate it and what I need to pull from the books. I know you're not my accountant.",
    "kind": "ops"
   },
   {
    "id": "ln-050",
-   "prompt": "Draft a one-page contractor agreement for a freelance designer who'll do landing page mockups for some of my clients. Hourly rate $65, I pay within 15 days of invoice, they keep portfolio rights but I own the final work, mutual 30 day termination. Flag anything I might be missing that bites later. NJ based.",
+   "prompt": "Draft a one-page contractor agreement for a freelance designer who'll do landing page mockups for some of my clients. Hourly rate $65, I pay within 15 days of invoice, they keep portfolio rights but I own the final work, mutual 30 day termination. Flag anything I might be missing that bites later. Ohio based.",
    "kind": "ops"
   },
   {
    "id": "ln-051",
-   "prompt": "Tom's contractor hours for September were 74 but I budgeted 60. Client work billable to retainers accounts for about 52 of those. What are some ways to handle the overage? I don't want to eat it but also the clients weren't told about extra hours. Suggestions for how to bring it up next month without making the retainers feel like a bait and switch.",
+   "prompt": "Kai's contractor hours for October were 68 but I budgeted 55. Client work billable to retainers accounts for about 47 of those. What are some ways to handle the overage? I don't want to eat it but also the clients weren't told about extra hours. Suggestions for how to bring it up next month without making the retainers feel like a bait and switch.",
    "kind": "ops"
   },
   {
    "id": "ln-052",
-   "prompt": "Set up a monthly checklist for me to close the books. I use QuickBooks Online, have two business credit cards and one checking account, pay Tom via ACH, and clients pay by ACH or card through Stripe. I tend to skip reconciling for months and then regret it.",
+   "prompt": "Set up a monthly checklist for me to close the books. I use QuickBooks Online, have two business credit cards and one checking account, pay Kai via ACH, and clients pay by ACH or card through Stripe. I tend to skip reconciling for months and then regret it.",
    "kind": "ops"
   },
   {
@@ -291,7 +291,7 @@
   },
   {
    "id": "ln-058",
-   "prompt": "I want to add a preview mode for editors in Sanity so Carla's team can see unpublished changes on the live site layout before publishing. Next.js 15 app router. I've seen draft mode and presentation tool both mentioned and I'm not sure which one I need. Give me the minimal setup.",
+   "prompt": "I want to add a preview mode for editors in Sanity so Renee's team can see unpublished changes on the live site layout before publishing. Next.js 15 app router. I've seen draft mode and presentation tool both mentioned and I'm not sure which one I need. Give me the minimal setup.",
    "kind": "dev-howto",
    "acceptable": [
     "skill:rhize-devflow/sanity-development"
@@ -327,7 +327,7 @@
   },
   {
    "id": "ln-064",
-   "prompt": "Settle a debate with Tom: is it 'Wi-Fi' or 'WiFi' in client-facing copy? He says it doesn't matter, I think consistency matters more. Also for 'email' vs 'e-mail', 'login' vs 'log in' (noun vs verb). Give me a quick style cheat sheet for stuff like that.",
+   "prompt": "Settle a debate with Kai: is it 'Wi-Fi' or 'WiFi' in client-facing copy? He says it doesn't matter, I think consistency matters more. Also for 'email' vs 'e-mail', 'login' vs 'log in' (noun vs verb). Give me a quick style cheat sheet for stuff like that.",
    "kind": "casual"
   },
   {
@@ -357,22 +357,22 @@
   },
   {
    "id": "ln-070",
-   "prompt": "We're doing a company retreat (it's me, Tom and two contractors) in Wildwood in November. Suggest a one-day agenda with 3 working blocks and some downtime, budget under 600 total. Topics: pricing, service lineup, and how we hand off work between us.",
+   "prompt": "We're doing a company retreat (it's me, Kai and two contractors) in Cape Ellis in December. Suggest a one-day agenda with 3 working blocks and some downtime, budget under 600 total. Topics: pricing, service lineup, and how we hand off work between us.",
    "kind": "casual"
   },
   {
    "id": "ln-071",
-   "prompt": "Reply to Matt Mufalli. He wrote: \"We're getting quotes from two other SEO companies, one says they can get us on page one in 60 days for 800 a month. Why should we stay with you at the current rate?\" Context: we took South Jersey Glass from average position 48 to 10 and doubled their organic traffic, they have five locations, and the current retainer includes call tracking, reporting and the field software support, not just SEO. I'd like to respond calmly without trashing the competitors and mention what he'd lose by switching. Max 150 words.",
+   "prompt": "Reply to Owen Fairbanks. He wrote: \"We're getting quotes from two other SEO companies, one says they can get us on page one in 60 days for 700 a month. Why should we stay with you at the current rate?\" Context: we took Acme Glass from average position 41 to 9 and doubled their organic traffic, they have four locations, and the current retainer includes call tracking, reporting and the field software support, not just SEO. I'd like to respond calmly without trashing the competitors and mention what he'd lose by switching. Max 150 words.",
    "kind": "client-email"
   },
   {
    "id": "ln-072",
-   "prompt": "Turn this voice memo transcript into a short summary and a to-do list: \"okay so after the call with Nick the main thing is the field app needs a way for techs to mark a job as needing a second visit without creating a whole new job in Salesforce, right now they're making duplicates. Nick said Chelsea's team is manually merging them on Fridays which is insane. Also the technician photo upload is failing on older Androids, he's going to send me two phone models. Need to scope a fix for the duplicates before the Oct 24 meeting, probably a status on the existing record plus a follow-up task. Don't forget the Salesforce sandbox refresh is on the 17th so don't test anything that day.\"",
+   "prompt": "Turn this voice memo transcript into a short summary and a to-do list: \"okay so after the call with Ben the main thing is the field app needs a way for techs to mark a job as needing a second visit without creating a whole new job in Salesforce, right now they're making duplicates. Ben said Priya's team is manually merging them on Fridays which is insane. Also the technician photo upload is failing on older Androids, he's going to send me two phone models. Need to scope a fix for the duplicates before the Nov 6 meeting, probably a status on the existing record plus a follow-up task. Don't forget the Salesforce sandbox refresh is on the 12th so don't test anything that day.\"",
    "kind": "meeting-notes"
   },
   {
    "id": "ln-073",
-   "prompt": "my head is full. things in flight: Glenwood Matterport embeds, FeneFAB redirects before the migration cutover, VBA invoice, Vamp Bites hero image, mortgage advisor proposal, the Elev8 number, a dentist who emailed about a website. I have 2 hours before the school pickup. what order do I do these in, and which of these can I hand to Tom with a two line instruction? be blunt",
+   "prompt": "my head is full. things in flight: Acme Homes Matterport embeds, Pinecrest Windows redirects before the migration cutover, Northside Youth League invoice, Harbor Bait Co. hero image, mortgage advisor proposal, the Northpeak number, a dentist who emailed about a website. I have 2 hours before the school pickup. what order do I do these in, and which of these can I hand to Kai with a two line instruction? be blunt",
    "kind": "brain-dump"
   },
   {
@@ -387,7 +387,7 @@
   },
   {
    "id": "ln-076",
-   "prompt": "Rewrite this Google Business Profile description for a glass company, it needs to be under 750 characters and I don't want it to read like keyword stuffing: \"Best glass company South Jersey shower doors windows mirrors glass repair emergency glass Egg Harbor Hammonton Vineland Atlantic City best prices free estimates call now.\" Real facts: family-owned since 1987, five branches, residential and commercial, same-day emergency board-up, free in-home estimates.",
+   "prompt": "Rewrite this Google Business Profile description for a glass company, it needs to be under 750 characters and I don't want it to read like keyword stuffing: \"Best glass company Tri-County shower doors windows mirrors glass repair emergency glass Millbrook Ridgeway Lakeport Bayview best prices free estimates call now.\" Real facts: family-owned since 1994, four branches, residential and commercial, same-day emergency board-up, free in-home estimates.",
    "kind": "marketing-copy"
   },
   {
@@ -402,7 +402,7 @@
   },
   {
    "id": "ln-079",
-   "prompt": "We had a billing mix-up: a client was charged twice on Stripe for the same month, once by the card on file and once because I manually sent a payment link. $2,500 each. How do I refund one, what do I tell the client, and what do I do to make sure the books show it correctly in QuickBooks? Client is Elev8.",
+   "prompt": "We had a billing mix-up: a client was charged twice on Stripe for the same month, once by the card on file and once because I manually sent a payment link. $1,800 each. How do I refund one, what do I tell the client, and what do I do to make sure the books show it correctly in QuickBooks? Client is Northpeak.",
    "kind": "ops"
   },
   {

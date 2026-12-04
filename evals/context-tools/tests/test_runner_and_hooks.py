@@ -133,7 +133,7 @@ def test_claim_is_atomic_and_interrupted_finalization_does_not_consume_run(
     subprocess.run(
         [
             "git", "-C", str(repo), "-c", "user.name=Rhize Tests",
-            "-c", "user.email=tests@rhize.media", "commit", "-qm", "fixture",
+            "-c", "user.email=tests@example.com", "commit", "-qm", "fixture",
         ],
         check=True,
     )
@@ -195,7 +195,7 @@ def test_compiled_context_pack_construction_alone_freezes_incomplete_run(
     subprocess.run(
         [
             "git", "-C", str(repo), "-c", "user.name=Rhize Tests",
-            "-c", "user.email=tests@rhize.media", "commit", "-qm", "fixture",
+            "-c", "user.email=tests@example.com", "commit", "-qm", "fixture",
         ],
         check=True,
     )
@@ -250,7 +250,7 @@ def test_review_sidecar_completes_only_evidenced_live_arm(tmp_path: Path) -> Non
     subprocess.run(
         [
             "git", "-C", str(repo), "-c", "user.name=Rhize Tests",
-            "-c", "user.email=tests@rhize.media", "commit", "-qm", "fixture",
+            "-c", "user.email=tests@example.com", "commit", "-qm", "fixture",
         ],
         check=True,
     )
@@ -309,7 +309,7 @@ def test_continuous_success_releases_single_flight_and_stays_enabled(
     subprocess.run(
         [
             "git", "-C", str(repo), "-c", "user.name=Rhize Tests",
-            "-c", "user.email=tests@rhize.media", "commit", "-qm", "fixture",
+            "-c", "user.email=tests@example.com", "commit", "-qm", "fixture",
         ],
         check=True,
     )
@@ -380,7 +380,7 @@ def test_continuous_non_success_writes_terminal_receipt_and_freezes(
     subprocess.run(
         [
             "git", "-C", str(repo), "-c", "user.name=Rhize Tests",
-            "-c", "user.email=tests@rhize.media", "commit", "-qm", "fixture",
+            "-c", "user.email=tests@example.com", "commit", "-qm", "fixture",
         ],
         check=True,
     )
@@ -444,7 +444,7 @@ def test_stale_pending_audit_terminalizes_and_freezes_continuous_attempt(
     subprocess.run(
         [
             "git", "-C", str(repo), "-c", "user.name=Rhize Tests",
-            "-c", "user.email=tests@rhize.media", "commit", "-qm", "fixture",
+            "-c", "user.email=tests@example.com", "commit", "-qm", "fixture",
         ],
         check=True,
     )
@@ -492,7 +492,7 @@ def test_repo_capability_lease_never_stale_reclaims_an_accepted_pending(
     subprocess.run(
         [
             "git", "-C", str(repo), "-c", "user.name=Rhize Tests",
-            "-c", "user.email=tests@rhize.media", "commit", "-qm", "fixture",
+            "-c", "user.email=tests@example.com", "commit", "-qm", "fixture",
         ],
         check=True,
     )
@@ -544,7 +544,7 @@ def test_dirty_repo_and_expired_duration_refuse_before_reservation(
     subprocess.run(
         [
             "git", "-C", str(repo), "-c", "user.name=Rhize Tests",
-            "-c", "user.email=tests@rhize.media", "commit", "-qm", "fixture",
+            "-c", "user.email=tests@example.com", "commit", "-qm", "fixture",
         ],
         check=True,
     )
@@ -661,7 +661,7 @@ def test_real_context_pack_preview_is_reproducible_and_source_bound(
             "-c",
             "user.name=Rhize Tests",
             "-c",
-            "user.email=tests@rhize.media",
+            "user.email=tests@example.com",
             "commit",
             "-qm",
             "fixture",
@@ -757,7 +757,7 @@ def test_selector_and_finalizer_wrappers_freeze_pack_only_attempt(
     subprocess.run(
         [
             "git", "-C", str(repo), "-c", "user.name=Rhize Tests",
-            "-c", "user.email=tests@rhize.media", "commit", "-qm", "fixture",
+            "-c", "user.email=tests@example.com", "commit", "-qm", "fixture",
         ],
         check=True,
     )
@@ -859,7 +859,7 @@ def test_record_evidence_command_requires_pending_and_is_immutable(
     subprocess.run(
         [
             "git", "-C", str(repo), "-c", "user.name=Rhize Tests",
-            "-c", "user.email=tests@rhize.media", "commit", "-qm", "fixture",
+            "-c", "user.email=tests@example.com", "commit", "-qm", "fixture",
         ],
         check=True,
     )

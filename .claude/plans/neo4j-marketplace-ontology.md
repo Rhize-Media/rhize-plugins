@@ -9,7 +9,7 @@
 | Planning/review tier | Sol |
 | Recommended implementation tier | Terra for schema/migration/adapter work; Luna for fixtures and generated docs |
 | Cross-host surface | Canonical `rhize-context-manager:graph-memory` skill and host-neutral CLI; thin Claude adapters; Codex skill discovery |
-| Jira tracking | RT-152 implementation; RT-159 live canary/rollback; linked to RT-145 and RT-146 |
+| Jira tracking | EXAMPLE-152 implementation; EXAMPLE-159 live canary/rollback; linked to EXAMPLE-145 and EXAMPLE-146 |
 
 ## Implemented review hardening
 
@@ -254,13 +254,13 @@ do not expand the core or adopt Semantica before its own source/authority/canary
 
 ## Jira, measurement, and release gate
 
-The RT-130 child tracks deployed-contract/tenancy inventory, governed Graphify adapter/schema compiler,
+The EXAMPLE-130 child tracks deployed-contract/tenancy inventory, governed Graphify adapter/schema compiler,
 migration ledger and stage/publish ingest, bounded query/CodeGraph resolver, dual-host packaging, and
 one redacted Rhize-internal canary. Measurement records validation/rejection counts, provenance
 completeness, publication lag, stale locators, ACL denials, query-budget failures, constraint
 violations, backup age, restore result, orphan/stale compilations, baseline/release versions, and the
 promote/hold decision. Raw graph content, credentials, source paths, and tenant identifiers stay out
-of Jira. Link proven packaging to RT-145 and evidence review to RT-146.
+of Jira. Link proven packaging to EXAMPLE-145 and evidence review to EXAMPLE-146.
 
 Release requires unit/schema tests, Neo4j integration and stage-by-stage failure injection, tenancy,
 prompt-injection/poison, deletion/purge, deterministic generation, backup/restore, plugin-config,

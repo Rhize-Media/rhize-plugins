@@ -3,7 +3,7 @@
 ## Candidate and release state
 
 The isolated candidate implements multi-source, multi-page compilation. It is not published,
-installed, scheduled or live-verified in Jim's vault. The baseline was rechecked against GitHub:
+installed, scheduled or live-verified in the maintainer's vault. The baseline was rechecked against GitHub:
 main `3b6f073b93388fc929a81e535cffe344ec334dce`, plugin 1.9.0, marketplace 2.117.2. The version
 script replaced the unpublished indexing-only 1.9.1/2.117.3 proposal with plugin **1.10.0** and
 marketplace **2.118.0**. Engine format version is 1.1.0; this is a separate internal version.
@@ -53,7 +53,7 @@ health before relying on it. OS permissions are not a sync/backup exclusion poli
   inspected clean. The portable demo contains synthetic Markdown/proposal/review/evidence only,
   not a transferable live vault configuration or approved production batch id.
 - Native Obsidian rendering, installed-host execution, real source selection and lifecycle proof in
-  Jim's vault remain outstanding. YAML parsing does not substitute for that native check.
+  the maintainer's vault remain outstanding. YAML parsing does not substitute for that native check.
 
 ## Native findings supplied by the parent
 

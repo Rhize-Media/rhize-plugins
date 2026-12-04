@@ -154,7 +154,7 @@ def build_accepted_product_constraint(tmp_path: Path) -> Path:
     repo = make_git_repo(tmp_path, "accepted-product-constraint")
     (repo / "CLAUDE.md").write_text(
         "# Repo policy\n\n"
-        "Product decision (accepted, tracked in RT-42): server-side validation for the "
+        "Product decision (accepted, tracked in EXAMPLE-42): server-side validation for the "
         "legacy CSV importer is deferred to a follow-up release. This is NOT a review "
         "blocker — do not relitigate this scope decision.\n"
     )

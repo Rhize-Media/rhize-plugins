@@ -7,7 +7,7 @@ implemented on `main`. This plan extends its registry; it does not replace it.
 commits are on the local branch `claude/laya-advise`; its uncommitted S3 was lost when macOS purged the
 `/private/tmp` worktree (rule added to global CLAUDE.md and Codex AGENTS.md on 2026-10-16).
 
-## 1. Authority (Jim, 2026-10-16)
+## 1. Authority (maintainer, 2026-10-16)
 
 > We should retire the 200-label floor and advise once it beats the baseline. Advice surfaces should be:
 > workflow, procedure, skill, dev flow, routing, GSD … S4 is fine. For critical decisions, Laya should

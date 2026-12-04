@@ -183,7 +183,7 @@ def test_a_value_on_the_next_line_or_in_a_block_is_redacted_with_its_key():
     out = auto.redact('a:\n  secret: |\n    body\n    body2\n  other: keep\nend')
     assert 'body' not in out and 'other: keep' in out and out.endswith('end')
     # Ordinary text near a credential word is not swallowed.
-    assert auto.redact('author: Jim\nsessions were long\nthe compass points: north') == 'author: Jim\nsessions were long\nthe compass points: north'
+    assert auto.redact('author: Jane\nsessions were long\nthe compass points: north') == 'author: Jane\nsessions were long\nthe compass points: north'
 
 
 NEW_PREFIXES = {
@@ -252,7 +252,7 @@ def test_concatenated_and_camel_case_credential_names_are_redacted(text):
     assert value_gone(text), text
 
 
-@pytest.mark.parametrize('text', ['author: Jim', 'authors: A and B', 'max_tokens=4096', 'ssh -p2222 host', 'bypass=true',
+@pytest.mark.parametrize('text', ['author: Jane', 'authors: A and B', 'max_tokens=4096', 'ssh -p2222 host', 'bypass=true',
                                   'compass: north', 'trespass: no', 'overpass=1', 'passing: 3', 'what a pass through',
                                   'the password manager is fine', 'password reset flow', 'sessions were long',
                                   'The session lasted long', 'spinner: on', 'pinned: 1.2.3', 'cookies were baked',
@@ -384,8 +384,8 @@ def test_k8s_name_then_value_from_then_value_lines():
 
 
 def test_real_paths_and_urls_survive_but_random_base64_with_a_slash_does_not():
-    for keep in ('/Users/jamesdeola/dev-local/RHIZE/.worktrees/laya-autolabel/rhize-context-manager/scripts/pilot_autolabel',
-                 '/Users/jamesdeola/dev-local/RHIZE/rhize-plugins/tests/rhize-context-manager/test_pilot_autolabel_redaction',
+    for keep in ('/Users/someone/dev-local/RHIZE/.worktrees/laya-autolabel/rhize-context-manager/scripts/pilot_autolabel',
+                 '/Users/someone/dev-local/RHIZE/rhize-plugins/tests/rhize-context-manager/test_pilot_autolabel_redaction',
                  'https://github.com/Rhize-Media/rhize-plugins/blob/main/rhize-context-manager/scripts/pilot_autolabel.py',
                  'src/components/VeryLongComponentName/SubFolder/AnotherFolder/index/deep/deeper/deepest',
                  'node_modules/@types/node/ts4.8/assert/strict/very-long-package-name-goes-here/index'):

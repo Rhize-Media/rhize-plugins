@@ -8,14 +8,11 @@ before reporting, so you know what's in scope.
 
 ## Reporting a vulnerability
 
-**Preferred: GitHub private security advisories.**
+**Use GitHub private security advisories.**
 Open one at https://github.com/Rhize-Media/rhize-plugins/security/advisories/new — this
 notifies the maintainer privately without exposing the issue (or a working exploit) in a
 public issue before a fix ships. Private vulnerability reporting is enabled on this
 repository.
-
-If you can't use GitHub's advisory flow for some reason, email **jim@rhize.media** with
-"SECURITY" in the subject line.
 
 Please do not open a public GitHub issue for a security vulnerability.
 
