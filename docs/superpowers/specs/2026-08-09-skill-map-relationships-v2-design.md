@@ -1,6 +1,6 @@
 # Skill map relationships v2 — follows, augments, remediates, conditions, query layer
 
-**Status:** approved via brainstorm 2026-08-09 (Jim) · implements on top of schema 1.1 (`597ec14`, `fbd1bb8`)
+**Status:** approved via brainstorm 2026-08-09 (maintainer) · implements on top of schema 1.1 (`597ec14`, `fbd1bb8`)
 
 ## Decisions made (with rationale)
 

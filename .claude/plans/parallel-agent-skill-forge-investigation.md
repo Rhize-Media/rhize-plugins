@@ -4,8 +4,8 @@
 |---|---|
 | Status | Historical v1 investigation retained; 2026-08-30 consolidation supersedes runtime protocol |
 | Created | 2026-08-27 |
-| Jira | [RT-129](https://amesdigitalsolutions.atlassian.net/browse/RT-129) |
-| Measurement follow-up | RT-147 — use the prospective v2 protocol below; do not append candidate-arm production rows |
+| Jira | EXAMPLE-129 |
+| Measurement follow-up | EXAMPLE-147 — use the prospective v2 protocol below; do not append candidate-arm production rows |
 | Integration branch | `codex/rt-parallel-agent-integration` |
 | Release target | `rhize-ops` 0.13.0; marketplace v2.48.0 |
 | Candidate Arm A | `ecc:parallel-execution-optimizer` from ECC 2.2.0 |
@@ -33,7 +33,7 @@ they are never estimated. The old 24-row one-cell candidate smoke and all follow
 analysis are historical v1 screening evidence, remain readable, and are not pooled with v2.
 
 Canonical current protocol: `evals/parallel-agent-skills/README.md`, `manifest.json`, and
-`rhize-ops/skills/parallel-agent-optimization/references/receipt-contract.md`. RT-147 should cite
+`rhize-ops/skills/parallel-agent-optimization/references/receipt-contract.md`. EXAMPLE-147 should cite
 those contracts and natural controlled fixture outputs only; it must not fabricate benchmark rows.
 
 ### 2026-08-27 historical decision
@@ -119,7 +119,7 @@ Two caveats are retained rather than hidden:
 2. Forge's `skill_safety.py` wrapper emitted `ALLOW` for each skill but displayed scanner version
    and score as `?` / `None`. The wrapper is not parsing SkillSpector 2.10.0's current JSON shape.
    The raw JSON fields above are authoritative. Fixing that compatibility defect is appropriate
-   follow-up for RT-129, but is outside this read-only candidate gate.
+   follow-up for EXAMPLE-129, but is outside this read-only candidate gate.
 
 Neither candidate has a HIGH/CRITICAL finding, so the Forge safety rule does not block DEFER.
 
@@ -468,9 +468,9 @@ addendum and current evaluator contracts replace it for all new runs.
 
 The requested RT follow-up task could not be created during implementation: the initial Jira create
 attempt and post-validation resource-discovery retry returned HTTP 401 from the configured Jira
-connector. After integration and exact-tree validation, one final RT-129 evidence-comment retry also
+connector. After integration and exact-tree validation, one final EXAMPLE-129 evidence-comment retry also
 returned HTTP 401 Unauthorized on 2026-08-27. No issue key, comment, or successful write was
-inferred. RT-129 remains the durable investigation link; create and relate the follow-up after the
+inferred. EXAMPLE-129 remains the durable investigation link; create and relate the follow-up after the
 connector is reauthenticated, using the acceptance criteria and validation evidence in this report
 and the new skill references.
 

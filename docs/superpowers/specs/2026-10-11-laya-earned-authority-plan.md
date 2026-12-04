@@ -2,7 +2,7 @@
 
 **Status:** v3, implemented on this branch (§12 reconciles the actual changes). The Fable advisory review (approve-with-changes, §10) and the Codex review (implement-with-changes, §11) were reconciled before implementation.
 **Branch:** `claude/laya-earned-authority`
-**Authority:** Jim, 2026-10-11:
+**Authority:** the maintainer, 2026-10-11:
 
 > implement our decision layer strategy fully now and try to recursively implement and prove it as we go using tools like the autoresearch library … optimally integrating Laya's decision-making capabilities into our daily operations.
 
@@ -13,7 +13,7 @@ He also asked for:
 
 ## 1. What we measured (2026-10-11, all read-only)
 
-All figures come from Jim's Mac today. These are exploratory replays with small samples, not release-gate results.
+All figures come from the maintainer's Mac today. These are exploratory replays with small samples, not release-gate results.
 
 | # | Finding | Evidence |
 |---|---|---|
@@ -53,14 +53,14 @@ This plan:
 4. **Builds a small generic registry and research loop** that later decisions can join.
 5. **Keeps workflow fit with Arm A** and keeps critical decisions in schema-enforced shadow.
 
-## 3. Policy changes Jim must accept
+## 3. Policy changes the maintainer must accept
 
 **P-A: task text goes to loopback Laya (advisory tier only).**
 - **What is sent:** the first ≤1,200 Unicode code points of the prompt.
 - **Where it can go:** only literal loopback addresses (`127.0.0.1`, `::1`). HTTP redirects are refused, and nothing is sent until a cached `/health` probe for that exact endpoint and model has passed.
 - **What is kept:** nothing. The text is never persisted, and cloud annotators still see only redactor output.
 - **No hook-side redaction.** The text never leaves the machine, and transcripts already hold it on the same disk.
-- **Trust assumption, stated explicitly:** any process listening on the loopback port already runs as Jim's user and could read his transcripts anyway.
+- **Trust assumption, stated explicitly:** any process listening on the loopback port already runs as the maintainer's user and could read their transcripts anyway.
 
 **P-B: AI-reviewed labels are sufficient for the advisory tier.** These are two annotators plus a Fable reviewer, using the exact binomial gate in §4.6. The workflow and critical tiers are unchanged, and the workflow 200-label floor is **unchanged**. An optional weekly human-adjudicated stratum calibrates the labeler.
 
@@ -288,7 +288,7 @@ The scoreboard shows:
    - Reserve and label **bootstrap cohort 1**: 60 backfill disagreements from distinct sessions, roughly 60 case-labelings in a one-time batch.
    - Run the first test. If it passes, `skill-fit` is promoted to `cosign` that day. If it fails, it stays in shadow and live evidence keeps accruing.
 4. **Daily.** Append labels, then the cycle, then the scoreboard, to `laya-autolabel.sh`. These run after the existing workflow steps, under the same lock, with a 10-minute sub-deadline and a call budget.
-5. **Report.** Send Jim the first scoreboard.
+5. **Report.** Send the maintainer the first scoreboard.
 
 ## 5. Invariants
 
@@ -577,7 +577,7 @@ Regressions added:
 
 ## Superseded in part (2026-10-16)
 
-The [advise-everywhere plan](2026-10-16-laya-advise-everywhere-plan.md) (Jim, 2026-10-16) overrides these
+The [advise-everywhere plan](2026-10-16-laya-advise-everywhere-plan.md) (maintainer, 2026-10-16) overrides these
 invariants of this plan; the text above is left as written. Everything else here still stands.
 
 - **I5** (the v2 workflow pilot and its 200-label floor are unchanged): the floor is retired for workflow

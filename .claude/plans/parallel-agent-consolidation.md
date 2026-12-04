@@ -2,7 +2,7 @@
 
 | Field | Frozen decision |
 | --- | --- |
-| Scope | `rhize-ops:parallel-agent-optimization`, its local receipt helper, parallel eval fixtures, RT-147 protocol text, plugin-local docs/version |
+| Scope | `rhize-ops:parallel-agent-optimization`, its local receipt helper, parallel eval fixtures, EXAMPLE-147 protocol text, plugin-local docs/version |
 | Runtime strategies | `baseline` and self-contained `rhize` only |
 | Historical evidence | Preserve v1 ECC/Superpowers/combined smoke as labeled screening evidence; never rewrite or pool it with v2 |
 | External skills | Provenance and `ai-stack-version-drift` review inputs only; no runtime load/consume/dependency |
@@ -19,7 +19,7 @@
 1. Write failing focused tests for v2 begin/finalize lifecycle, deterministic expected routing, stale-pending audit, terminal failure/incomplete receipts, strict privacy, legacy v1 reads, two-arm comparisons, and readiness gates.
 2. Make the skill self-contained and implement v2 receipt/reservation/report behavior in `parallel_metrics.py`; keep v1 parsing/reporting isolated and labeled.
 3. Convert the eval manifest/preparer/grader/aggregator to repeated `baseline` versus `rhize` fixtures whose reservations always finalize, while retaining the 2026-08-27 smoke as legacy screening evidence.
-4. Update `SKILL.md`, command/references, `SOURCES.md`, RT-147 investigation text, README/GUIDE, plugin changelog, and plugin-local version. Do not edit root marketplace/catalog/generated skill-map files.
+4. Update `SKILL.md`, command/references, `SOURCES.md`, EXAMPLE-147 investigation text, README/GUIDE, plugin changelog, and plugin-local version. Do not edit root marketplace/catalog/generated skill-map files.
 5. Run focused pytest/unittest suites, plugin checks, relevant repository gates, cold-review the diff, and commit only these files.
 
 Coordinator regeneration after integration: run the governed root version/catalog/skill-map generation commands so marketplace and generated graph artifacts reflect the plugin-local version and removed dependency edges, then rerun root freshness gates.

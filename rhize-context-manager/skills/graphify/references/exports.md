@@ -22,7 +22,7 @@ provenance and parallel evidence.
   `rhize-context-manager:graph-memory` workflow to create a hashed manifest and run `validate` plus a
   private `preview`. The governed adapter consumes the portable artifact; it never consumes generated
   Cypher.
-- For `--neo4j-push`, explain that live push is unavailable in this release. RT-159 owns the first
+- For `--neo4j-push`, explain that live push is unavailable in this release. EXAMPLE-159 owns the first
   credentialed canary, backup, restore rehearsal, and promotion decision. Do not ask for Neo4j
   credentials or substitute Graphify's direct exporter.
 

@@ -450,7 +450,7 @@ const subscription = client
 ### 11. Video Asset URL Builder
 
 ```typescript
-// Helper for video file URLs (from SJG project pattern)
+// Helper for video file URLs (from a client project pattern)
 const SANITY_CDN_URL = `https://cdn.sanity.io/files/${process.env.NEXT_PUBLIC_SANITY_PROJECT_ID}/${process.env.NEXT_PUBLIC_SANITY_DATASET}`
 
 export function getSanityVideoFileUrl(assetRef: string): string {

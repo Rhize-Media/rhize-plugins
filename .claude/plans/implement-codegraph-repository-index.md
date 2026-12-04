@@ -2,7 +2,7 @@
 
 ## Current Behavior
 
-- **Evidence:** `/Users/jamesdeola/dev-local/RHIZE/rhize-plugins` has no `.codegraph/`
+- **Evidence:** `$HOME/dev-local/RHIZE/rhize-plugins` has no `.codegraph/`
   directory, so Dev Flow impact mapping and Rhize Context Manager native context discovery use
   their documented `rg`/targeted-read fallback.
 - **Evidence:** CodeGraph CLI 1.6.0 is already installed at `/opt/homebrew/bin/codegraph`.

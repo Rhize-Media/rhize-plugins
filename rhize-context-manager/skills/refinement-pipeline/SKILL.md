@@ -37,7 +37,7 @@ skill-monitor snapshots ───┘  pending → triaged|rejected  └→ ALLOW
   (`~/Documents/Claude/Scheduled/weekly-skill-audit/SKILL.md`, step 8) on a capable model
   — the drain/promote decision plus the audit's own judgment calls justify keeping it on
   the smarter tier. Triage (`/skill-refine review`) stays manual between runs, on
-  whatever cadence Jim chooses. The daily harvest means the weekly drain now works from a
+  whatever cadence the maintainer chooses. The daily harvest means the weekly drain now works from a
   full week of accumulated queue entries instead of a single once-a-week collection pass.
 
 ## Trust model (why two gates)

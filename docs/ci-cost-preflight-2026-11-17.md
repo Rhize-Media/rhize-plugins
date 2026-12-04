@@ -91,7 +91,7 @@ paid runs merely to measure this patch.
   package changes, Laya authority change, scheduled release, or client rollout.
 - Related read-only review confirmed procedural-memory already has a ten-minute
   timeout, pip cache, concurrency cancellation and narrative exclusions.
-- claude-routines `workflow-source-bindings.yml` currently runs on every push/PR,
+- the private scheduler repo's `workflow-source-bindings.yml` currently runs on every push/PR,
   without concurrency or a timeout, using version-tag Actions. Its owner should
   consider a bounded timeout, PR/ref concurrency for pure validation, immutable
   action pins and elimination of duplicate feature push/PR work. Any path routing

@@ -50,7 +50,7 @@ graph-memory decision status
 Only `preview` executes in the offline CLI. The underlying in-memory adapter exercises preview,
 record, correction, query, nonce, TTL, idempotency, and compare-and-swap behavior in one process for
 deterministic tests, but it is not durable state. `record` and all projection operations return
-`governed_decision_projection_not_configured` with `status=unavailable` until the RT-161 canary
+`governed_decision_projection_not_configured` with `status=unavailable` until the EXAMPLE-161 canary
 enables the governed adapter. Consumers must preserve that state; they may not fall back to a local
 file, plugin database, raw Cypher, direct Neo4j, or live Jira access.
 

@@ -100,7 +100,7 @@ Codex loads skills by reading `…/skills/<name>/SKILL.md`. 34 such reads were f
   Signals are split by host when both hosts contribute.
 - **`commands/learn-harvest.md`.** The "suggested-but-ignored is not computed" paragraph is replaced. It now
   says the signal comes from decision records, and it documents the two new signal types.
-- **Runbook (claude-routines, `scheduled/codex/daily-learn-harvest/RUNBOOK.md`).** In the monitor phase,
+- **Runbook (private scheduler repo, `scheduled/codex/daily-learn-harvest/RUNBOOK.md`).** In the monitor phase,
   `harvest_signals.py emit` runs as a captured phase command. Its candidates enter the existing filter
   and verify steps. `commit` runs after verify, next to `sources.py consume`.
 
@@ -130,7 +130,7 @@ Codex loads skills by reading `…/skills/<name>/SKILL.md`. 34 such reads were f
      `catalog/tags.json` entries, or tags and trigger phrases in owned SKILL.md files.
   3. Run the evaluator.
   4. Write the patch, the evaluation and the ledger entry to a private folder.
-  5. Notify Jim.
+  5. Notify the maintainer.
 
   It never pushes, merges or opens a PR. It never edits the instrument, policy, registry or gate code, and
   it never runs the gate.
@@ -139,7 +139,7 @@ Codex loads skills by reading `…/skills/<name>/SKILL.md`. 34 such reads were f
 
 - **`hooks/hooks.json`.** The skill router is appended as UserPromptSubmit entry index **3** (timeout 10 s,
   since the router needs ≥ 8 s). Existing entry indices are unchanged, so existing Codex trust keys stay
-  valid. Codex asks Jim to trust the new entry through its native UI.
+  valid. Codex asks the maintainer to trust the new entry through its native UI.
 - **`hooks/skill-router.js`.**
   - Host detection mirrors `workflow_selection.detect_host`. `thread_id` or a non-empty `PLUGIN_ROOT` means
     codex. `CLAUDE_CODE_ENTRYPOINT` means claude. A contradiction or no evidence means `unknown`. An explicit
@@ -231,7 +231,7 @@ Codex loads skills by reading `…/skills/<name>/SKILL.md`. 34 such reads were f
   - `validate_skill_map --check-stale` and the version check pass.
 - **A8 (Mac activation).** All of these must be observed:
   - Both hosts are on the new version.
-  - Codex shows the trust prompt, and Jim approves it.
+  - Codex shows the trust prompt, and the maintainer approves it.
   - One fresh Codex prompt and one fresh Claude prompt each produce exactly one decision record, with the
     correct `host`.
   - The Codex record's `sessionHash` maps to its rollout file.
@@ -254,7 +254,7 @@ Implementation runs as parallel Sonnet lanes in isolated worktrees, from a contr
 - Plan and contract: the scoreboard keep-warm reader interface.
 - Docs: the operator guide, the README, GUIDE and CHANGELOG, and the version bump through `bump_version.py`.
 - Integration.
-- Mac ops: `managed-serve.py`, the runbook commit in claude-routines, the automation tomls, `settings.json`
+- Mac ops: `managed-serve.py`, the runbook commit in the private scheduler repo, the automation tomls, `settings.json`
   router removal, native updates and verification.
 
 Executors never push.
@@ -323,7 +323,7 @@ checked against the Mac:
 3. Load and start the keep-warm agent. Verify its pings and state file, then re-measure latency after a
    5-minute idle.
 4. Write the skill-router opt-in config. Claude defers to its manual entry, so there is still exactly one run.
-5. Ask Jim to approve the appended Codex hook in the native trust UI. Verify the existing trust entries are
+5. Ask the maintainer to approve the appended Codex hook in the native trust UI. Verify the existing trust entries are
    unchanged.
 6. Remove the Claude manual `settings.json` router entry, keeping a backup. Verify that a fresh Claude prompt
    produces one record with `host=claude`.

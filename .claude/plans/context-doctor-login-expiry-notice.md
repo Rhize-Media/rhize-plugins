@@ -1,7 +1,7 @@
 # Context doctor: login-expiry notice and optional review renewal
 
-Authorized 2026-11-12 by Jim: the recurring sign-in expiry failure is not his design choice;
-"work through any other issues that need it". Sentry issue SEO-HEALTH-INFRA-8.
+Authorized 2026-11-12 by the maintainer: the recurring sign-in expiry failure is not their design choice;
+"work through any other issues that need it". Sentry issue EXAMPLE-8.
 
 ## Current behavior and evidence
 
@@ -41,7 +41,7 @@ Authorized 2026-11-12 by Jim: the recurring sign-in expiry failure is not his de
 |---|---|
 | `rhize-context-manager/scripts/context_doctor_probes.py` | `credential_expiry` |
 | `rhize-context-manager/scripts/context-doctor.config.json` | optional `review_by` |
-| `tests/rhize-context-manager/test_context_doctor.py` | regression tests (pinned by claude-routines) |
+| `tests/rhize-context-manager/test_context_doctor.py` | regression tests (pinned by the private scheduler repo) |
 | `rhize-context-manager/docs/context-doctor.md` | behavior contract |
 
 ## Planned additions and deletions
@@ -53,7 +53,7 @@ Authorized 2026-11-12 by Jim: the recurring sign-in expiry failure is not his de
 
 ## External and operational effects
 
-- `claude-routines/scheduled/context-doctor-release.json` must pin the new hashes before the
+- `<scheduler-repo>/scheduled/context-doctor-release.json` must pin the new hashes before the
   next weekly run; until then the launcher refuses with `release_digest_mismatch`.
 - A later run with all required probes OK sends an `ok` check-in, which resolves the Sentry
   issue. The sign-in still ends 2026-11-19 15:11:57 UTC; Claude Code asks for `/login` then.
@@ -75,7 +75,7 @@ claude-mem, Keychain items and ACLs.
 
 High for the code change. The provider lifetime is inferred from local reports, not from
 documentation. Whether a one-year `claude setup-token` token should feed claude-mem is a
-separate decision for Jim and is not part of this change.
+separate decision for the maintainer and is not part of this change.
 
 ## Implemented touchpoints
 
@@ -94,4 +94,4 @@ separate decision for Jim and is not part of this change.
 ## Implementation order
 
 1. Prepare receipt. 2. Probe and tests. 3. Config and review doc. 4. Docs, bump, render.
-5. Tests and lint. 6. Reconcile, commit, push. 7. Re-pin in claude-routines and `--check`.
+5. Tests and lint. 6. Reconcile, commit, push. 7. Re-pin in the private scheduler repo and `--check`.

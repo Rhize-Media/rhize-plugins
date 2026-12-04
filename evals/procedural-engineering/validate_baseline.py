@@ -92,8 +92,8 @@ def validate(payload: object) -> None:
                 require_sha256(value, f"components.{section}.{field}")
 
     cohorts = payload.get("strictCohorts")
-    if not isinstance(cohorts, dict) or set(cohorts) != {"RT-134", "RT-136", "RT-137"}:
-        fail("strictCohorts must cover RT-134, RT-136, and RT-137")
+    if not isinstance(cohorts, dict) or set(cohorts) != {"EXAMPLE-134", "EXAMPLE-136", "EXAMPLE-137"}:
+        fail("strictCohorts must cover EXAMPLE-134, EXAMPLE-136, and EXAMPLE-137")
     for issue, cohort in cohorts.items():
         if not isinstance(cohort, dict):
             fail(f"strictCohorts.{issue} must be an object")

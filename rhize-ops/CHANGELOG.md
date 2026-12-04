@@ -11,6 +11,8 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-04_ version bump — 0.39.1 → 0.39.2 (patch); marketplace 2.133.9 → 2.133.10.
+- Removed private names and identifiers from docs.
 - _2026-12-04_ version bump — 0.39.0 → 0.39.1 (patch); marketplace 2.133.2 → 2.133.3.
 - Readable agenda canvas: a row or heading no longer ends with a visible `[agenda:<32 hex>]` code. `meeting_agenda.py canvas` now carries each key in the link of one small dot after the text (it needs the new `canvasUrl` input) and still recognises the older visible tags, so existing canvases keep working. Jira recap rows start with an emoji: ✅ completed, 🆕 created, and 🔧 after it for a Bug issue; `agenda_jira.py` also reads the issue type.
 - `decision-memo` now triggers on any request that mentions a memo ("write", "draft", "save", "record", "update" or "share a memo", "memo the huddle"), except stress-testing a plan or memo (`decision-premortem`) and handing a memo to a teammate or editing a meeting agenda (`delegate-to-teammate`). A memo that decides nothing gets a one-line offer of a plain note first. The routing eval now matches `\bmemos?\b` with those exclusions and adds four broad-wording positives and three near-misses, and a new `configured-sources-only` quality contract.
@@ -182,7 +184,7 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
   Rhize Dashboard Snapshot Refresh Arm-A pre-check — a sixth note
   (`Project-Dashboard/Procedural Memory Benchmark.md`, Desktop scheduler key
   `rhize-dashboard-snapshot-refresh`), registered the day the routine was instrumented
-  (claude-routines `a6e65a1`) so it is never instrumented and unmonitored; a registration
+  (the private scheduler repo, `a6e65a1`) so it is never instrumented and unmonitored; a registration
   test asserts the note, scheduler-key and receipt-id maps share one key set.
 - _2026-09-03_ **rhize-ops:** `delegate-to-teammate` progressive disclosure — Jira now gets a
   concise brief (target ≤ 1,500 chars: what/why, done criteria, one gotcha, one starter prompt,
@@ -210,9 +212,9 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
   shared receipt-snapshot test helper now isolates `routine_state_dir`. Found while fixing the
   `bench-append` capture crash (procedural-memory: `datetime.UTC` is 3.11+, Cowork's host
   `python3` is 3.9.6 — every scheduled append 2026-08-31 → 09-02 landed a row with no receipt).
-  The weekly routine's wrapper in claude-routines (`run-pinned-benchmark-status.sh`) now runs
+  The weekly routine's wrapper in the private scheduler repo (`run-pinned-benchmark-status.sh`) now runs
   the standalone `Rhize-Media/rhize-skill-monitor` checkout pinned to tag `v1.0.0` plus the
-  script digest (claude-routines `8525d2e`), which carries this change.
+  script digest (the private scheduler repo, `8525d2e`), which carries this change.
 
 ### Removed
 

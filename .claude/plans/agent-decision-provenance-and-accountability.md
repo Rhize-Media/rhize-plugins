@@ -10,7 +10,7 @@
 | Planning/review tier | Sol |
 | Recommended implementation tier | Terra for schema/provenance/query integration; Luna for bounded fixtures and docs |
 | Cross-host surface | Extend canonical `rhize-context-manager:graph-memory` skill/CLI; thin Claude command; Codex skill discovery |
-| Jira tracking | RT-154 implementation; RT-161 internal canary/promotion; linked to RT-146 |
+| Jira tracking | EXAMPLE-154 implementation; EXAMPLE-161 internal canary/promotion; linked to EXAMPLE-146 |
 
 ## Implemented review hardening
 
@@ -272,14 +272,14 @@ engines are justified.
 
 ## Jira and release gate
 
-Create one RT-130 child for the implementation and one linked measurement/promotion issue for the
+Create one EXAMPLE-130 child for the implementation and one linked measurement/promotion issue for the
 internal canary. The implementation issue owns schemas, typed adapters, governed publication, dual-
 host packaging, security tests, and docs. The measurement issue pre-registers the corpus, source/
 policy versions, host/model/plugin versions, baseline/candidate SHAs, denominators, minimum evidence,
 predeclared thresholds, deterministic-fixture and natural-run strata, metrics above, artifact locations, and
 promote/hold/reject result. Raw decision content, actor identity, prompts, paths, credentials, client
-data, and graph payloads remain outside Jira. Link the reviewed decision to RT-146 and any proven
-packaging to RT-145.
+data, and graph payloads remain outside Jira. Link the reviewed decision to EXAMPLE-146 and any proven
+packaging to EXAMPLE-145.
 
 Release requires schema/unit tests, tenant/ACL/authority/prompt-injection and causal-overclaim
 fixtures, policy reproduction, correction/purge, Neo4j stage/failure/restore tests, bounded-query

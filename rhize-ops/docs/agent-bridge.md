@@ -124,7 +124,7 @@ What each switch did:
 - The global `AGENTS.md` is untouched by `--ignore-user-config`, `project_doc_max_bytes=0`
   and `agents_md.max_total=0` (unknown `-c` keys are silently accepted). Only a disposable
   `CODEX_HOME` removed it. `auth.json` lives there, so a subscription-auth worker would need
-  credential handling, which needs Jim's approval. With both, the request fell to ≈49 KB.
+  credential handling, which needs the maintainer's approval. With both, the request fell to ≈49 KB.
 
 Budget overflow fails jobs: on Sep 27–28 three Codex jobs emitted "Skill descriptions were
 shortened…" as an `error` item. The unexpected-item guard in `parse_native` rejected all

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Functionize representation, gate, and traversal contracts for RT-166."""
+"""Functionize representation, gate, and traversal contracts for EXAMPLE-166."""
 
 from __future__ import annotations
 

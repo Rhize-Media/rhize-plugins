@@ -194,13 +194,13 @@ def test_selection_takes_only_eligible_cases_without_an_explicit_label(tmp_path)
     _, _, status = make(tmp_path, 'status request', kind='status')
     labels.record_label(root, receipts, label_value(root, derived), 'a' * 64)
     labels.record_label(root, receipts, label_value(root, explicit, choiceBasis='explicit'), 'a' * 64)
-    labels.record_label(root, receipts, label_value(root, human, basis=labels.HUMAN, reviewer='jim'), 'a' * 64)
+    labels.record_label(root, receipts, label_value(root, human, basis=labels.HUMAN, reviewer='reviewer'), 'a' * 64)
     ids = [row['id'] for row in auto.candidates(root, receipts)]
     assert sorted(ids) == sorted([fresh['opportunityId'], derived['opportunityId']])
 
 
 def test_packets_recover_context_by_hash_and_carry_only_the_redacted_request(tmp_path):
-    prompt = 'Write the launch article. Contact me at jim@example.test with key sk-ant-abcdefghijklmnop1234'
+    prompt = 'Write the launch article. Contact me at jane@example.test with key sk-ant-abcdefghijklmnop1234'
     root, receipts, receipt = make(tmp_path, prompt)
     other = 'A different prompt from another session'
     make(tmp_path, other, session=OTHER_SESSION)
@@ -217,7 +217,7 @@ def test_packets_recover_context_by_hash_and_carry_only_the_redacted_request(tmp
     case = next(c for c in cases if c['opportunityId'] == receipt['opportunityId'])
     packet = case['packet']
     assert set(packet) == {'prompt', 'promptTruncated', 'precedingContext'}
-    assert 'jim@example.test' not in packet['prompt'] and 'sk-ant-abcdefghijklmnop1234' not in packet['prompt']
+    assert 'jane@example.test' not in packet['prompt'] and 'sk-ant-abcdefghijklmnop1234' not in packet['prompt']
     assert '[REDACTED_EMAIL]' in packet['prompt'] and '[REDACTED_TOKEN]' in packet['prompt']
     # At most four prior USER turns, most recent last; the turn that discussed an arm is dropped whole and
     # assistant prose (which restates pilot results) never appears.
@@ -645,7 +645,7 @@ def test_agreement_review_and_supersession_end_to_end(tmp_path):
     root, receipts, receipts_by, prompts = three_cases(tmp_path)
     old = receipts_by['accept']
     labels.record_label(root, receipts, label_value(root, old), 'a' * 64)     # derived: to be superseded
-    labels.set_policy(root, True, 'fixture', 'jim')
+    labels.set_policy(root, True, 'fixture', 'reviewer')
 
     def annotate(host, case):
         if 'improve the thing' in case['prompt']:

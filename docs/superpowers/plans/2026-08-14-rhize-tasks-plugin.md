@@ -399,7 +399,7 @@ Use `spawnFile`-style argument arrays for `/usr/bin/security`. Service names are
 
 - [ ] **Step 4: Implement Jira and Calendar adapters**
 
-Jira discovers accessible projects, issue types, priorities, transitions, and Tom's account; reads allowlisted non-terminal issues with pagination; assigns/comments/transitions only from approved operations. Calendar refreshes OAuth tokens on demand, reads selected calendars, and writes only to the selected Rhize Focus calendar using stable extended properties.
+Jira discovers accessible projects, issue types, priorities, transitions, and the operator's account; reads allowlisted non-terminal issues with pagination; assigns/comments/transitions only from approved operations. Calendar refreshes OAuth tokens on demand, reads selected calendars, and writes only to the selected Rhize Focus calendar using stable extended properties.
 
 - [ ] **Step 5: Implement read-only Slack and Reminders process adapters**
 
@@ -694,7 +694,7 @@ git commit -m "feat(ops): emit stable Rhize delegation contracts"
 
 - [ ] **Step 1: Write technical and user documentation before release metadata**
 
-README covers architecture, prerequisites, Node/macOS floors, install, direct connector authorization, Keychain services, permissions, local paths, dashboard/API boundaries, launchd, commands/skills, validation, pause, uninstall, and data retention. GUIDE walks Tom through setup, first dry-run approval, daily use, opportunities, carryover, reconciliation, privacy, recovery, and example prompts from both Claude and Codex.
+README covers architecture, prerequisites, Node/macOS floors, install, direct connector authorization, Keychain services, permissions, local paths, dashboard/API boundaries, launchd, commands/skills, validation, pause, uninstall, and data retention. GUIDE walks the operator through setup, first dry-run approval, daily use, opportunities, carryover, reconciliation, privacy, recovery, and example prompts from both Claude and Codex.
 
 - [ ] **Step 2: Register the plugin at `0.0.0` and rebuild managed artifacts**
 
@@ -740,7 +740,7 @@ Run: `python3 scripts/build_skill_map.py && python3 scripts/render_skill_map_doc
 
 - [ ] **Step 7: Perform a cold independent review**
 
-Read `git diff origin/main...HEAD` as a skeptical reviewer. Verify every spec success criterion maps to code/tests/docs; no secret, real ID, private event title, unsupported auto-write, unknown stack tag, unfinished implementation marker, generated drift, protected workflow edit, or unrelated change exists. Re-run the focused gate after each correction. Record the scope, safety boundaries, validation output, remaining Tom-Mac acceptance gate, and rollback path in `docs/release/rhize-tasks-pr-body.md`.
+Read `git diff origin/main...HEAD` as a skeptical reviewer. Verify every spec success criterion maps to code/tests/docs; no secret, real ID, private event title, unsupported auto-write, unknown stack tag, unfinished implementation marker, generated drift, protected workflow edit, or unrelated change exists. Re-run the focused gate after each correction. Record the scope, safety boundaries, validation output, remaining operator-Mac acceptance gate, and rollback path in `docs/release/rhize-tasks-pr-body.md`.
 
 - [ ] **Step 8: Commit release state**
 
@@ -756,10 +756,10 @@ git push -u origin feat/rhize-tasks-plugin
 gh pr create --base main --head feat/rhize-tasks-plugin --title "release(tasks): local-first unified planning" --body-file docs/release/rhize-tasks-pr-body.md
 gh pr checks <pr-number> --watch
 gh pr merge <pr-number> --squash --delete-branch
-git -C /Users/jamesdeola/dev-local/RHIZE/rhize-plugins pull --ff-only
+git -C $HOME/dev-local/RHIZE/rhize-plugins pull --ff-only
 ```
 
-The PR body records validation evidence, the no-live-write boundary, remaining Tom-Mac acceptance gate, and rollback/uninstall behavior. Merge only after checks and the cold review pass.
+The PR body records validation evidence, the no-live-write boundary, remaining operator-Mac acceptance gate, and rollback/uninstall behavior. Merge only after checks and the cold review pass.
 
 ## Parallel Execution Map
 

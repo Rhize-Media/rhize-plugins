@@ -33,7 +33,7 @@ Laya starts in `shadow`. It earns `cosign` only by passing a frozen statistical 
 
 **Hook timeout.** The hook needs a host timeout of at least 8 s. That covers the 4.5 s workflow bridge, the 0.8 s Laya deadline and Node startup. The default Claude Code command-hook timeout already exceeds this.
 
-**Latency.** On Jim's Mac the Laya call measured 117 ms median and 142 ms at p90 on long prompts (2026-10-11).
+**Latency.** On the maintainer's Mac the Laya call measured 117 ms median and 142 ms at p90 on long prompts (2026-10-11).
 
 ## Where things live
 

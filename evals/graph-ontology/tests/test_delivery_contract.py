@@ -15,7 +15,7 @@ class DeliveryContractTests(unittest.TestCase):
         self.assertIsNone(re.search(r"(?m)^graphify export neo4j(?:\s|$)", graphify))
         self.assertIsNone(re.search(r"(?m)^graphify export neo4j(?:\s|$)", exports))
         self.assertIn("never run Graphify's direct Neo4j exporter", graphify)
-        self.assertIn("RT-159", exports)
+        self.assertIn("EXAMPLE-159", exports)
 
     def test_claude_and_codex_share_one_canonical_skill_and_cli(self) -> None:
         skill = ROOT / "rhize-context-manager" / "skills" / "graph-memory" / "SKILL.md"

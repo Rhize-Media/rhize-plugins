@@ -18,7 +18,7 @@ this file is unchanged — it applies to both.
 *Five auto-generated sections (2026-06-16 → 2026-07-27) deduped into one on 2026-08-03.
 New `headroom learn` output now flows into the refinement queue
 (`/rhize-context-manager:learn-harvest`), not this file — the scheduled routine is barred
-from editing it. Exception, 2026-08-12: Jim directed nine queue entries carrying
+from editing it. Exception, 2026-08-12: the maintainer directed nine queue entries carrying
 repo-environment facts (no legal skill target) to be folded in here by hand; they were
 deduped to the five facts below and marked `consumed`. Exception, 2026-08-14: a
 human-invoked `/skill-refine review` folded in three more such facts (python3-vs-python,
@@ -37,10 +37,10 @@ the move except where noted.*
 - Failing the gate wastes a full round-trip; satisfy it proactively.
 
 ### Repository layout & key paths
-- rhize-plugins root: `/Users/jamesdeola/dev-local/RHIZE/rhize-plugins`; registry at
+- rhize-plugins root: `$HOME/dev-local/RHIZE/rhize-plugins`; registry at
   `.claude-plugin/marketplace.json`; plugins: `seo-aeo-geo/`, `obsidian-second-brain/`,
   `project-launcher/`, `rhize-devflow/`, `rhize-ops/`, `rhize-context-manager/`.
-- skill-forge CLI repo: `/Users/jamesdeola/dev-local/RHIZE/skill-forge` (read its CLAUDE.md
+- skill-forge CLI repo: `$HOME/dev-local/RHIZE/skill-forge` (read its CLAUDE.md
   before working there). Build `npm run build` (tsup); tests `npx vitest run`; pack check
   `npm pack --dry-run`.
 - `skill-monitor` (repo shape R-C) is no longer bundled in this marketplace — it lives in the
@@ -51,7 +51,7 @@ the move except where noted.*
 - Version bumps: `python3 scripts/bump_version.py --plugin <name> --level minor|patch|major`
   — updates plugin.json + marketplace.json + CHANGELOG atomically; never hand-edit JSON alone.
 - Subagent tasks sometimes arrive with `REPO: undefined` (template bug) — the answer is
-  `/Users/jamesdeola/dev-local/RHIZE/skill-forge`; spend at most one Bash call on discovery.
+  `$HOME/dev-local/RHIZE/skill-forge`; spend at most one Bash call on discovery.
 - Scratchpad worktree: set `SCRATCH=<path>` once per session and reuse; never re-expand the
   full `/private/tmp/claude-501/...` path per command.
 - External upstream references are tracked centrally in
@@ -76,8 +76,8 @@ the move except where noted.*
 - Commit conventions: `feat(...)`/`fix(...)`/`docs(...)`/`refactor(...)`; multi-line `-F -`
   heredoc messages for non-trivial changes.
 - `.github/workflows/version-check.yml` and `tag-release.yml` are PROTECTED
-  (protect-files.sh hook) — do not Edit; leave a note for Jim instead. CI proposals belong
-  in `.github/ci-proposed/` until Jim promotes one into `.github/workflows/` (`validate.yml` was
+  (protect-files.sh hook) — do not Edit; leave a note for the maintainer instead. CI proposals belong
+  in `.github/ci-proposed/` until the maintainer promotes one into `.github/workflows/` (`validate.yml` was
   promoted 2026-09-03 and now runs on every push).
 - Before removing a scratch worktree, check it still exists.
 - Root `scripts/` is tracked normally since 2026-09-03 (the `.gitignore` allowlist block for
@@ -141,19 +141,19 @@ the move except where noted.*
 
 ### skill-forge repo
 *~800 tokens/session saved*
-- **skill-forge repo path**: `/Users/jamesdeola/dev-local/RHIZE/skill-forge` (npm CLI `@rhize/skill-forge`). When tasks pass the repo path as `'undefined'`, search here first. Run tests with `npm test` (alias for `npx vitest run`). Build with `npm run build` (tsup). Type-check with `npm run build` — do NOT use `npx tsc --noEmit` directly (pre-existing `node:fs` type errors exist in the environment; not caused by local changes). `ECC_GATEGUARD=off` prefix suppresses the ECC gate hook during local builds when needed.
+- **skill-forge repo path**: `$HOME/dev-local/RHIZE/skill-forge` (npm CLI `@rhize/skill-forge`). When tasks pass the repo path as `'undefined'`, search here first. Run tests with `npm test` (alias for `npx vitest run`). Build with `npm run build` (tsup). Type-check with `npm run build` — do NOT use `npx tsc --noEmit` directly (pre-existing `node:fs` type errors exist in the environment; not caused by local changes). `ECC_GATEGUARD=off` prefix suppresses the ECC gate hook during local builds when needed.
 - **Key large/frequently-read files** (read once per session, cache mentally): `src/agents.ts` — 73-entry agent matrix (~15K bytes); `src/gate/profile.ts` — MCP + skill profiler (~14-18K bytes); `src/gate/mcpSafety.ts` — MCP safety ruleset (~12K bytes); `test/e2e.test.ts` — E2E test suite (~10-20K bytes, grows each version); `README.md` — updated every version bump (~8-12K bytes).
 
 ### rhize-plugins repo
 *~7,456 tokens/session saved*
-- **rhize-plugins repo**: `/Users/jamesdeola/dev-local/RHIZE/rhize-plugins`. Plugin layout: each plugin dir has `.claude-plugin/plugin.json`, `README.md`, `GUIDE.md`, `skills/*/SKILL.md`, `commands/*.md`, `hooks/hooks.json`.
+- **rhize-plugins repo**: `$HOME/dev-local/RHIZE/rhize-plugins`. Plugin layout: each plugin dir has `.claude-plugin/plugin.json`, `README.md`, `GUIDE.md`, `skills/*/SKILL.md`, `commands/*.md`, `hooks/hooks.json`.
 - **`seo-aeo-geo` has no `GUIDE.md`** at top level — do not attempt to read it.
 - Version bumping script: `python3 scripts/bump_version.py --plugin <name> --level minor`.
 - **Frequently re-read stable files** — read these once per session and do not re-read unless editing: `rhize-ops/skills/delegate-to-teammate/SKILL.md` (~17-18K bytes); `rhize-devflow/GUIDE.md` (~28K bytes when fully written); `.claude-plugin/marketplace.json` — always validate JSON after edits with `python3 -m json.tool <file>`.
 
 ### Scratchpad pattern
 *~8,000 tokens/session saved*
-- **Scratchpad path**: subagents write to `/private/tmp/claude-501/-Users-jamesdeola-dev-local-RHIZE-rhize-plugins/<session-id>/scratchpad/`. Read the latest scratchpad file with `cat "$(ls -t /private/tmp/claude-501/.../scratchpad/ | head -1)"` rather than re-reading it by name multiple times.
+- **Scratchpad path**: subagents write to `/private/tmp/claude-501/-Users-<user>-dev-local-RHIZE-rhize-plugins/<session-id>/scratchpad/`. Read the latest scratchpad file with `cat "$(ls -t /private/tmp/claude-501/.../scratchpad/ | head -1)"` rather than re-reading it by name multiple times.
 
 ### Sanity / MCP queries
 *~5,817 tokens/session saved*
@@ -166,7 +166,7 @@ the move except where noted.*
 
 ### Scratchpad / Temp Directory Loops
 *~235,000 tokens/session saved*
-- **Reading `/private/tmp/claude-501/-Users-jamesdeola-.../scratchpad/`** repeated 5x in one session (~227k tokens wasted). Write the scratchpad once with all needed content; do not re-read it to verify — trust what you wrote or use a checksum.
+- **Reading `/private/tmp/claude-501/-Users-<user>-.../scratchpad/`** repeated 5x in one session (~227k tokens wasted). Write the scratchpad once with all needed content; do not re-read it to verify — trust what you wrote or use a checksum.
 - **`SCRATCH=...` bash setup blocks** are run 40–46x per session to re-establish the scratch environment. Set SCRATCH once in a variable and reuse it; do not re-source the block.
 
 ### Critical File Re-fetch Loops — Guardrails
@@ -178,13 +178,13 @@ the move except where noted.*
 
 ### Test Execution — Avoid Re-run Loops
 *~45,487 tokens/session saved*
-- **`cd /Users/jamesdeola/dev-local/RHIZE/procedural-memory && .venv/bin/python -m pytest -q 2>&1 | tail ...`** is run up to 51x per session (~10k tokens wasted). Run the full suite once after a batch of edits, not after every single change.
+- **`cd $HOME/dev-local/RHIZE/procedural-memory && .venv/bin/python -m pytest -q 2>&1 | tail ...`** is run up to 51x per session (~10k tokens wasted). Run the full suite once after a batch of edits, not after every single change.
 - **`node --test tests/connectors/reminders-process.test.mjs 2>&1 | tail -20`** is run up to 13x per session (~8.6k tokens wasted). Batch fixes before re-running.
 - **`node --test tests/e2e/lifecycle-fix-round-1.test.mjs 2>&1 | tail -20`** repeated 11x (~10k tokens wasted). Run test suites after completing a logical change group, not incrementally.
 
 ### Python Environment
 *~45,487 tokens/session saved*
-- Always use `.venv/bin/python` (not `python3`) in `/Users/jamesdeola/dev-local/RHIZE/procedural-memory`. The system `python3` does not have project dependencies (`psycopg`, `click`, `jsonschema`) installed.
+- Always use `.venv/bin/python` (not `python3`) in `$HOME/dev-local/RHIZE/procedural-memory`. The system `python3` does not have project dependencies (`psycopg`, `click`, `jsonschema`) installed.
 - Use `PYTHONDONTWRITEBYTECODE=1` when running scripts in `registry/skills/*/scripts/` to avoid `__pycache__` noise in fixture directories.
 
 ### Key Large/Hot Files
@@ -197,7 +197,7 @@ the move except where noted.*
 ### PostgreSQL
 *~14,402 tokens/session saved*
 - When restarting PostgreSQL@18 on this machine, always set `LC_ALL=C` (or `LC_ALL=en_US.UTF-8`): `LC_ALL=C pg_ctl -D /opt/homebrew/var/postgresql@18 start`. Without it, the server fails to start due to Homebrew/macOS locale detection issues.
-- Postgres data directory: `/opt/homebrew/var/postgresql@18`. DSN: `postgresql://jamesdeola@localhost:5432/procedural_memory`.
+- Postgres data directory: `/opt/homebrew/var/postgresql@18`. DSN: `postgresql://$USER@localhost:5432/procedural_memory`.
 
 ### rhize-skill CLI
 *~3,000 tokens/session saved*
@@ -211,14 +211,14 @@ the move except where noted.*
 
 ### Detected Loop Guardrails — Scratchpad & SCRATCH Variables
 *~245,000 tokens/session saved*
-- The SCRATCH/scratchpad pattern at `/private/tmp/claude-501/-Users-jamesdeola-dev-local-RHIZE-rhize-plugins/<session-id>/scratchpad/` is read 5x and appended 76x+ per session. Read the scratchpad ONCE at session start; maintain an in-memory copy of its state rather than re-reading after every write.
+- The SCRATCH/scratchpad pattern at `/private/tmp/claude-501/-Users-<user>-dev-local-RHIZE-rhize-plugins/<session-id>/scratchpad/` is read 5x and appended 76x+ per session. Read the scratchpad ONCE at session start; maintain an in-memory copy of its state rather than re-reading after every write.
 - The SCRATCH bash one-liner (`SCRATCH=/private/tmp/...`) is repeated 40–76x per session. Define it once at the top of the session in a shell variable and reuse it; do not redefine on every Bash call.
 
 ### File Structure Facts
 *~227,622 tokens/session saved*
 - `procedural-memory` Python package must be imported as `PYTHONPATH=src .venv/bin/python3` or installed via `pip install -e .` — bare `python3 -c 'from rhize_skill import...'` fails with ModuleNotFoundError.
 - `procedural-memory/src/rhize_skill/sandbox.py` triggers a `command_not_found` error when read via the standard Read tool due to line-number display formatting — use `cat -n` via Bash or `sed -n` instead.
-- The scratchpad directory is `/private/tmp/claude-501/-Users-jamesdeola-dev-local-RHIZE-rhize-plugins/<session-uuid>/scratchpad/`; the session UUID changes each session — always resolve it at session start rather than hard-coding.
+- The scratchpad directory is `/private/tmp/claude-501/-Users-<user>-dev-local-RHIZE-rhize-plugins/<session-uuid>/scratchpad/`; the session UUID changes each session — always resolve it at session start rather than hard-coding.
 
 ### Detected Loop Guardrails — Core Files
 *~120,000 tokens/session saved*
@@ -234,7 +234,7 @@ the move except where noted.*
 
 ### Detected Loop Guardrails — Test Runners
 *~45,487 tokens/session saved*
-- `cd /Users/jamesdeola/dev-local/RHIZE/procedural-memory && .venv/bin/python -m pytest -q 2>&1 | tail -N` runs 58x per session. Run tests at most twice per fix cycle (once to confirm failure, once to confirm fix); do not re-run after every micro-edit.
+- `cd $HOME/dev-local/RHIZE/procedural-memory && .venv/bin/python -m pytest -q 2>&1 | tail -N` runs 58x per session. Run tests at most twice per fix cycle (once to confirm failure, once to confirm fix); do not re-run after every micro-edit.
 - `node --test tests/connectors/reminders-process.test.mjs 2>&1 | tail -20` and similar rhize-tasks node test invocations run 10–13x per session. Consolidate test runs; check all related test files in one pass.
 - `cd rhize-ops/skill-monitor && python3 -m pytest tests/ -q` runs 25x per session (historical:
   that directory no longer exists here — the tool and its tests moved to the standalone
@@ -249,7 +249,7 @@ the move except where noted.*
 *~45,487 tokens/session saved*
 - `refactor_gate.py prepare` fails with `BLOCKED: impact map missing required section: <name>` unless the plan text contains all five substrings `current behavior`, `intended semantic delta`, `invariants`, `acceptance tests`, and `implementation order` (case-insensitive — `REQUIRED_PLAN_SECTIONS` in the script; the `/rhize-devflow:impact-map` output template already has them). Corrected 2026-09-02: earlier notes here claimed a "Current Behavior / Problem / Proposed Change" trio, which the gate never checked.
 - Reconciliation matches every changed path (or its basename) against the plan text, so list full paths for everything an executor will touch; editing the plan while executors are writing blocks every write until `prepare` runs again, and the Stop hook closes a `reconciled` receipt as `completed`, after which `reconcile` needs a fresh `prepare` (new baseline).
-- `python3 rhize-devflow/scripts/refactor_gate.py` is invoked 15x per session from different working directories; always `cd` to `/Users/jamesdeola/dev-local/RHIZE/rhize-plugins` first or use the full path from that root.
+- `python3 rhize-devflow/scripts/refactor_gate.py` is invoked 15x per session from different working directories; always `cd` to `$HOME/dev-local/RHIZE/rhize-plugins` first or use the full path from that root.
 - The refactor gate requires a pre-existing plan with a SHA256 receipt. Run `refactor_gate.py prepare` exactly once per plan; do not re-run it to fix minor validation errors — fix the plan file first.
 - **Multi-agent sessions (measured 2026-09-03):** every material prompt — including background
   task notifications and cross-session messages — resets the receipt to `pending`, so subagent

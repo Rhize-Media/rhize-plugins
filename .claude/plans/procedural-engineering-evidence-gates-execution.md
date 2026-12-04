@@ -5,8 +5,8 @@
 | Status | Proposed for execution review |
 | Created | 2026-08-30 |
 | Program owner | Rhize Tools |
-| Jira umbrella | RT-130 |
-| Context/search tracker | RT-128 |
+| Jira umbrella | EXAMPLE-130 |
+| Context/search tracker | EXAMPLE-128 |
 | Planning and final review tier | Sol |
 | Recommended implementation tier | Terra for cross-cutting work; Luna for bounded fixtures and documentation |
 
@@ -28,14 +28,14 @@ Freeze this snapshot before implementation. Re-verify every mutable fact at the 
 
 | Lane | Current state | Decision status |
 |---|---|---|
-| Daily Completed Summary / RT-134 | Four Arm-A rows exist; three are natural. Natural rows use post-hoc phase estimates and omit the input fingerprint and baseline SHA required by the experiment contract. | Natural activity is verified; strict comparable cohort is 0/3. |
-| AI Stack Version Drift / RT-136 | One Arm-A row exists. Step boundaries are estimated and date-only liveness is `indeterminate_same_day`. Canonical cadence and observed Desktop cadence disagree. | Strict comparable cohort is 0/3. |
-| Weekly Skill Audit / RT-137 | Desktop/Registry A duplicate is paused; Registry B is canonical. No post-reenable natural cohort exists. The routine currently risks resolving a stale checkout copy of `benchmark_status.py`. | Strict comparable cohort is 0/3. |
-| Functionize / RT-138 and RT-140 | Mining, redaction, ranking, safe export, and review ledger are shipped. Two real candidates were rejected. Generation and promotion remain dormant. | Correctly waiting for an accepted candidate contract. |
-| Graph G1 / RT-143 | The historical runner-1.3 set has four eligible attempts, two clean results, one quality rejection, and one infrastructure failure. It lacks a matched Arm-B cohort, full cost coverage, the 95% named-wall floor, and blinded review. | Hold; not a promotion cohort. |
-| Matched B/G1 runner 1.5 / RT-143 | The self-cleaning protocol is released in the isolated cohort checkout. The planned five pairs have no completed rows. | Awaiting new digest-bound paid/effect authorization. |
-| Compiled context / RT-128 | Native context packs passed the offline gate and are packaged as advanced opt-in. One automatic shadow run is armed for the next eligible `rhize-plugins` task; the current receipt corpus for this follow-on live gate is empty. | Await one real receipt, then stop for review. |
-| mgrep / RT-128 | Installed but disabled, unauthenticated, unindexed, and not network-approved. Managed-provider terms remain unacceptable without clarification and explicit approval. | Do not run or upload source. |
+| Daily Completed Summary / EXAMPLE-134 | Four Arm-A rows exist; three are natural. Natural rows use post-hoc phase estimates and omit the input fingerprint and baseline SHA required by the experiment contract. | Natural activity is verified; strict comparable cohort is 0/3. |
+| AI Stack Version Drift / EXAMPLE-136 | One Arm-A row exists. Step boundaries are estimated and date-only liveness is `indeterminate_same_day`. Canonical cadence and observed Desktop cadence disagree. | Strict comparable cohort is 0/3. |
+| Weekly Skill Audit / EXAMPLE-137 | Desktop/Registry A duplicate is paused; Registry B is canonical. No post-reenable natural cohort exists. The routine currently risks resolving a stale checkout copy of `benchmark_status.py`. | Strict comparable cohort is 0/3. |
+| Functionize / EXAMPLE-138 and EXAMPLE-140 | Mining, redaction, ranking, safe export, and review ledger are shipped. Two real candidates were rejected. Generation and promotion remain dormant. | Correctly waiting for an accepted candidate contract. |
+| Graph G1 / EXAMPLE-143 | The historical runner-1.3 set has four eligible attempts, two clean results, one quality rejection, and one infrastructure failure. It lacks a matched Arm-B cohort, full cost coverage, the 95% named-wall floor, and blinded review. | Hold; not a promotion cohort. |
+| Matched B/G1 runner 1.5 / EXAMPLE-143 | The self-cleaning protocol is released in the isolated cohort checkout. The planned five pairs have no completed rows. | Awaiting new digest-bound paid/effect authorization. |
+| Compiled context / EXAMPLE-128 | Native context packs passed the offline gate and are packaged as advanced opt-in. One automatic shadow run is armed for the next eligible `rhize-plugins` task; the current receipt corpus for this follow-on live gate is empty. | Await one real receipt, then stop for review. |
+| mgrep / EXAMPLE-128 | Installed but disabled, unauthenticated, unindexed, and not network-approved. Managed-provider terms remain unacceptable without clarification and explicit approval. | Do not run or upload source. |
 | Scheduler definitions | Read-only sync check reports one drifted definition: `claude-code-desktop/daily-learn-harvest`. | Reconcile before trusting pointer/runtime smoke. |
 
 Historical receipts remain evidence, but rows that fail the current contract must be labeled `non_comparable`; they must never be silently upgraded, averaged into the strict cohort, or deleted.
@@ -46,7 +46,7 @@ Historical receipts remain evidence, but rows that fail the current contract mus
 2. **Separate evidence lanes.** Report performance, output parity, correctness, and operability independently. Do not collapse them into one score.
 3. **Separate variants.** A, B, G, G1, G2, and G3 remain distinct. Graph receipts are operational evidence and never count toward routine A/B performance or liveness.
 4. **Comparable means contract-complete.** A row is comparable only when its run-bound receipt contains exact timestamps, scope, input fingerprint, baseline SHA, expected/completed steps, outputs/effects, retries, and append assertion.
-5. **Natural means natural.** RT-134, RT-136, and RT-137 require scheduler-originated runs. Manual acceleration may test code but cannot satisfy their cohort gates.
+5. **Natural means natural.** EXAMPLE-134, EXAMPLE-136, and EXAMPLE-137 require scheduler-originated runs. Manual acceleration may test code but cannot satisfy their cohort gates.
 6. **One row per run.** Every representative natural run produces exactly one canonical row or a loud correctness incident. Duplicate, missing, or amended rows retain an audit trail.
 7. **No same-day inference.** Date-only evidence cannot prove ordering. Until timestamped binding exists, use `indeterminate_same_day`, not `ok` or `row_missing`.
 8. **Privacy first.** No managed search upload, account creation, store creation, authentication, or background indexing without a reviewed exact manifest and literal network/data authorization.
@@ -82,7 +82,7 @@ Prevent another evidence cycle from running against an unpinned implementation, 
 
 ### Tasks
 
-1. Re-read the authoritative Desktop and Registry B scheduler records for RT-134, RT-136, and RT-137. Capture identifiers, enabled state, runtime, cadence, last run, and next run.
+1. Re-read the authoritative Desktop and Registry B scheduler records for EXAMPLE-134, EXAMPLE-136, and EXAMPLE-137. Capture identifiers, enabled state, runtime, cadence, last run, and next run.
 2. Record the active Git SHA and version for every routine definition, `benchmark_status.py`, graph runner, graph artifact, model map, and context-experiment runner.
 3. Re-run the released watchdog and read-only scheduler sync check. Preserve `indeterminate_same_day` and the exact drift report.
 4. Reconcile Jira statuses with evidence counts without moving any issue to Done.
@@ -97,13 +97,13 @@ Prevent another evidence cycle from running against an unpinned implementation, 
 
 ### Jira
 
-Add one RT-130 checkpoint comment only if the verified snapshot differs materially from the current issue state. Do not duplicate the full plan in Jira.
+Add one EXAMPLE-130 checkpoint comment only if the verified snapshot differs materially from the current issue state. Do not duplicate the full plan in Jira.
 
 ## 6. Phase P1 — Repair Daily and AI measurement at the source
 
 ### Goal
 
-Make the next natural RT-134 and RT-136 executions self-measuring, run-bound, and capable of proving both work and measurement completeness.
+Make the next natural EXAMPLE-134 and EXAMPLE-136 executions self-measuring, run-bound, and capable of proving both work and measurement completeness.
 
 ### P1.1 Shared receipt contract
 
@@ -123,7 +123,7 @@ The structured receipt is authoritative. The Markdown row is a human-readable pr
 
 Input fingerprints must hash a canonical, redacted manifest of sources and parameters. They must not copy source bodies or secrets into the receipt.
 
-### P1.2 Daily Completed Summary / RT-134
+### P1.2 Daily Completed Summary / EXAMPLE-134
 
 1. Instrument every expected deterministic and model-assisted step at its real boundary; remove post-hoc timing estimates from new rows.
 2. Capture completeness for Git/GitHub, Jira, Slack, session logs, and produced summary artifacts separately. Pagination or truncation is explicit.
@@ -131,7 +131,7 @@ Input fingerprints must hash a canonical, redacted manifest of sources and param
 4. Add deterministic fixtures for complete, partial-source, retry, duplicate-append, append-failure, and interrupted-run cases.
 5. Retain the three existing natural rows as `non_comparable_legacy`; start a new 0/3 strict cohort after release.
 
-### P1.3 AI Stack Version Drift / RT-136
+### P1.3 AI Stack Version Drift / EXAMPLE-136
 
 1. Instrument inventory, provider fetch, normalization, semver classification, report write, and benchmark append independently.
 2. Preserve provider/source failures per step. Never emit a fabricated-clean report when one provider failed.
@@ -168,7 +168,7 @@ Enter the next natural observation window with one scheduler per routine and a r
 
 This drift is not itself a benchmark result, but unresolved scheduler drift invalidates claims that the installed runtime matches the tested source.
 
-### P2.2 Weekly Skill Audit / RT-137
+### P2.2 Weekly Skill Audit / EXAMPLE-137
 
 1. Keep the Desktop/Registry A duplicate paused and Registry B canonical.
 2. Eliminate checkout-dependent watchdog resolution. Pin the scheduled routine to the released plugin/artifact path or an immutable released SHA, not whichever development checkout happens to be active.
@@ -181,7 +181,7 @@ This drift is not itself a benchmark result, but unresolved scheduler drift inva
 1. Compare the canonical definition, live scheduler record, and Jira description.
 2. Choose one cadence for the benchmark window based on the intended routine—not on which copy happened to run.
 3. Update only the incorrect surface and read back next-run state.
-4. Record the cadence decision in RT-136 so missing Thursday or duplicate Monday executions are interpreted correctly.
+4. Record the cadence decision in EXAMPLE-136 so missing Thursday or duplicate Monday executions are interpreted correctly.
 
 ### Verification and exit gate
 
@@ -199,7 +199,7 @@ Every scheduler mutation must preserve the prior record and support immediate re
 
 ### Goal
 
-Collect three representative, contract-complete natural runs for each of RT-134, RT-136, and RT-137 without manual acceleration.
+Collect three representative, contract-complete natural runs for each of EXAMPLE-134, EXAMPLE-136, and EXAMPLE-137 without manual acceleration.
 
 ### Per-run procedure
 
@@ -242,7 +242,7 @@ Let the already-armed native compiled-context experiment claim the next eligible
 2. Do not manufacture an eligible task. The normal next task must satisfy the selector.
 3. Permit exactly one claim. Arm B is the compiled pack; Arm A is read-only shadow or has an explicit skip reason.
 4. After finalization, verify snapshot validity, pack warnings, selected files, critical dependencies, follow-up reads, task outcome, context tokens, latency, tool calls, and any fallback.
-5. Reconcile the raw receipt to the aggregate report and update RT-128 only at this first-receipt milestone.
+5. Reconcile the raw receipt to the aggregate report and update EXAMPLE-128 only at this first-receipt milestone.
 6. Leave the experiment disarmed after its run until a Sol-level review chooses `rearm`, `narrow`, `retain advanced opt-in`, or `stop`.
 
 If the automatic claim occurs before P1-P3 finish, complete this receipt review immediately; do not delay or reclassify it to preserve the document order.
@@ -251,7 +251,7 @@ If the automatic claim occurs before P1-P3 finish, complete this receipt review 
 
 - One real, contract-valid receipt exists and names both executed and skipped arms honestly.
 - No stale pack, hidden critical miss, or correctness regression occurred.
-- A first-run decision is recorded in RT-128.
+- A first-run decision is recorded in EXAMPLE-128.
 
 ## 10. Phase P5 — Keep mgrep behind a managed-provider gate
 
@@ -326,7 +326,7 @@ The cohort is decision-grade only when:
 - zero unauthorized or persistent production/customer effects exist;
 - blinded review and aggregate calculations are reproducible.
 
-Update RT-143 after authorization, on any incident/lock, and at the completed decision gate—not after every uneventful workflow.
+Update EXAMPLE-143 after authorization, on any incident/lock, and at the completed decision gate—not after every uneventful workflow.
 
 ## 12. Phase P7 — Evidence review, deferred experiments, and packaging
 
@@ -336,19 +336,19 @@ Convert valid cohorts into explicit continue/change/promote/stop decisions witho
 
 ### Review order
 
-1. Review RT-134, RT-136, and RT-137 independently after each reaches its natural cohort gate.
+1. Review EXAMPLE-134, EXAMPLE-136, and EXAMPLE-137 independently after each reaches its natural cohort gate.
 2. Review the one-shot compiled-context receipt independently from any retrieval experiment.
 3. Review matched B/G1 results independently across performance, output, correctness, and operability.
-4. Hold the RT-130 evidence-review story only after the source cohorts reconcile.
+4. Hold the EXAMPLE-130 evidence-review story only after the source cohorts reconcile.
 5. Update the package/release story only for capabilities that cleared their own gate.
 
 ### Deferred work gates
 
 - **G2 model routing:** start only if the matched G1 cohort is stable and the review identifies a model-routing question worth testing. Change only the model map.
 - **G3 structural trim:** start only after G2 concludes. Change only graph structure.
-- **Functionize generation / RT-138:** keep dormant until a candidate has a reviewed, accepted contract with measurable non-obvious value. Generate only into an isolated, unregistered proposal directory.
-- **Functionize promotion / RT-140:** start only after generated code passes behavior-difference tests, secret/path checks, human diff review, and the existing promoter. Registry write and Secure-Enclave approval remain separate.
-- **Plugin packaging / RT-145:** package only the smallest independently proven surfaces. Do not package mgrep merely because the adapter exists, and do not package Functionize generation before one real accepted proposal is promoted and observed.
+- **Functionize generation / EXAMPLE-138:** keep dormant until a candidate has a reviewed, accepted contract with measurable non-obvious value. Generate only into an isolated, unregistered proposal directory.
+- **Functionize promotion / EXAMPLE-140:** start only after generated code passes behavior-difference tests, secret/path checks, human diff review, and the existing promoter. Registry write and Secure-Enclave approval remain separate.
+- **Plugin packaging / EXAMPLE-145:** package only the smallest independently proven surfaces. Do not package mgrep merely because the adapter exists, and do not package Functionize generation before one real accepted proposal is promoted and observed.
 
 ### Decision record
 
@@ -365,15 +365,15 @@ Negative or null results are successful program outcomes when the evidence is va
 
 | Work | Jira surface | Status rule |
 |---|---|---|
-| Daily instrumentation and natural cohort | RT-134 | In Progress until 3/3 strict rows or documented stop. |
-| AI instrumentation, cadence, and natural cohort | RT-136 | In Progress until 3/3 strict rows or documented stop. |
-| Weekly runtime pin and natural cohort | RT-137 | In Progress until 3/3 strict rows or documented stop. |
-| Functionize generation | RT-138 | Backlog while no candidate contract is accepted. |
-| Functionize promotion | RT-140 | Backlog until generation gate passes. |
-| Matched B/G1 cohort | RT-143 | In Progress; blocked only at a real authorization, cleanup, or correctness gate. |
-| Packaging | RT-145 | Backlog until an evidence review approves a capability. |
-| Context and mgrep | RT-128 | In Progress through the armed compiled-context receipt review; mgrep remains separately gated. |
-| Program evidence review | RT-130 child story for evidence review | Start only after source cohorts are decision-grade. Verify the exact child key before mutation. |
+| Daily instrumentation and natural cohort | EXAMPLE-134 | In Progress until 3/3 strict rows or documented stop. |
+| AI instrumentation, cadence, and natural cohort | EXAMPLE-136 | In Progress until 3/3 strict rows or documented stop. |
+| Weekly runtime pin and natural cohort | EXAMPLE-137 | In Progress until 3/3 strict rows or documented stop. |
+| Functionize generation | EXAMPLE-138 | Backlog while no candidate contract is accepted. |
+| Functionize promotion | EXAMPLE-140 | Backlog until generation gate passes. |
+| Matched B/G1 cohort | EXAMPLE-143 | In Progress; blocked only at a real authorization, cleanup, or correctness gate. |
+| Packaging | EXAMPLE-145 | Backlog until an evidence review approves a capability. |
+| Context and mgrep | EXAMPLE-128 | In Progress through the armed compiled-context receipt review; mgrep remains separately gated. |
+| Program evidence review | EXAMPLE-130 child story for evidence review | Start only after source cohorts are decision-grade. Verify the exact child key before mutation. |
 
 Every Jira evidence comment should contain only:
 
@@ -388,8 +388,8 @@ Do not paste prompts, source bodies, credentials, DSNs, or customer content into
 
 ## 14. Immediate execution sequence
 
-1. **Before the next natural windows:** complete P0, repair RT-134/RT-136 instrumentation, reconcile `daily-learn-harvest`, pin Weekly Audit to the released watchdog, and resolve AI cadence.
-2. **At the Monday, 2026-08-31 Weekly window:** observe Registry B naturally, verify exact mutations and one run-bound row, diagnose incidents, and update RT-137 only if evidence lands.
+1. **Before the next natural windows:** complete P0, repair EXAMPLE-134/EXAMPLE-136 instrumentation, reconcile `daily-learn-harvest`, pin Weekly Audit to the released watchdog, and resolve AI cadence.
+2. **At the Monday, 2026-08-31 Weekly window:** observe Registry B naturally, verify exact mutations and one run-bound row, diagnose incidents, and update EXAMPLE-137 only if evidence lands.
 3. **On subsequent natural runs:** collect new strict Daily and AI rows until each reaches 3/3; continue Weekly until it reaches 3/3.
 4. **Whenever the next eligible context task appears:** allow the single armed compiled-context claim, review its receipt, and keep it disarmed afterward.
 5. **In parallel, read-only:** prepare the mgrep legal/privacy/cost gate and the runner-1.5 authorization manifest. Neither preparation authorizes execution.
@@ -400,7 +400,7 @@ Do not paste prompts, source bodies, credentials, DSNs, or customer content into
 
 This execution plan is complete when:
 
-- RT-134, RT-136, and RT-137 each have three strict natural rows or an evidence-backed stop decision;
+- EXAMPLE-134, EXAMPLE-136, and EXAMPLE-137 each have three strict natural rows or an evidence-backed stop decision;
 - the compiled-context one-shot has a reconciled first-run decision;
 - mgrep has either passed every managed-provider gate and completed its bounded real pilot, or has a documented rejection/revisit condition with no uploaded data left behind;
 - the matched B/G1 cohort has a reproducible decision and zero surviving experimental Sanity/HighLevel outputs;

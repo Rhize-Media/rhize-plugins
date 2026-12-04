@@ -13,5 +13,5 @@ The tests cover deterministic ontology generation, extension isolation, Graphify
 tenant-safe identities, source provenance, parallel evidence, hyperedges, poisoned content,
 CodeGraph reference drift, role separation, idempotent stage/publish, optimistic races, query
 budgets, cross-tenant non-disclosure, purge, backup, restore, privacy-safe receipts, and host-neutral
-CLI output. RT-159 separately owns driver integration, a real internal corpus, backup/RPO/RTO
+CLI output. EXAMPLE-159 separately owns driver integration, a real internal corpus, backup/RPO/RTO
 evidence, live failure injection, and the promote/hold decision.

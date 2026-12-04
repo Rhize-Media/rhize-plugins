@@ -2,7 +2,7 @@
 
 ## Outcome
 
-This release adds `rhize-tasks`, a dual Claude/Codex plugin that keeps one local planning authority for Tom's Rhize, client, other-company, and personal commitments. It also extends `rhize-ops`'s delegation contract so a recognized Slack handoff can merge into its canonical Jira issue without turning Slack into a second task database.
+This release adds `rhize-tasks`, a dual Claude/Codex plugin that keeps one local planning authority for the operator's Rhize, client, other-company, and personal commitments. It also extends `rhize-ops`'s delegation contract so a recognized Slack handoff can merge into its canonical Jira issue without turning Slack into a second task database.
 
 ## Scope
 
@@ -37,7 +37,7 @@ This release adds `rhize-tasks`, a dual Claude/Codex plugin that keeps one local
 
 ## Environment gate still required
 
-Before enabling real writes on Tom's Mac, run the documented acceptance with an approved Jira test issue and disposable Calendar/Reminder containers. It must prove macOS TCC, selected Xcode/Swift toolchain, Google OAuth, Jira workflow permissions, move/completion/carryover behavior, pause/restart/catch-up, credential revocation, and uninstall retention while outside records remain unchanged. A Command Line Tools-only Swift failure is an environment caveat, not permission to skip the full Xcode/Tom-Mac gate.
+Before enabling real writes on the operator's Mac, run the documented acceptance with an approved Jira test issue and disposable Calendar/Reminder containers. It must prove macOS TCC, selected Xcode/Swift toolchain, Google OAuth, Jira workflow permissions, move/completion/carryover behavior, pause/restart/catch-up, credential revocation, and uninstall retention while outside records remain unchanged. A Command Line Tools-only Swift failure is an environment caveat, not permission to skip the full Xcode/operator-Mac gate.
 
 ## Rollback
 

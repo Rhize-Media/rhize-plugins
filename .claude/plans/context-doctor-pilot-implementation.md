@@ -1,6 +1,6 @@
 # Context doctor pilot: impact map and execution checklist
 
-Status: released 2026-09-11; external failure/recovery alerts verified 2026-09-13. User selected #jim-automation-alerts and
+Status: released 2026-09-11; external failure/recovery alerts verified 2026-09-13. User selected #automation-alerts and
 accepted recommended monitor thresholds. Pilot is weekly-context-doctor only.
 Coordinator owns source writes, integration, verification, and release. Recommended
 executor for future handoff: Terra for integration; independent capable-model review.
@@ -20,7 +20,7 @@ executor for future handoff: Terra for integration; independent capable-model re
 - Evidence: procedural-memory run checks artifact closure/digest/trust/health, records
   invocation results, and executes declared entrypoints. It does not validate every
   doctor's output or detect a never-started invocation. Sibling runtime is not indexed.
-- Evidence: claude-routines already has sync-check, pointer contracts, and with-node;
+- Evidence: the private scheduler repo already has sync-check, pointer contracts, and with-node;
   directory count is not evidence of missing ownership. Use existing consolidation work.
 
 ## Intended semantic delta
@@ -51,8 +51,8 @@ of this Mac/Claude scheduler, routing incidents to the user-selected Slack chann
 | rhize-plugins | rhize-context-manager/commands/context-doctor.md | Replace model-owned steps | Current command read |
 | rhize-plugins | new scripts/context_doctor.py + config | Deterministic pilot | Planned addition |
 | rhize-plugins | tests/rhize-context-manager | Failure injection and provenance checks | Existing test convention |
-| claude-routines | scheduled/with-node.sh | Resolve actual shim before ambient alternatives | Source read; independent audit |
-| claude-routines | weekly-context-doctor definitions | Invoke real runner; preserve report | Live/tracked definitions read |
+| scheduler repo | scheduled/with-node.sh | Resolve actual shim before ambient alternatives | Source read; independent audit |
+| scheduler repo | weekly-context-doctor definitions | Invoke real runner; preserve report | Live/tracked definitions read |
 | procedural-memory | launcher, promote/verify contracts | Package exact reusable artifact | Runtime/source read; no source edits planned |
 
 ## Planned additions and deletions
@@ -180,7 +180,7 @@ remains unmeasured (Arm A and Arm B not run as a model benchmark).
 - `rhize-context-manager/scripts/context_doctor_probes.py` — implements, tests, documents or publishes the bounded doctor/bootstrap changes above.
 - `tests/rhize-context-manager/test_context_doctor.py` — implements, tests, documents or publishes the bounded doctor/bootstrap changes above.
 
-### claude-routines-context-doctor
+### scheduler-repo-context-doctor
 
 - `scheduled/README.md` — implements, tests, documents or publishes the bounded doctor/bootstrap changes above.
 - `scheduled/claude-code-desktop/ai-stack-version-drift/SKILL.md` — implements, tests, documents or publishes the bounded doctor/bootstrap changes above.
@@ -222,7 +222,7 @@ acceptance by a disabled monitor was not counted as monitoring or Slack delivery
 - Plugin PR #26 merged at `d0fdf9383c6782a44506ace24183db1783142d57`; validate and
   tag-release CI succeeded. Scheduler PR #4 merged at
   `bdd4e128ee804e1eb5b4569ea31323be2963bda9`. Live configuration PR #1 merged to
-  claude-config main; its two changed definitions match the committed scheduler copies.
+  the private config repo's main; its two changed definitions match the committed scheduler copies.
 - Both Claude and Codex select rhize-context-manager 0.31.0. All four installed runner,
   helper and config files match the release source on both hosts.
 - Deployment receipt and original-file backups:
@@ -238,28 +238,28 @@ acceptance by a disabled monitor was not counted as monitoring or Slack delivery
   restored cache while active tasks still use it; reload active tasks at a suitable boundary.
   The exact cache reference in an error is evidence, not permission to substitute new-version
   files under the old version or disable validation hooks.
-- On 2026-09-11, Sentry could not access #jim-automation-alerts. Automatic approval review
+- On 2026-09-11, Sentry could not access #automation-alerts. Automatic approval review
   rejected the invitation because it grants ongoing access to private channel contents.
-  Jim explicitly approved that access on 2026-09-13; membership is now verified and the
+  The maintainer explicitly approved that access on 2026-09-13; membership is now verified and the
   monitor is active. Historical HTTP acceptance alone was not counted as delivery.
 
 
 ## External alert activation — 2026-09-13
 
-Jim explicitly approved adding the existing Sentry app to private #jim-automation-alerts.
-Slack membership readback includes Sentry user U09NWLZ2NNR in channel C0BBUHR1JJU.
+The maintainer explicitly approved adding the existing Sentry app to private #automation-alerts.
+Slack membership readback includes Sentry user U00EXAMPLE in channel C00EXAMPLE.
 Monitor weekly-context-doctor is active and unmuted. Its schedule remains Thursday 08:00
 America/New_York with 1,440-minute grace, 10-minute max runtime and first-failure/recovery
 thresholds. Readback sets the next expected start to 2026-09-17T12:00:00Z and the missed-run
 cutoff to 2026-09-18T12:00:00Z. The next natural scheduled run has not occurred yet.
 
-- Failure workflow 3985314 (created as legacy rule 17446159) filters monitor.slug=weekly-context-doctor and
-  sends to the approved channel. The labeled synthetic failure created SEO-HEALTH-INFRA-8
-  (7729654817); [Sentry's actual Slack failure message](https://rhize-media.slack.com/archives/C0BBUHR1JJU/p1789303638649269)
+- Failure workflow <sentry-id> (created as legacy rule <sentry-id>) filters monitor.slug=weekly-context-doctor and
+  sends to the approved channel. The labeled synthetic failure created EXAMPLE-8
+  (<sentry-id>); [Sentry's actual Slack failure message](<slack-permalink>)
   identifies the exact rule. HTTP acceptance alone was not used as delivery evidence.
 - Successful check-ins automatically resolved the incident; no manual issue resolve was used.
-  Recovery workflow 3985323 uses issue_resolved_trigger, attached only to doctor detector
-  10305638. [Sentry's actual Slack recovery message](https://rhize-media.slack.com/archives/C0BBUHR1JJU/p1789304333346049)
+  Recovery workflow <sentry-id> uses issue_resolved_trigger, attached only to doctor detector
+  <sentry-id>. [Sentry's actual Slack recovery message](<slack-permalink>)
   identifies that workflow. Both rules retain the 1,440-minute per-issue notification cooldown.
 - The first recovery-only workflow attempt did not trigger because it required the
   context-doctor environment. Sentry resolution Activities carry no environment, and the
@@ -271,7 +271,7 @@ cutoff to 2026-09-18T12:00:00Z. The next natural scheduled run has not occurred 
   and the [supported issue-resolved trigger](https://docs.sentry.io/api/monitors/create-an-alert-for-an-organization/).
 - Three bounded synthetic failure/success pairs tested initial delivery, reproduced the
   recovery filter defect and verified its correction. The final pair is error
-  6eaa5cff-5e27-47ef-b2ea-41cc1bb2cfb4 / OK 72571647-195f-4b10-8ff4-7d264d208f8e.
+  <sentry-id> / OK <sentry-id>.
   Final monitor state is OK with no active incident. These check-ins are labeled activation
   fixtures, not new claims about current capture health or a live model Arm A/Arm B result.
 - Durable readback and all test identities:

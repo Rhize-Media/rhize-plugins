@@ -79,7 +79,7 @@
     {"id": "preferences-positive", "prompt": "Change my working hours and planning buffer preferences, preserving everything else.", "expected": ["manage-task-preferences"]},
     {"id": "plan-positive", "prompt": "Build my morning plan and tell me what I should work on next.", "expected": ["plan-my-day"]},
     {"id": "reconcile-positive", "prompt": "Resolve the duplicate suspicion and carryover mismatch in Rhize Tasks.", "expected": ["reconcile-rhize-tasks"]},
-    {"id": "opportunities-positive", "prompt": "Review the urgent unassigned Jira task opportunities that fit Tom's competencies.", "expected": ["review-task-opportunities"]},
+    {"id": "opportunities-positive", "prompt": "Review the urgent unassigned Jira task opportunities that fit the operator's competencies.", "expected": ["review-task-opportunities"]},
     {"id": "doctor-positive", "prompt": "The Rhize Tasks dashboard is unavailable and routines are failing; diagnose it read-only.", "expected": ["rhize-tasks-doctor"]},
     {"id": "setup-positive", "prompt": "Resume the incomplete Rhize Tasks setup wizard and reconnect a source.", "expected": ["rhize-tasks-setup"]},
     {"id": "preferences-readme-near-miss", "prompt": "Update the office-hours copy in README; leave my task-planning settings unchanged.", "expected": []},

@@ -4,7 +4,7 @@
 
 - **Local viewer + CLI** (`viewer/`): `rhize-plan serve` (live local preview, HMR) + `rhize-plan build`
   (single self-contained offline `plan.html`). Vite + `@mdx-js` + React 18, **no external plan service**.
-  Project-agnostic — renders any `plan.mdx` from the vault or any client repo. Audience: internal (Jim +
+  Project-agnostic — renders any `plan.mdx` from the vault or any client repo. Audience: internal (maintainer +
   the recipient); the static HTML export is the sharing/approval artifact.
 - **Canonical renderer core:** `viewer/src/components.tsx`.
 

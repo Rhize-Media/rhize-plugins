@@ -105,9 +105,9 @@ Coverage per feature goal: compression (context-compression), retrieval/budgetin
 | `/context-experiment` | Disabled-by-default local retrieval, mgrep, and compiled-context control: backward-compatible one-shot canaries or continuous allowlisted local mode, provider health, evidence-backed terminal receipts, and Arm A/B reports. |
 | `/context-pack` | Build and inspect a deterministic private pack. Native v2 supports parser-backed Python/JavaScript/TypeScript contracts, mixed targets, healthy-CodeGraph-first discovery, deterministic `rg` fallback, optional hash-only impact-map hints, FULL/INTERFACE roles, and stale-pack verification; preview mode never arms or injects. |
 | `/memory-context` | Assemble and verify a private scoped preview over explicit supported adapters, or use opt-in `catalog` → `expand` for source-bound topic awareness and selected details. Combined budgets include catalog metadata; revision, digest, authority, scope, TTL and purge remain enforced. [Input/usage contract](skills/memory-context/references/awareness.md). No automatic injection or write-back. |
-| `/graph-memory` | Thin Claude adapter to the shared `graph-memory` CLI (`scripts/graph_memory/cli.py`). Defaults to `validate`, then offers a private `preview`. Never invokes `graphify export neo4j`, arbitrary Cypher, a Neo4j driver, or a live database this release; a live canary and restore rehearsal are deferred to a future release (tracked internally as RT-159). |
+| `/graph-memory` | Thin Claude adapter to the shared `graph-memory` CLI (`scripts/graph_memory/cli.py`). Defaults to `validate`, then offers a private `preview`. Never invokes `graphify export neo4j`, arbitrary Cypher, a Neo4j driver, or a live database this release; a live canary and restore rehearsal are deferred to a future release (tracked internally as EXAMPLE-159). |
 | `/graph-memory-review` | Thin Claude adapter to the shared `graph-memory hygiene` capability CLI. In-process contracts enforce actor-effective ACL lanes (`review ∩ actor`) so broader actor grants cannot widen a narrow review; every stateful operation remains structured `unavailable` until the hygiene domain owns a private-state adapter. |
-| `/graph-decision` | Thin Claude adapter to the shared `graph-memory decision` CLI. Offline preview is available; durable record/query/correction remains explicitly unavailable until a future release (tracked internally as RT-161). |
+| `/graph-decision` | Thin Claude adapter to the shared `graph-memory decision` CLI. Offline preview is available; durable record/query/correction remains explicitly unavailable until a future release (tracked internally as EXAMPLE-161). |
 | `/suggestion-report` | Read-only acceptance-rate report over the shared suggestion log: per-hook suggested/accepted/ignored/ext-unjoin counts and accept%, router silence samples, and the agent-dispatch named-rate/candidate-miss-rate section (with a `by_agent_type` breakdown). Thin adapter over `scripts/suggestion_log_report.py`. |
 
 `/start`, `/done`, `/context-hygiene`, and `/impact-map` are registered only under
@@ -285,7 +285,7 @@ artifact — required for anything touching `follows` edges or third-party nodes
 | Serena | semantic code navigation | MCP server (user scope) |
 | CodeGraph | code knowledge graph | `codegraph` CLI + MCP, `codegraph init` per repo |
 | graphify | vault knowledge graphs | skill (vendored here) |
-| Neo4j | governed semantic projection | ontology, fake-adapter, and in-process identity-review contracts available; shared review state and the credentialed live canary/restore remain deferred to a future release (tracked internally as RT-159) |
+| Neo4j | governed semantic projection | ontology, fake-adapter, and in-process identity-review contracts available; shared review state and the credentialed live canary/restore remain deferred to a future release (tracked internally as EXAMPLE-159) |
 
 ### Per-repo stack config
 

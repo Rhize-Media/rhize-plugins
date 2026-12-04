@@ -209,26 +209,26 @@ Point-in-time engineering record through 2026-09-03, preserved as written. New e
   guide protocol compares each guide with the same baseline without contaminating canonical Rhize
   v2 readiness. No paid/live result was fabricated: unexecuted cohorts remain visibly pending.
 - _2026-08-31_ version bump — **procedural-memory** 0.3.2 → 0.4.0 (minor); marketplace 2.52.0 → 2.53.0.
-- _2026-08-31_ **procedural-memory Functionize skill-map boundary (RT-166).** Added a dedicated
-  cross-host `functionize` skill for the RT-138 compile-only runtime: locally mine/redact repeated
+- _2026-08-31_ **procedural-memory Functionize skill-map boundary (EXAMPLE-166).** Added a dedicated
+  cross-host `functionize` skill for the EXAMPLE-138 compile-only runtime: locally mine/redact repeated
   CLI shapes, compile inert proposal bundles, and record digest-bound human reviews. Its launcher
   exposes only `mine`, `generate`, and `review`, probes the real installed command surface, and
   cannot reach registration, approval, promotion, verification, or execution. The generated skill
   map now carries the Functionize node, exact stack tag, canonical `rhize-skill` dependency, and a
   schema-complete `skill-neighborhood` audit query; deterministic intent tests keep Functionize
-  routing separate from the registry-execution skill. RT-140/RT-145 remain later human gates.
+  routing separate from the registry-execution skill. EXAMPLE-140/EXAMPLE-145 remain later human gates.
 - _2026-08-30_ coordinated article-improvements release — **obsidian-second-brain** 1.4.4 → 1.5.0; **procedural-memory** 0.3.1 → 0.3.2; **rhize-context-manager** 0.21.0 → 0.22.0; **rhize-devflow** 2.16.0 → 2.17.0; **rhize-ops** marketplace entry aligned at 0.14.0; **rhize-tasks** 0.3.0 → 0.3.1; marketplace 2.51.1 → 2.52.0.
 - _2026-08-30_ **article-derived agent infrastructure for Claude Code and Codex.** Added a
   dual-host task-graph contract and state-bound behavioral test evidence; deterministic native v2
   context packs; evidence-bound Obsidian knowledge compilation; bounded unified-memory assembly;
   governed Graphify-to-Neo4j ontology, ingest, read adapter, reversible identity review, and
   decision-accountability contracts. Live Neo4j publication, automatic `SAME_AS`, automatic memory
-  injection/write-back, and decision recording remain disabled pending RT-155 through RT-161
+  injection/write-back, and decision recording remain disabled pending EXAMPLE-155 through EXAMPLE-161
   measurement, canary, and promotion evidence.
 - _2026-08-30_ **review-gate hardening.** Compiled knowledge now rejects vault symlink and persisted
-  path-authority escapes and keeps qmd disabled until RT-164 supplies ACL-aware retrieval. Test
+  path-authority escapes and keeps qmd disabled until EXAMPLE-164 supplies ACL-aware retrieval. Test
   evidence no longer executes package scripts with ambient authority or accepts execution-backed
-  packets until RT-163 supplies a trusted sandbox. Native context reuse binds the private prompt,
+  packets until EXAMPLE-163 supplies a trusted sandbox. Native context reuse binds the private prompt,
   unified-memory reuse requires current source revisions and recovers orphaned purge indexes, task
   synthesis revalidates approvals/external state, graph ingest replays terminal receipts, identity
   review enforces hashed ACL scopes, and decision-preview stdout is redacted.
@@ -355,7 +355,7 @@ Point-in-time engineering record through 2026-09-03, preserved as written. New e
   retains unavailable token/tool coverage honestly, and rejects prompts, code, commands, paths,
   names, URLs, and session/thread/issue identifiers. Provenance records both maintained MIT
   dependencies and reuses the existing `ai-stack-version-drift` boundary instead of adding a
-  scheduler. Decision and smoke evidence remain linked to RT-129.
+  scheduler. Decision and smoke evidence remain linked to EXAMPLE-129.
 
 - _2026-08-27_ version bump — **rhize-context-manager** 0.15.1 → 0.16.0 (minor); marketplace 2.43.1 → 2.44.0.
 - _2026-08-27_ **rhize-context-manager — real-provider context-tool dogfood spine.** Added
@@ -599,7 +599,7 @@ Point-in-time engineering record through 2026-09-03, preserved as written. New e
 - _2026-08-17_ version bump — **rhize-tasks** 0.2.0 → 0.3.0 (minor); marketplace 2.31.0 → 2.32.0.
 - _2026-08-17_ version bump — **rhize-tasks** 0.1.0 → 0.2.0 (minor); marketplace 2.30.1 → 2.31.0.
 - _2026-08-17_ **rhize-tasks 0.3.0 — Reminders TCC redesign, persisted Slack watermark, signing
-  auto-detect.** Closes the items 0.2.0 had deferred, per Jim's direction. The Swift EventKit
+  auto-detect.** Closes the items 0.2.0 had deferred, per the maintainer's direction. The Swift EventKit
   helper now runs as its own gui-domain LaunchAgent (`media.rhize.tasks.reminders-helper`)
   serving one JSON request per connection over a 0600 Unix socket at a stable bundle path —
   making the helper its own TCC-responsible process so Reminders prompts/grants work under the
@@ -618,7 +618,7 @@ Point-in-time engineering record through 2026-09-03, preserved as written. New e
   (ad-hoc re-prompt after updates until a signing cert exists; OAuth app must be in Production
   publishing status) are documented as requirements/install notes, not open questions.
   Tests 277 → 328 node + 16 Swift.
-- _2026-08-17_ **rhize-tasks 0.2.0 — external-review remediation (Tom Cassidy's 0.1.0 review,
+- _2026-08-17_ **rhize-tasks 0.2.0 — external-review remediation (a teammate's 0.1.0 review,
   25 findings + plugin wiring), hardened by a second adversarial pass.** First-run path now works:
   `dashboard` starts the local server itself (pidfile-managed; installer/uninstaller stop it
   cleanly, reinstall no longer conflicts with its own port). Installer: stable Node path
@@ -702,7 +702,7 @@ Point-in-time engineering record through 2026-09-03, preserved as written. New e
   automatically whenever either owning plugin changes, so CI and configured pre-push gates enforce
   the same contract.
 - _2026-08-14_ version bump — **rhize-ops** 0.8.1 → 0.9.0 (minor); **rhize-tasks** 0.0.0 → 0.1.0 (minor); marketplace 2.27.0 → 2.28.0.
-- _2026-08-14_ **Rhize Tasks — a local-first unified planning authority for Tom's Rhize and client work.** The new cross-client planning plugin combines approved Jira tasks and structured `#tom-tasks` delegations with Google Calendar and Apple Reminders awareness, then produces a today-first, capacity-aware plan. Assigned Jira work remains first; urgent unassigned work appears only as an approval-required competency-fit opportunity. A seven-stage local wizard preserves Tom's working intervals, breaks, buffers, exclusions, bounded-replanning preference, and prompted-reconciliation preference. The loopback-only service stores state in SQLite and secrets in macOS Keychain, writes only to the exact approved focus calendar and `Rhize Tasks` list, protects manually moved blocks, carries unfinished work forward once per evening evaluation, and turns exact reminder completion into an approval-required Jira reconciliation note. Six shared Claude/Codex skills, six Claude command wrappers, an accessible dashboard, and a read-only Claude artifact provide one consistent control surface. The transactional installer ships a signed Swift EventKit helper and a versioned runtime; uninstall requires explicit and independent local-data/item-retention choices and deletes items only after exact ownership verification. Automated release acceptance uses disposable fakes only—Tom-Mac TCC/OAuth/Jira acceptance is still required before live writes.
+- _2026-08-14_ **Rhize Tasks — a local-first unified planning authority for the operator's Rhize and client work.** The new cross-client planning plugin combines approved Jira tasks and structured `#operator-tasks` delegations with Google Calendar and Apple Reminders awareness, then produces a today-first, capacity-aware plan. Assigned Jira work remains first; urgent unassigned work appears only as an approval-required competency-fit opportunity. A seven-stage local wizard preserves the operator's working intervals, breaks, buffers, exclusions, bounded-replanning preference, and prompted-reconciliation preference. The loopback-only service stores state in SQLite and secrets in macOS Keychain, writes only to the exact approved focus calendar and `Rhize Tasks` list, protects manually moved blocks, carries unfinished work forward once per evening evaluation, and turns exact reminder completion into an approval-required Jira reconciliation note. Six shared Claude/Codex skills, six Claude command wrappers, an accessible dashboard, and a read-only Claude artifact provide one consistent control surface. The transactional installer ships a signed Swift EventKit helper and a versioned runtime; uninstall requires explicit and independent local-data/item-retention choices and deletes items only after exact ownership verification. Automated release acceptance uses disposable fakes only—operator-Mac TCC/OAuth/Jira acceptance is still required before live writes.
 - _2026-08-14_ version bump — **rhize-context-manager** 0.11.0 → 0.12.0 (minor); marketplace 2.26.0 → 2.27.0.
 - _2026-08-14_ **Harvest noise filter — the queue stops collecting the same lesson twice.**
   New `scripts/harvest_noise_filter.py`, wired as step 7 of `/learn-harvest`. Queue ids are
@@ -1076,7 +1076,7 @@ Point-in-time engineering record through 2026-09-03, preserved as written. New e
 - _2026-08-02_ version bump — **seo-aeo-geo** 1.1.1 → 1.1.2 (patch); marketplace 2.3.0 → 2.3.1.
 - **seo-aeo-geo:** `GUIDE.md`'s command examples now use `example.com` instead of `rhize.media` as the illustrative domain (`/seo-audit rhize.media` → `/seo-audit example.com`, and the same swap across `/keyword-research`, `/serp-check`, `/backlink-audit`, `/content-optimize`, `/competitor-analysis`, `/ai-visibility`, `/technical-audit`, and `/rank-track` examples) — the doc examples shouldn't imply the plugin only works against Rhize's own domain.
 - _2026-08-02_ version bump — **rhize-devflow** 2.5.0 → 2.6.0 (minor); marketplace 2.2.0 → 2.3.0.
-- **rhize-devflow:** new `/rhize-devflow:devflow-setup` command formalizes the per-machine local-tenant-file convention (`*.local.md` files, e.g. `.claude/error-patterns.local.md`) that already existed informally — creates a zero-real-data template in the target repo's `.claude/`, verifies (and fixes) that the path is gitignored, and documents that these files are machine-local tenant data that never ship. README.md's Commands section now references the convention. Also genericized the one remaining client-identifying reference in the public repo: `CHANGELOG.md`'s "a real 2026-07-28 failure in `clients/glenwood`" line now reads "a real 2026-07-28 failure on a client project" — a repo-wide re-scan for other client identifiers (client/domain names, personal emails) found no further hits in tracked files.
+- **rhize-devflow:** new `/rhize-devflow:devflow-setup` command formalizes the per-machine local-tenant-file convention (`*.local.md` files, e.g. `.claude/error-patterns.local.md`) that already existed informally — creates a zero-real-data template in the target repo's `.claude/`, verifies (and fixes) that the path is gitignored, and documents that these files are machine-local tenant data that never ship. README.md's Commands section now references the convention. Also genericized the one remaining client-identifying reference in the public repo: `CHANGELOG.md`'s "a real 2026-07-28 failure in a client project" line now reads "a real 2026-07-28 failure on a client project" — a repo-wide re-scan for other client identifiers (client/domain names, personal emails) found no further hits in tracked files.
 - _2026-08-02_ version bump — **rhize-context-manager** 0.1.0 → 0.2.0 (minor); marketplace 2.1.0 → 2.2.0.
 - **rhize-context-manager:** the `context-stack` skill now reads an optional `$HOME/.claude/rhize-context-manager/stack.config.json` (schema: `skills/context-stack/references/stack.config.schema.json`) as the authoritative tool-stack inventory when present — an ordered list of layers (`name`, `layer`: wire/memory/file-intel/index/cli, `scope`: global/per-repo, optional `repos`/`endpoints`, `notes`) — falling back to the skill's built-in default inventory (Headroom, RTK, claude-mem, Graphiti, OpenWolf, Serena, CodeGraph, graphify, Obsidian) when the config is absent. The shipped default inventory in SKILL.md is unchanged. The live config was populated with the actual Rhize stack transcribed from that same inventory.
 - _2026-08-02_ version bump — **rhize-ops** 0.3.1 → 0.4.0 (minor); marketplace 2.0.1 → 2.1.0.
@@ -1177,7 +1177,7 @@ Point-in-time engineering record through 2026-09-03, preserved as written. New e
 - **Marketplace version-bump tooling** — `scripts/bump_version.py` (stdlib): `--auto` (detect plugins changed since last release + infer level from conventional commits), `--plugin/--level`, `--check`. Coordinates every `plugin.json` + the marketplace per-plugin **and top-level** version + CHANGELOG; never pushes. Adds `.githooks/pre-push` gate, `version-check` + `tag-release` CI, and the `/rhize-ops:bump-version` command. **Supersedes `scripts/bump-plugin.sh`** (per-plugin only — no top-level/CHANGELOG/auto/validate). Implements the ROADMAP item.
 - _2026-06-15_ version bump — **rhize-ops** 0.1.1 → 0.2.0 (minor); marketplace 1.6.0 → 1.7.0.
 - **New `rhize-meta` plugin** (v1.0.0) — promoted `rhize-skill-forge` and `skill-refinement` out of `rhize-devflow` into a dedicated meta-skills plugin so the coupled skill-governance toolchain lives in one place. **Breaking (namespace):** their commands moved from `/rhize-devflow:{forge-ingest,forge-scan,forge-watch,refine-skills,apply-generalization,review-patterns}` to `/rhize-meta:*`. rhize-devflow 2.2.0 → 2.3.0 (skills relocated); marketplace 1.5.0 → 1.6.0.
-- **rhize-skill-forge set-level organizer mode** (rhize-devflow 2.1.0 → 2.2.0) — new stdlib scripts `index_skills.py` (capability registry), `overlap_scan.py --set-mode` (N-way internal-overlap), and `build_dependency_graph.py` (`consumes:` graph); `profile_skill.py` now also profiles plugins and MCP configs; `SOURCES.md` provenance ledger stood up; references `capability-schema.md`, `composition-patterns.md`, `drift-boundaries.md`. Drift detection consolidated to the single `ai-stack-version-drift` sensor (Forge `--check-drift` = on-demand classifier). Phase 3 productization gated, tracked as Jira RT-41.
+- **rhize-skill-forge set-level organizer mode** (rhize-devflow 2.1.0 → 2.2.0) — new stdlib scripts `index_skills.py` (capability registry), `overlap_scan.py --set-mode` (N-way internal-overlap), and `build_dependency_graph.py` (`consumes:` graph); `profile_skill.py` now also profiles plugins and MCP configs; `SOURCES.md` provenance ledger stood up; references `capability-schema.md`, `composition-patterns.md`, `drift-boundaries.md`. Drift detection consolidated to the single `ai-stack-version-drift` sensor (Forge `--check-drift` = on-demand classifier). Phase 3 productization gated, tracked as Jira EXAMPLE-41.
 - **Capability frontmatter on all 29 marketplace skills** — `tier`/`domain`/`maturity` added to every Rhize-authored skill so the organizer classifies them (0 untagged). Patch bumps: rhize-ops 0.1.0 → 0.1.1, seo-aeo-geo 1.1.0 → 1.1.1, obsidian-second-brain 1.1.1 → 1.1.2, project-launcher 1.2.0 → 1.2.1. Marketplace 1.4.0 → 1.5.0.
 - **rhize-ops** plugin (v0.1.0) — operations skill set (internal delegation / hand-offs / team-workflow automation), distinct from `rhize-devflow` which is about building software. Houses **`delegate-to-tom`**, migrated out of the standalone `~/.claude/skills/delegate-to-tom/` (which is not version-controlled). The skill's frontmatter `name:` was changed from `rhize:delegate-to-tom` to a plain `delegate-to-tom` slug so its namespace derives from the plugin → canonical `rhize-ops:delegate-to-tom`. This resolves the alias fragmentation where the colon in a standalone skill name was sanitized into three different recorded names (`rhize:delegate-to-tom`, `rhizedelegate-to-tom`, `anthropic-skills:rhizedelegate-to-tom`). Marketplace bumped to 1.4.0.
 - **rhize-devflow** plugin (v2.1.0) — consolidated development-workflow skill set migrated from the now-archived `CLAUDE-SKILLS` repo: `context-engineering`, `error-lifecycle-management`, `data-mutation-consistency`, `sentry-instrumentation`, `chrome-devtools-mcp`, `sanity-development`, `dev-flow-foundations`, `skill-refinement`, and the new **`rhize-skill-forge`** meta-skill (investigate & absorb external skills with provenance tracking). All 9 skills given valid YAML frontmatter + keyword-rich descriptions; commands namespaced `/rhize-devflow:*`. Marketplace bumped to 1.3.0.

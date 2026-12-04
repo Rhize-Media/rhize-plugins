@@ -26,7 +26,7 @@ try:
 except ImportError:                                         # pragma: no cover - the stdlib validators are canonical
     jsonschema = None
 
-HOME = '/Users/jim'
+HOME = '/Users/someone'
 CODEX_SKILL = f'{HOME}/.codex/plugins/cache/rhize-plugins/rhize-ops/0.9.0/skills/cross-model-handoff/SKILL.md'
 CACHE_SKILL = f'{HOME}/.claude/plugins/cache/rhize-plugins/seo-aeo-geo/1.4.0/skills/seo-site-audit/SKILL.md'
 MARKET_SKILL = f'{HOME}/.claude/plugins/marketplaces/rhize-plugins/rhize-devflow/skills/ship/SKILL.md'
@@ -577,10 +577,10 @@ def test_the_outcome_json_schema_enum_matches_the_contract():
 
 # ---------------------------------------------------------------- final-review hardening (Codex A, real layouts)
 
-PLUGIN_SKILL = '/Users/jim/.codex/plugins/cache/rhize-plugins/rhize-ops/0.30.0/skills/delegate-to-teammate/SKILL.md'
+PLUGIN_SKILL = '/Users/someone/.codex/plugins/cache/rhize-plugins/rhize-ops/0.30.0/skills/delegate-to-teammate/SKILL.md'
 
 
-def _executed(parsed_cmd, exit_code=0, output='# Skill\n', cwd='file:///Users/jim/dev/project'):
+def _executed(parsed_cmd, exit_code=0, output='# Skill\n', cwd='file:///Users/someone/dev/project'):
     return {'timestamp': '2026-10-11T12:00:00.000Z', 'type': 'event_msg',
             'payload': {'type': 'item_completed', 'thread_id': 't', 'turn_id': 'u',
                         'item': {'type': 'CommandExecution', 'command': ['/bin/zsh', '-lc', 'x'],
@@ -591,7 +591,7 @@ def _executed(parsed_cmd, exit_code=0, output='# Skill\n', cwd='file:///Users/ji
 @pytest.mark.parametrize('parsed_cmd,kwargs,expected', [
     ([{'type': 'read', 'cmd': 'sed -n 1,200p X', 'name': 'SKILL.md', 'path': PLUGIN_SKILL}], {}, ['rhize-ops:delegate-to-teammate']),
     ([{'type': 'read', 'path': '~/.agents/skills/analytics-tracking/SKILL.md'}], {}, ['analytics-tracking']),
-    ([{'type': 'read', 'path': '/Users/jim/.claude/skills/synced/8b0da063/deep-research/SKILL.md'}], {}, ['deep-research']),
+    ([{'type': 'read', 'path': '/Users/someone/.claude/skills/synced/8b0da063/deep-research/SKILL.md'}], {}, ['deep-research']),
     ([{'type': 'read', 'path': PLUGIN_SKILL}, {'type': 'search', 'query': 'x', 'path': 'src'}], {}, ['rhize-ops:delegate-to-teammate']),
     ([{'type': 'read', 'path': PLUGIN_SKILL}], {'exit_code': 1, 'output': ''}, []),          # failed, printed nothing
     ([{'type': 'read', 'path': PLUGIN_SKILL}], {'exit_code': 1, 'output': 'cat: X: No such file or directory\n'}, []),
@@ -601,12 +601,12 @@ def _executed(parsed_cmd, exit_code=0, output='# Skill\n', cwd='file:///Users/ji
     ([{'type': 'read', 'path': PLUGIN_SKILL}], {'exit_code': False}, []),                     # bool is not 0
     ([{'type': 'read', 'path': PLUGIN_SKILL}], {'exit_code': 0.0}, []),                       # float is not 0
     ([{'type': 'read', 'path': PLUGIN_SKILL}], {'exit_code': -0.0}, []),
-    ([{'type': 'search', 'query': 'SKILL.md', 'path': '/Users/jim/.codex/plugins/cache'}], {}, []),
+    ([{'type': 'search', 'query': 'SKILL.md', 'path': '/Users/someone/.codex/plugins/cache'}], {}, []),
     ([{'type': 'list_files', 'path': 'skills'}], {}, []),
-    ([{'type': 'read', 'path': '/Users/jim/.codex/memories/skills/foo/SKILL.md'}], {}, []),  # Codex memory skills
-    ([{'type': 'read', 'path': '/Users/jim/dev/rhize-plugins/rhize-ops/skills/x/SKILL.md'}], {}, []),  # dev checkout
+    ([{'type': 'read', 'path': '/Users/someone/.codex/memories/skills/foo/SKILL.md'}], {}, []),  # Codex memory skills
+    ([{'type': 'read', 'path': '/Users/someone/dev/rhize-plugins/rhize-ops/skills/x/SKILL.md'}], {}, []),  # dev checkout
     ([{'type': 'unknown', 'cmd': f'sed -i s/a/b/ {PLUGIN_SKILL}'}], {}, []),
-    ([{'type': 'read', 'path': '.agents/skills/local-skill/SKILL.md'}], {'cwd': 'file:///Users/jim'}, ['local-skill']),
+    ([{'type': 'read', 'path': '.agents/skills/local-skill/SKILL.md'}], {'cwd': 'file:///Users/someone'}, ['local-skill']),
 ])
 def test_codex_executed_reads_use_codex_parsed_cmd(parsed_cmd, kwargs, expected):
     assert transcripts.codex_skill_file_reads(_executed(parsed_cmd, **kwargs)) == expected

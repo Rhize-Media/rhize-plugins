@@ -1,6 +1,6 @@
 # Optional doctor coverage review — October 15, 2026
 
-Owner: context-manager-maintainers. Reviewed under Jim's explicit instruction to
+Owner: context-manager-maintainers. Reviewed under the maintainer's explicit instruction to
 repair Weekly Context Doctor, including expired probe reviews. Next review:
 November 15, 2026, 00:00 UTC. This supersedes the October 11 review deadlines in
 `scripts/context-doctor.config.json`; it does not change required coverage.

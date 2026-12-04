@@ -20,7 +20,7 @@ Internal Claude/Codex plugin for a local, review-gated prospecting and deliverab
 
 Install the plugin from the Rhize Plugins marketplace, then run `/rhize-outreach:setup`. The three-step loopback wizard checks macOS, Node.js 24.12+, Git, npm, local PostgreSQL binaries, and a signed-in Codex CLI. It fetches the exact runtime commit pinned in `setup/manifest.json`, runs `npm ci`, and stores local state under `~/Library/Application Support/Rhize Outreach/`. Setup does not ask for or store provider credentials.
 
-The runtime revision currently pinned is `c8778dda0bba65380bee5d8a7bf99e214a8b22fa`. Setup uses a private local PostgreSQL cluster and artifacts outside the source checkout. This app does not use Rhize-Scan's Supabase project.
+The runtime revision currently pinned is `c8778dda0bba65380bee5d8a7bf99e214a8b22fa`. Setup uses a private local PostgreSQL cluster and artifacts outside the source checkout. This app does not use another internal app's Supabase project.
 
 ## Use
 

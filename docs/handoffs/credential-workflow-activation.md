@@ -6,13 +6,13 @@ evidence. This document records the task; it does not replace host approval or s
 
 ## Source and boundaries
 
-Worktree `/Users/jamesdeola/dev-local/RHIZE/.worktrees/credential-keychain-guard`, branch `codex/credential-keychain-guard`,
+Worktree `$HOME/dev-local/RHIZE/.worktrees/credential-keychain-guard`, branch `codex/credential-keychain-guard`,
 [PR55](https://github.com/Rhize-Media/rhize-plugins/pull/55). Read current STATE.md and the PR's actual
 head; do not assume an earlier commit is the tested/released head. Preserve unrelated primary-checkout
-STATE.md changes. No VBA source/data work belongs to this release.
+STATE.md changes. No client project source/data work belongs to this release.
 
 A concurrent Claude session owns `claude/laya-advise-v2` in
-`/Users/jamesdeola/dev-local/RHIZE/.worktrees/laya-advise-v2`. Its current changed paths do not
+`$HOME/dev-local/RHIZE/.worktrees/laya-advise-v2`. Its current changed paths do not
 overlap this branch, but its plan also changes the registry and `workflow-fit` contract. Before
 integrating either branch, compare fresh heads and reconcile that shared decision explicitly:
 the credential policy must retain its fixed catalog, manual runtime binding and independent GUI
