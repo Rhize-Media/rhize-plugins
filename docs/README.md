@@ -45,7 +45,7 @@ Version 0.53.0. Keeps Claude's memory and working context organized across long 
 
 ### rhize-ops
 
-Version 0.39.0. Rhize Media's internal operations toolkit — stress-tests decisions, hands off work with full context, tracks skill health, and helps run multiple agents safely.
+Version 0.39.1. Rhize Media's internal operations toolkit — stress-tests decisions, hands off work with full context, tracks skill health, and helps run multiple agents safely.
 
 [README](../rhize-ops/README.md) · [GUIDE](../rhize-ops/GUIDE.md) · [7 skills](../generated/SKILL-CATALOG.md#rhize-ops)
 

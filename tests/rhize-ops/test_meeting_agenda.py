@@ -57,6 +57,12 @@ def test_created_completed_reopened_and_issue_visibility():
                sharedIssueIds=["55", "57", "58"], statusCategories={"1": "new", "2": "done", "3": "done"},
                issues=[issue, *others])
     assert {r["id"] for r in rows} == {"55-Created", "55-Completed"}
+    assert [r["text"] for r in rows] == ["✅ APP-1 · Demo", "🆕 APP-1 · Demo"]
+    bug = dict(issue, fields=dict(issue["fields"], issuetype={"name": "Bug"}))
+    texts = [r["text"] for r in run("jira", since=START, asOf=cutoff, baseUrl="https://example.atlassian.net",
+                                    sharedIssueIds=["55"], statusCategories={"1": "new", "2": "done", "3": "done"},
+                                    issues=[bug])]
+    assert texts == ["✅ 🐛 APP-1 · Demo", "🆕 🐛 APP-1 · Demo"]
     assert all(r["url"] == "https://example.atlassian.net/browse/APP-1" for r in rows)
 
 
@@ -145,10 +151,17 @@ def test_docs_tab_reads_and_ambiguous_tabs(native):
     assert result.returncode == 2 and not result.stdout
 
 
+HOME = "https://example.slack.com/docs/T1/F1"
+
+
+def dot(key):
+    return f"[·]({HOME}#agenda-{key})"
+
+
 def canvas_args(markdown="", mapping=None, **changes):
     args = dict(canvas={"canvas_id": "F1", "markdown_content": markdown,
                         "section_id_mapping": mapping if mapping is not None else {}},
-                canvasId="F1", seriesId="a", originalStart=START, meetingLabel="Team meeting",
+                canvasId="F1", canvasUrl=HOME, seriesId="a", originalStart=START, meetingLabel="Team meeting",
                 group="discussion", sectionLabel="Discussion", rows=[{"id": "task", "text": "📅 Decide"}])
     args.update(changes)
     return args
@@ -200,8 +213,9 @@ def test_canvas_new_plan_then_rerun_is_empty_and_keys_match_docs():
     meeting, section, row = keys_for()
     assert plan["keys"] == [row] and plan["conflicts"] == [] and plan["warnings"] == []
     assert plan["operations"] == [{"edit_type": "append", "content":
-        f"## Team meeting [agenda:{meeting}]\n\n### Discussion [agenda:{section}]\n\n"
-        f"- 📅 Decide [agenda:{row}]"}]
+        f"## Team meeting {dot(meeting)}\n\n### Discussion {dot(section)}\n\n"
+        f"- 📅 Decide {dot(row)}"}]
+    assert "[agenda:" not in plan["operations"][0]["content"]
     docs = run("docs", **write_args())
     names = [r["createNamedRange"]["name"] for r in docs["requests"] if "createNamedRange" in r]
     assert [n[len("agenda_"):][:32] for n in names] == [meeting, section, row]
@@ -228,11 +242,11 @@ def test_canvas_existing_section_appends_new_list_and_meeting_without_section():
     plan = plan_of(args)
     other = keys_for(row="other")[2]
     assert plan["operations"] == [{"edit_type": "append", "section_id": "s2", "content":
-                                   f"- [Read \\[draft\\]](https://example.org/x) [agenda:{other}]"}]
+                                   f"- [Read \\[draft\\]](https://example.org/x) {dot(other)}"}]
     jira = plan_of(canvas_args(head, {"s1": head}, group="jira", sectionLabel="Jira", rows=[]))
     jira_section = keys_for(group="jira")[1]
     assert jira["operations"] == [{"edit_type": "append", "section_id": "s1",
-                                   "content": f"### Jira [agenda:{jira_section}]"}]
+                                   "content": f"### Jira {dot(jira_section)}"}]
     assert jira["keys"] == []
 
 
@@ -253,6 +267,34 @@ def test_canvas_reworded_row_counts_and_conflicts_and_warnings():
     assert plan["operations"] == [] and plan["status"] == "already present"
     assert plan["conflicts"] == [{"key": row, "count": 2}]
     assert plan["warnings"] == ["NOT-HEX", "abc"]
+
+
+def test_canvas_hidden_keys_anchor_count_and_mix_with_legacy_tags():
+    meeting, section, row = keys_for()
+    head, sect = f"## Team meeting {dot(meeting)}", f"### Discussion {dot(section)}"
+    mapping = {"s1": head, "s2": sect, "s3": f"- 📅 Decide (reworded) {dot(row)}"}
+    args = canvas_args("\n\n".join(mapping.values()), mapping,
+                       rows=[{"id": "task", "text": "📅 Decide"}, {"id": "new", "text": "Next"}])
+    plan = plan_of(args)
+    new = keys_for(row="new")[2]
+    assert plan["operations"] == [{"edit_type": "append", "section_id": "s2", "content": f"- Next {dot(new)}"}]
+    assert plan["conflicts"] == []
+    both = dict(mapping, s4=f"- copy [agenda:{row}]")
+    mixed = plan_of(canvas_args("\n\n".join(both.values()), both))
+    assert mixed["operations"] == [] and mixed["conflicts"] == [{"key": row, "count": 2}]
+    # The key counts only as the whole fragment of a link target, never as loose text.
+    loose = {"s1": head, "s2": sect, "s3": f"- see #agenda-{row} or https://example.org/#agenda-{row}x"}
+    assert plan_of(canvas_args("\n\n".join(loose.values()), loose))["keys"] == [row]
+    older = f"## Earlier {dot('0' * 32)}"
+    top = plan_of(canvas_args(older, {"t": "# Agenda", "s1": older}))
+    assert (top["operations"][0]["edit_type"], top["operations"][0]["section_id"]) == ("prepend", "s1")
+    verify = run("canvas-verify", canvasId="F1", keys=[row, new], canvas={
+        "canvas_id": "F1", "markdown_content": "\n\n".join(mapping.values()), "section_id_mapping": {}})
+    assert verify == {"verified": [row], "duplicated": [], "missing": [new]}
+    for bad in (dict(canvasUrl="http://example.org/x"), dict(canvasUrl=HOME + "#top"),
+                dict(rows=[{"id": "t", "text": "x #agenda-" + "1" * 32}]),
+                dict(rows=[{"id": "t", "text": "x", "url": "https://example.org/#agenda-" + "1" * 32}])):
+        assert canvas_run("canvas", canvas_args(**bad)).returncode == 2
 
 
 def test_canvas_ambiguous_anchor_and_identity_exit_2():

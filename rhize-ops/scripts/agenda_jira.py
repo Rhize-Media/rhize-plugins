@@ -23,7 +23,7 @@ def collect(read, projects, recipient_id, base, since, as_of):
     jql = f'updated >= "{day}"'
     if projects:
         jql += " AND project in (" + ",".join('"' + k + '"' for k in projects) + ")"
-    params = {"jql": jql + " ORDER BY key", "fields": "summary,created,security", "maxResults": 100}
+    params = {"jql": jql + " ORDER BY key", "fields": "summary,created,security,issuetype", "maxResults": 100}
     categories = {s["id"]: s["statusCategory"]["key"] for s in read("status")}
     rows, tokens = {}, set()
     limited = False
