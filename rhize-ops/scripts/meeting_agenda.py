@@ -55,6 +55,9 @@ def meeting_window(data):
             "next": [e for t, e in following if t == first]}
 
 
+JIRA_EMOJI = {"Created": "\U0001F195", "Completed": "\u2705"}
+
+
 def jira_rows(data):
     start, cutoff = instant(data["since"]), instant(data["asOf"])
     if cutoff <= start:
@@ -81,9 +84,11 @@ def jira_rows(data):
                     continue
                 if categories[item["to"]] == "done" and (not item.get("from") or categories[item["from"]] != "done"):
                     kinds.append("Completed")
+        kind_name = ((fields.get("issuetype") or {}).get("name") or "").casefold()
+        bug = " \U0001F527" if kind_name == "bug" else ""
         for kind in set(kinds):
             rows[(kind, key)] = {"id": f"{issue_id}-{kind}",
-                                 "text": f"{kind} · {key} · {' '.join(fields['summary'].split())}",
+                                 "text": f"{JIRA_EMOJI[kind]}{bug} {key} · {' '.join(fields['summary'].split())}",
                                  "url": f"{data['baseUrl']}/browse/{key}"}
     return [rows[k] for k in sorted(rows)]
 
@@ -191,8 +196,14 @@ def tag_key(*parts):
 
 
 def tag_pattern(key):
-    # Accept the tag as written or with the brackets backslash-escaped by a markdown export.
-    return re.compile(r"\\?\[agenda:" + re.escape(key) + r"\\?\]")
+    # New writes carry the key as the whole fragment of a link target, so no code is visible.
+    # A legacy visible tag still counts, as written or backslash-escaped by a markdown export.
+    return re.compile(r"\]\(https://[^\s<>()\[\]#]+#agenda-" + re.escape(key) + r"\)"
+                      r"|\\?\[agenda:" + re.escape(key) + r"\\?\]")
+
+
+def marker(url, key):
+    return f"[\u00b7]({url}#agenda-{key})"
 
 
 def canvas_read(data):
@@ -212,7 +223,7 @@ def tag_count(text, key):
 
 def canvas_text(value):
     value = line(value)
-    if "[agenda:" in value:
+    if "[agenda:" in value or "#agenda-" in value:
         raise ValueError("Unsafe agenda text")
     return value
 
@@ -227,6 +238,9 @@ def canvas_update(data):
     section_anchor = anchor(meeting_anchor, group)
     meeting = meeting_anchor[len("agenda_"):][:32]
     section = section_anchor[len("agenda_"):][:32]
+    home = data["canvasUrl"]
+    if not isinstance(home, str) or not re.fullmatch(r"https://[^\s<>()\[\]#]+", home):
+        raise ValueError("Invalid canvas URL")
     warnings = sorted({t for t in TAG_TOKEN.findall(text) if not re.fullmatch(r"[0-9a-f]{32}", t)})
     conflicts = {}
 
@@ -262,24 +276,25 @@ def canvas_update(data):
         value = canvas_text(row["text"])
         url = row.get("url")
         if url:
-            if not re.fullmatch(r"https://[^\s<>()\[\]]+", url):
+            if not re.fullmatch(r"https://[^\s<>()\[\]]+", url) or "#agenda-" in url:
                 raise ValueError("Invalid task URL")
             label = value.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
-            rows.append(f"- [{label}]({url}) [agenda:{key}]")
+            rows.append(f"- [{label}]({url}) {marker(home, key)}")
         else:
-            rows.append(f"- {value} [agenda:{key}]")
+            rows.append(f"- {value} {marker(home, key)}")
     body = "\n".join(rows)
-    heading = f"### {canvas_text(data['sectionLabel'])} [agenda:{section}]"
+    heading = f"### {canvas_text(data['sectionLabel'])} {marker(home, section)}"
     if has_section:
         operation = {"edit_type": "append", "section_id": locate(section), "content": body}
     elif has_meeting:
         content = heading + ("\n\n" + body if body else "")
         operation = {"edit_type": "append", "section_id": locate(meeting), "content": content}
     else:
-        content = (f"## {canvas_text(data['meetingLabel'])} [agenda:{meeting}]\n\n" + heading
+        content = (f"## {canvas_text(data['meetingLabel'])} {marker(home, meeting)}\n\n" + heading
                    + ("\n\n" + body if body else ""))
         newest = next((sid for sid, value in mapping.items()
-                       if re.match(r"## [^\n]*\[agenda:", (value or "").lstrip())), None)
+                       if re.match(r"## [^\n]*(\[agenda:|#agenda-[0-9a-f]{32}\))", (value or "").lstrip())),
+                      None)
         if newest:
             operation = {"edit_type": "prepend", "section_id": newest, "content": content}
         elif mapping:
