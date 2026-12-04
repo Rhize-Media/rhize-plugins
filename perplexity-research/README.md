@@ -63,6 +63,16 @@ Cookies must never pass through chat, MCP arguments, source or logs. A sign-in c
 the ordinary browser UI. Then call `research_health`; authentication tests never submit queries.
 Terminal authentication status is published only after the temporary encrypted transfer payload is removed.
 
+## Where your data lives
+
+Paths come from `~/.config/perplexity-research/config.json`; omitted fields use [config/defaults.json](config/defaults.json). Both hosts read the same file. Full list across plugins: the [cross-plugin index](../START-HERE.md#where-your-data-lives); machine-readable: the [setup-artifacts inventory](../rhize-core/docs/setup-artifacts.md).
+
+| Path | Override | Contents | Created by | Safe to delete? |
+| --- | --- | --- | --- | --- |
+| `~/.config/perplexity-research/config.json` | none (fixed path) | Python, state and authorization paths | you (Installation and setup) | Yes; defaults apply |
+| `~/.config/perplexity-research/authorization.txt` | `authorizationReference` | Your authorization text | you | Yes; research stops until restored |
+| `~/.local/share/perplexity-research/` | `stateDir` | Durable job records and results | research jobs | Yes; loses job history |
+
 ## Using and maintaining the plugin
 
 See [GUIDE.md](GUIDE.md) for everyday workflows and [the complete technical guide](docs/perplexity-local-bridge.md)

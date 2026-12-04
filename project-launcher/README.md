@@ -52,6 +52,16 @@ status proves configuration and a recent provider probe; inspect per-agent recei
 during the project to verify runtime use. Run `status` with the same provider and
 model environment as the probe; a changed or missing local model pin blocks readiness.
 
+## Where your data lives
+
+Project files (`prd/`, `.planning/`, `.claude/hookify.*.local.md`) live in the project you launch from and are yours to commit. The rest is in your home directory, shared by Claude Code and Codex. Full list across plugins: the [cross-plugin index](../START-HERE.md#where-your-data-lives); machine-readable: the [setup-artifacts inventory](../rhize-core/docs/setup-artifacts.md).
+
+| Path | Override | Contents | Created by | Safe to delete? |
+| --- | --- | --- | --- | --- |
+| `<project>/prd/`, `<project>/.planning/` | none | PRDs and GSD planning state | `/project-launcher:write-prd`, `/project-launcher:scaffold-gsd` | No; project content |
+| `~/.cache/rhize-plan-viewer/` | `RHIZE_PLAN_VIEWER_HOME`; base `XDG_CACHE_HOME` | Private dependency cache for the visual plan viewer | `/project-launcher:visual-plan` first run | Yes; reinstalled on next run |
+| `~/.local/share/rhize/typed-decisions/` | `RHIZE_TYPED_DECISIONS_ROOT` | Typed launch-advice records (root owned by rhize-context-manager) | `scripts/typed_advice.py` | Yes |
+
 ## Commands
 
 | Command | Description |

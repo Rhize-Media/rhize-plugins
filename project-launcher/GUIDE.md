@@ -19,6 +19,17 @@ requires. The MCP servers and skills it can call on along the way (DataForSEO, S
 and so on) are all optional: connect the ones relevant to your project and skip the rest. See the
 [README](./README.md#setup) for the full list and what happens when one isn't connected.
 
+## Where your data lives
+
+Your plans live in the project folder; only caches and decision receipts go in your home folder.
+
+| Folder | What's in it | Safe to delete? |
+| --- | --- | --- |
+| `prd/`, `.planning/` in your project | Your PRD and plan | No |
+| `~/.cache/rhize-plan-viewer/` | Plan viewer cache | Yes |
+
+Override variables and the commands that create each folder: [README](README.md#where-your-data-lives).
+
 ## The Pipeline, In Plain Language
 
 The full pipeline has six phases. Each phase produces something the next phase needs:

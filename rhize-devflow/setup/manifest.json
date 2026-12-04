@@ -179,6 +179,54 @@
       "source": "derived",
       "tracked": "outside-repo",
       "optional": true
+    },
+    {
+      "id": "plugin-updates",
+      "path": "<home>/.local/share/rhize/plugin-updates/",
+      "kind": "directory",
+      "purpose": "Per-host update helper: installed worker, status.json, staged inputs and doctor evidence.",
+      "viewer": "cat ~/.local/share/rhize/plugin-updates/<host>/status.json",
+      "lifetime": "persistent",
+      "confidentiality": "none",
+      "source": "derived",
+      "tracked": "outside-repo",
+      "optional": true
+    },
+    {
+      "id": "plugin-update-launch-agents",
+      "path": "<home>/Library/LaunchAgents/media.rhize.plugin-updates.*.plist",
+      "kind": "glob",
+      "purpose": "macOS LaunchAgent per host written by scripts/plugin_updates.py install.",
+      "viewer": "launchctl print gui/$(id -u)/media.rhize.plugin-updates.<host>",
+      "lifetime": "persistent",
+      "confidentiality": "config",
+      "source": "derived",
+      "tracked": "outside-repo",
+      "optional": true
+    },
+    {
+      "id": "plugin-update-safety",
+      "path": "<home>/.local/share/rhize/plugin-update-safety/",
+      "kind": "directory",
+      "purpose": "Per-session plugin-update guard markers. Base honors XDG_DATA_HOME.",
+      "viewer": "ls ~/.local/share/rhize/plugin-update-safety/",
+      "lifetime": "regenerated",
+      "confidentiality": "none",
+      "source": "derived",
+      "tracked": "outside-repo",
+      "optional": true
+    },
+    {
+      "id": "test-evidence-receipts",
+      "path": "<home>/.rhize/test-evidence/receipts/",
+      "kind": "directory",
+      "purpose": "Private sandbox receipts written by scripts/test_sandbox.py (mode 0700).",
+      "viewer": "ls ~/.rhize/test-evidence/receipts/",
+      "lifetime": "per-run",
+      "confidentiality": "none",
+      "source": "derived",
+      "tracked": "outside-repo",
+      "optional": true
     }
   ],
   "evaluations": {

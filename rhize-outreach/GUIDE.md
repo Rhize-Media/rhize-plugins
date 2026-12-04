@@ -20,6 +20,17 @@ for the personalized message, sender/recipient, booking link and accepted-packag
 Name the checkpoint explicitly when a request covers both. Reviewing or accepting copy never
 sends the message or publishes a website.
 
+## Where your data lives
+
+Everything stays in `~/Library/Application Support/Rhize Outreach/` on your Mac.
+
+| Folder | What's in it | Safe to delete? |
+| --- | --- | --- |
+| `.../Rhize Outreach/data/` | Your prospect work | Only when done with it |
+| `.../Rhize Outreach/source/` | The runtime code | Yes; setup refetches |
+
+Override variables and the commands that create each folder: [README](README.md#where-your-data-lives).
+
 ## What this does not do
 
 The current plugin is local and draft-only: no shared Supabase data, no GHL/Gmail delivery, no Vercel publishing, and no automated post-call bottleneck report. An audit or a draft is not proof of prospect consent or of any promised marketing result.

@@ -28,6 +28,16 @@ If you're talking to Claude from a Cowork session (or any non-Mac environment), 
 
 What Claude *can* do from Cowork: point you at the separate runtime repository, run its fake-backed `npm test` suite from a checkout, and write you a setup runbook. For the real thing — install, setup wizard, daily planning, anything that touches Jira/Calendar/Reminders/Slack — run Claude Code (or the equivalent Codex flow) directly in Terminal.app on your own Mac.
 
+## Where your data lives
+
+Rhize Tasks keeps its data in `~/Library/Application Support/Rhize Tasks/`.
+
+| Folder | What's in it | Safe to delete? |
+| --- | --- | --- |
+| `~/Library/Application Support/Rhize Tasks/` | Settings, local plan data, runtime | Uninstall instead of deleting by hand |
+
+Override variables and the commands that create each folder: [README](README.md#where-your-data-lives).
+
 ## Walk through the seven stages
 
 ### 1. Confirm the boundary

@@ -43,6 +43,18 @@
       "source": "derived",
       "tracked": "outside-repo",
       "optional": true
+    },
+    {
+      "id": "functionize-capture",
+      "path": "<home>/.local/share/rhize/functionize/",
+      "kind": "directory",
+      "purpose": "Bounded capture of repeated Bash pipelines for functionize candidates. Override: RHIZE_FUNCTIONIZE_CAPTURE_DIR; disable with RHIZE_FUNCTIONIZE_CAPTURE=0.",
+      "viewer": "ls ~/.local/share/rhize/functionize/",
+      "lifetime": "append-only",
+      "confidentiality": "personal",
+      "source": "transcript-derived",
+      "tracked": "outside-repo",
+      "optional": true
     }
   ],
   "evaluations": {

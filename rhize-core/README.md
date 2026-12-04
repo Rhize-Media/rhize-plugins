@@ -33,6 +33,18 @@ plugin.json`. Codex loads the same metadata from `.codex-plugin/plugin.json`. Af
 updating either host, start a fresh session before checking discovery so a previously cached
 plugin snapshot is not mistaken for the release.
 
+## Where your data lives
+
+Every default is under your home directory, so Claude Code and Codex on the same machine use the same folders; nothing depends on the current directory. Nothing is created at install time. Full list across plugins: the [cross-plugin index](../START-HERE.md#where-your-data-lives); machine-readable: the [setup-artifacts inventory](../rhize-core/docs/setup-artifacts.md).
+
+| Path | Override | Contents | Created by | Safe to delete? |
+| --- | --- | --- | --- | --- |
+| `~/.rhize/evals/` (`config.json`, `hmac.key`, `receipts/`, `runtime-home/`) | `--state-root DIR` (CLI flag only) | Evaluation enrollment config, local signing key (0600), monthly receipts | `/rhize-core:setup` evaluation step (`scripts/evaluation_setup.py setup`) | Receipts: yes. Deleting `hmac.key` invalidates existing receipts |
+| `~/.rhize/setup/runs/` | none | One record per setup run (choices, files written) | `/rhize-core:setup` | Yes; loses only run history |
+| `<project>/.claude/settings.json` | none (project chosen at setup) | Opt-in hook entries you approved | `/rhize-core:setup` hook step | No; edit or revert with Git |
+
+Each plugin declares its own folders in its `setup/manifest.json`; setup's final report lists them.
+
 ## Skills
 
 <!-- SKILL-MAP:BEGIN -->

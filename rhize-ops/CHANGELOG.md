@@ -11,6 +11,8 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-04_ version bump — 0.40.0 → 0.40.1 (patch); marketplace 2.134.2 → 2.134.3.
+- Document every user-data folder in a "Where your data lives" section (README + GUIDE: path, override variable, contents, creating command, safe to delete) and declare the missing folders in `setup/manifest.json` artifacts. No runtime behavior changes.
 - _2026-12-04_ version bump — 0.39.2 → 0.40.0 (minor); marketplace 2.133.11 → 2.134.0.
 - Huddle action items on the agenda: `huddle_notes.py items` returns the unchecked lines of a huddle notes canvas's Action items checklist as inert, single-line rows (stable id from the canonical task text, mentions rendered as labels from the optional `memo.huddleSources[].participantLabels`, a link back to the huddle). `meeting_agenda.py canvas` accepts `sections` so one plan writes the Discussion and Jira sections under a single meeting heading. The agenda procedure now copies only unchecked action items from huddle notes since the previous occurrence; ticking a box in the notes keeps it off later agendas.
 - _2026-12-04_ version bump — 0.39.1 → 0.39.2 (patch); marketplace 2.133.9 → 2.133.10.

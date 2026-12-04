@@ -6,6 +6,8 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-04_ version bump — 1.15.4 → 1.15.5 (patch); marketplace 2.134.5 → 2.134.6.
+- Document every user-data folder in a "Where your data lives" section (README + GUIDE: path, override variable, contents, creating command, safe to delete) and declare the missing folders in `setup/manifest.json` artifacts. No runtime behavior changes.
 - _2026-12-04_ version bump — 1.15.3 → 1.15.4 (patch); marketplace 2.133.4 → 2.133.5.
 - Removed private names and identifiers from docs.
 - _2026-11-10_ version bump — 1.15.2 → 1.15.3 (patch); marketplace 2.121.1 → 2.121.2.
