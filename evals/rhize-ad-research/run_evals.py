@@ -22,7 +22,7 @@ def main():
             if term not in source:
                 failures.append(skill['id'] + ':' + term)
     tests = subprocess.run([sys.executable, '-m', 'unittest', 'discover', '-s', 'tests/rhize-ad-research', '-p', 'test_*.py'], cwd=ROOT, capture_output=True, text=True, timeout=120)
-    print(json.dumps({'status':'fail' if failures or tests.returncode else 'pass','cases':len(spec['cases']),'failures':failures,'tests':(tests.stdout+tests.stderr).strip(),'limitation':'Offline contracts only; no model-routing, provider, or Tom acceptance claim.'}, indent=2))
+    print(json.dumps({'status':'fail' if failures or tests.returncode else 'pass','cases':len(spec['cases']),'failures':failures,'tests':(tests.stdout+tests.stderr).strip(),'limitation':'Offline contracts only; no model-routing, provider, or operator acceptance claim.'}, indent=2))
     return 1 if failures or tests.returncode else 0
 if __name__ == '__main__':
     raise SystemExit(main())

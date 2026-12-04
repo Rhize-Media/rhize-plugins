@@ -18,9 +18,9 @@ Each Sunday at 18:30 (local) the automation does these seven things, in order:
 4. **Run the routing harness** on each candidate. A candidate that fails it is dropped before the freeze.
 5. **Freeze** each remaining candidate with `real_traffic.py freeze`.
 6. **Write** the patch and the reports to a private folder, `~/.local/share/rhize/typed-decisions/skill-fit/improvement/<date>/`.
-7. **Notify** Jim with the verdicts.
+7. **Notify** the maintainer with the verdicts.
 
-It never pushes, merges or opens a PR. A `keep` verdict is a recommendation for Jim to review, not an applied change.
+It never pushes, merges or opens a PR. A `keep` verdict is a recommendation for the maintainer to review, not an applied change.
 
 ## The prospective design
 
@@ -151,12 +151,12 @@ The evaluator and the automation never:
 A Codex automation, local, Sundays at 18:30, working directory the primary checkout of the Rhize plugins repo on `main`. Its prompt, exactly:
 
 ```text
-You are running skill-fit-weekly-improvement, Jim's weekly, local-only router improvement loop for the Rhize plugins repo. Run it once, in the order below, then stop.
+You are running skill-fit-weekly-improvement, the maintainer's weekly, local-only router improvement loop for the Rhize plugins repo. Run it once, in the order below, then stop.
 
 RULES THAT NEVER BEND
 - Never git push, never merge, never open a pull request, and never switch the primary checkout off main.
 - Never edit, or invoke directly, anything under rhize-context-manager/scripts/typed_decisions/ (including decision_registry.py and the cycle; real_traffic.py and run.py may import and run these modules internally, which is expected), decision-registry.json, rhize-context-manager/hooks/lib/decision-registry.js, rhize-context-manager/hooks/lib/laya-instrument.js, rhize-context-manager/hooks/lib/route-core.js, rhize-context-manager/hooks/skill-router.js, anything under evals/ except to run the two commands named below, or any CI workflow. Never run the earned-authority gate or its cycle. Running the routing harness (run.py --check) and real_traffic.py is your job and is allowed.
-- Never write, print, quote or summarise prompt text, transcript text, session ids or transcript paths. You handle only counts, hashes, skill ids, and the files named below. If any command prints something that looks like prompt text, stop and tell Jim.
+- Never write, print, quote or summarise prompt text, transcript text, session ids or transcript paths. You handle only counts, hashes, skill ids, and the files named below. If any command prints something that looks like prompt text, stop and tell the maintainer.
 - Make no network request. Nothing here needs one.
 - Everything you write lives under $OUT (a private folder) or in git worktrees and local branches of this repo.
 
@@ -167,7 +167,7 @@ IMPROVE=$ROOT/skill-fit/improvement
 DATE=$(date +%F)
 OUT=$IMPROVE/$DATE
 EVAL="python3 $REPO/evals/skill-map-routing/real_traffic.py"
-Stop and tell Jim if the primary checkout is not on main or not clean, or if $OUT/summary.json already exists (one run per day). Otherwise: umask 077; mkdir -p "$OUT/worktrees". BASE_SHA=$(git -C "$REPO" rev-parse HEAD).
+Stop and tell the maintainer if the primary checkout is not on main or not clean, or if $OUT/summary.json already exists (one run per day). Otherwise: umask 077; mkdir -p "$OUT/worktrees". BASE_SHA=$(git -C "$REPO" rev-parse HEAD).
 
 STEP 1. CONFIRM LAST WEEK'S FROZEN CANDIDATES
 List the candidates still waiting for a decision with this command:
@@ -243,8 +243,8 @@ STEP 6. WRITE THE RESULTS (all of it under $OUT)
    "needsAttention": []}
 - Leave the ledger alone: evaluate has already appended to it.
 
-STEP 7. NOTIFY JIM
-Send Jim one short message: for each confirmed candidate its name, verdict, discordant count, p-value and blockers; for each keep, the branch name and the patch path ("recommended for your review, nothing is applied"); the names of the candidates frozen this week; the dropped candidates with reasons; anything that needs attention; and the path of $OUT. Say nothing about prompts.
+STEP 7. NOTIFY THE MAINTAINER
+Send the maintainer one short message: for each confirmed candidate its name, verdict, discordant count, p-value and blockers; for each keep, the branch name and the patch path ("recommended for your review, nothing is applied"); the names of the candidates frozen this week; the dropped candidates with reasons; anything that needs attention; and the path of $OUT. Say nothing about prompts.
 You never push, merge or open a PR. Stop after the notification.
 ```
 

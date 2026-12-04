@@ -10,7 +10,7 @@
 | Planning/review tier | Sol |
 | Recommended implementation tier | Terra for cross-cutting integration; Luna only for bounded fixtures, tests, and documentation |
 | Cross-host surface | Canonical `rhize-context-manager:context-pack` skill/CLI; thin Claude command; Codex skill discovery |
-| Jira tracking | RT-128 remains authoritative for host-stratified live measurement and promotion evidence |
+| Jira tracking | EXAMPLE-128 remains authoritative for host-stratified live measurement and promotion evidence |
 
 ## Implemented review hardening
 
@@ -36,7 +36,7 @@ This is a staged evaluation, not a commitment to make either dependency part of 
 
 ### 1.1 Implementation checkpoint — 2026-08-27
 
-- Jira tracking lives in Rhize Tools at `RT-128`; the misplaced `RHIZE-181` is closed with a
+- Jira tracking lives in Rhize Tools at `EXAMPLE-128`; the misplaced `EXAMPLE-181` is closed with a
   redirect.
 - mgrep 0.1.13 is installed, but the authenticated vendor dry-run and repository upload have
   not happened. The latest independent reviewed inventory contains 652 eligible files
@@ -145,7 +145,7 @@ automatic live task** yet:
 The published article and its Obsidian Inbox clipping were independently compared with the upstream
 repository, pinned adapter, Rhize native pack, fourteen-case corpus, and real-repository receipts.
 This is not a new plugin domain: it is the source already evaluated by this plan and tracked in
-RT-128. Creating another context-compiler plan or provider would duplicate `rhize-context-manager`.
+EXAMPLE-128. Creating another context-compiler plan or provider would duplicate `rhize-context-manager`.
 
 Adopted insights are partially present and remain the target contract: explicit reachability before
 prompt assembly, FULL/INTERFACE/EXCLUDED classification, deterministic interface rendering, visible
@@ -995,7 +995,7 @@ Verify:
 
 ### Phase 8 — Native pack v2, Claude Code/Codex packaging, and host-stratified evidence
 
-**Disposition (2026-08-30):** proposed; implementation is blocked until RT-128 is updated with the
+**Disposition (2026-08-30):** proposed; implementation is blocked until EXAMPLE-128 is updated with the
 accepted scope and measurement matrix.
 
 Tasks:
@@ -1046,7 +1046,7 @@ Verify:
   native-v2 measures product value. A complete supported-source dump remains a diagnostic upper bound,
   not the claimed production baseline. Host/model/tool availability and repository state are matched,
   and actual host input tokens are preferred when exposed while estimates remain labeled.
-- RT-128 records frozen repo/query/source fingerprints, baseline/candidate/release SHAs, host/model/
+- EXAMPLE-128 records frozen repo/query/source fingerprints, baseline/candidate/release SHAs, host/model/
   plugin versions, critical symbol/file misses, rendered-contract completeness, correctness,
   follow-up reads, context tokens, latency, operator burden, and explicit promote/hold outcome. Raw
   packs/prompts/paths remain local.
@@ -1054,7 +1054,7 @@ Verify:
   alone cannot promote the capability.
 
 - Dependencies: unified-memory Phase 0 owns the context-manager Codex manifest; existing Phase 7
-  native-pack decision and RT-128 evidence remain authoritative.
+  native-pack decision and EXAMPLE-128 evidence remain authoritative.
 - Executor: Terra; Sol cross-host and release review.
 
 ## 12. Test and validation matrix

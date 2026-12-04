@@ -8,6 +8,8 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-04_ version bump — 2.35.1 → 2.35.2 (patch); marketplace 2.133.8 → 2.133.9.
+- Removed private names and identifiers from docs.
 - _2026-12-04_ version bump — 2.35.0 → 2.35.1 (patch); marketplace 2.133.1 → 2.133.2.
 - Verify private Impact Map plans by reading the exact file in its owning checkout before preparing the gate. Git index and history misses can occur for readable, ignored plans.
 - _2026-11-24_ version bump — 2.34.1 → 2.35.0 (minor); marketplace 2.128.1 → 2.129.0.

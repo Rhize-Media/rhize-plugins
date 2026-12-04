@@ -121,11 +121,11 @@ def test_binary_embed_renders_inline_marker_with_basename_only_no_path(roots, ca
 
 def test_absolute_path_scrubbed_and_counted(roots, capsys):
     root1, _root2 = roots
-    write_note(root1, "WithPath.md", "See /Users/jim/notes/file.txt for reference.\n")
+    write_note(root1, "WithPath.md", "See /Users/someone/notes/file.txt for reference.\n")
     code, out, _err = run(["export", "--note", "WithPath.md", "--vault-root", str(root1)], capsys)
     assert code == 0
     result = json.loads(out)
-    assert "/Users/jim/notes/file.txt" not in result["body_markdown"]
+    assert "/Users/someone/notes/file.txt" not in result["body_markdown"]
     assert "<local path removed>" in result["body_markdown"]
     assert result["scrubbed_paths"] == 1
 
@@ -206,7 +206,7 @@ def test_scrub_does_not_match_token_not_starting_with_prefix(roots, capsys):
 
 def test_scrub_preserves_surrounding_parentheses(roots, capsys):
     root1, _root2 = roots
-    write_note(root1, "Parens.md", "See (/Users/jim/file.txt) for the file.\n")
+    write_note(root1, "Parens.md", "See (/Users/someone/file.txt) for the file.\n")
     code, out, _err = run(["export", "--note", "Parens.md", "--vault-root", str(root1)], capsys)
     assert code == 0
     result = json.loads(out)

@@ -33,7 +33,7 @@ def stub_credentials(monkeypatch):
     # Every test that doesn't care about credential resolution itself gets a working
     # (email, token) pair without touching the Keychain; tests exercising credential
     # resolution override this with their own monkeypatch.
-    monkeypatch.setattr(jira_attach, "read_credentials", lambda: ("jim@rhize.media", "TEST-TOKEN"))
+    monkeypatch.setattr(jira_attach, "read_credentials", lambda: ("user@example.com", "TEST-TOKEN"))
 
 
 def run(argv: list[str], capsys):
@@ -97,7 +97,7 @@ def test_uploads_each_file_as_one_multipart_post_with_required_headers(tmp_path,
     ):
         assert request.get_method() == "POST"
         assert request.full_url == "https://example.atlassian.net/rest/api/3/issue/PROJ-1/attachments"
-        expected_auth = "Basic " + base64.b64encode(b"jim@rhize.media:TEST-TOKEN").decode()
+        expected_auth = "Basic " + base64.b64encode(b"user@example.com:TEST-TOKEN").decode()
         assert request.get_header("Authorization") == expected_auth
         assert request.get_header("X-atlassian-token") == "no-check"
         assert request.get_header("Accept") == "application/json"
@@ -175,7 +175,7 @@ def test_one_failing_upload_gives_exit_1_and_continues(tmp_path, capsys, monkeyp
 
 def test_401_gives_exit_2_with_store_hint_and_no_token_in_output(tmp_path, capsys, monkeypatch):
     file1 = write_file(tmp_path, "secret.txt", b"data")
-    monkeypatch.setattr(jira_attach, "read_credentials", lambda: ("jim@rhize.media", "SECRET-TOKEN-VALUE"))
+    monkeypatch.setattr(jira_attach, "read_credentials", lambda: ("user@example.com", "SECRET-TOKEN-VALUE"))
 
     def fake_urlopen(request, timeout=None):
         raise urllib.error.HTTPError(request.full_url, 401, "Unauthorized", {}, None)
@@ -257,7 +257,7 @@ def test_base_url_from_config_file_and_trailing_slash_stripped(tmp_path, capsys,
 
 def test_env_credentials_override_keychain(tmp_path, capsys, monkeypatch):
     file1 = write_file(tmp_path, "a.txt", b"data")
-    monkeypatch.setenv("ATLASSIAN_EMAIL", "env@rhize.media")
+    monkeypatch.setenv("ATLASSIAN_EMAIL", "env@example.com")
     monkeypatch.setenv("ATLASSIAN_API_TOKEN", "ENV-TOKEN")
 
     def keychain_must_not_be_called() -> tuple[str, str]:
@@ -413,7 +413,7 @@ def test_read_phase_exception_gives_failed_result_and_exit_1_continues(tmp_path,
 def test_mid_run_401_prints_results_so_far_and_marks_remaining_not_attempted(tmp_path, capsys, monkeypatch):
     file1 = write_file(tmp_path, "one.txt", b"ok")
     file2 = write_file(tmp_path, "two.txt", b"blocked")
-    monkeypatch.setattr(jira_attach, "read_credentials", lambda: ("jim@rhize.media", "SECRET-TOKEN-VALUE"))
+    monkeypatch.setattr(jira_attach, "read_credentials", lambda: ("user@example.com", "SECRET-TOKEN-VALUE"))
 
     calls = {"n": 0}
 

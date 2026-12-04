@@ -192,7 +192,7 @@ def _run(args: argparse.Namespace) -> dict[str, Any]:
     if args.command == "status":
         return InMemoryNeo4jAdapter(ontology).status() | {
             "ontologyChecksum": ontology.checksum,
-            "liveCanaryIssue": "RT-159",
+            "liveCanaryIssue": "EXAMPLE-159",
         }
     if args.command == "migrate":
         store = InMemoryNeo4jAdapter(ontology)

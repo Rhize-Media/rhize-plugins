@@ -29,22 +29,22 @@ need to look up to understand the item.
 - [ ] Consider widening the hook matcher past `Edit|Write`. Read/Bash results are the largest context consumers, but every added matcher is another node spawn; measure before broadening.
 - [x] Ship native v2 source-bound context packs and bounded multi-source memory previews for Claude Code and Codex.
 - [x] Ship an offline governed Graphify/Neo4j ontology, staged fake adapter, read-only memory adapter, reversible identity review, and decision-accountability extension.
-- [ ] RT-158: measure unified-memory preview benefit before any bounded injection canary; keep write-back disabled.
-- [ ] RT-159: run the isolated live Neo4j canary, backup/restore rehearsal, and driver/constraint verification before publication.
-- [ ] RT-160: calibrate identity review by entity type before considering any automatic `SAME_AS`; protected identities remain deterministic.
-- [ ] RT-161: validate durable decision recording/query/correction before enabling anything beyond offline preview.
-- [ ] RT-164: implement and validate an ACL-aware qmd adapter before compiled pages can enter qmd collections.
+- [ ] EXAMPLE-158: measure unified-memory preview benefit before any bounded injection canary; keep write-back disabled.
+- [ ] EXAMPLE-159: run the isolated live Neo4j canary, backup/restore rehearsal, and driver/constraint verification before publication.
+- [ ] EXAMPLE-160: calibrate identity review by entity type before considering any automatic `SAME_AS`; protected identities remain deterministic.
+- [ ] EXAMPLE-161: validate durable decision recording/query/correction before enabling anything beyond offline preview.
+- [ ] EXAMPLE-164: implement and validate an ACL-aware qmd adapter before compiled pages can enter qmd collections.
 
 ### Cross-plugin agent workflow
 
 - [x] Ship dual-host ephemeral task-graph validation and terminal receipt-v2 lifecycle in `rhize-ops`.
 - [x] Ship dual-host test-contract classification and fail-closed, state-bound packet validation in `rhize-devflow`.
 - [x] Ship evidence-bound compiled knowledge in `obsidian-second-brain` with source authority retained outside derived pages/graphs.
-- [ ] RT-155 and RT-156: collect host-stratified task-graph and test-evidence calibration before automatic promotion decisions.
-- [ ] RT-163: implement a trusted sandbox adapter before behavioral evidence can execute repository package scripts.
-- [ ] RT-157: measure compiled-knowledge maintenance and invalidation before scheduling rebuilds.
-- [x] RT-166: expose RT-138's compile-only Functionize surface as a separately routed skill-map node without crossing registry, trust, promotion, or execution gates.
-- [ ] RT-140/RT-145: prove material value with a real reviewed Functionize proposal before any registry promotion or broader plugin packaging claim.
+- [ ] EXAMPLE-155 and EXAMPLE-156: collect host-stratified task-graph and test-evidence calibration before automatic promotion decisions.
+- [ ] EXAMPLE-163: implement a trusted sandbox adapter before behavioral evidence can execute repository package scripts.
+- [ ] EXAMPLE-157: measure compiled-knowledge maintenance and invalidation before scheduling rebuilds.
+- [x] EXAMPLE-166: expose EXAMPLE-138's compile-only Functionize surface as a separately routed skill-map node without crossing registry, trust, promotion, or execution gates.
+- [ ] EXAMPLE-140/EXAMPLE-145: prove material value with a real reviewed Functionize proposal before any registry promotion or broader plugin packaging claim.
 
 ### seo-aeo-geo
 - [ ] (none yet)

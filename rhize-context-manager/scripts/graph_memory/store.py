@@ -1,7 +1,7 @@
 """Transactional fake Neo4j adapter used for governed contract verification.
 
 The adapter models migration, staging, publication, bounded reads, purge, and restore
-without importing a driver or opening a network connection. A live adapter is an RT-159
+without importing a driver or opening a network connection. A live adapter is an EXAMPLE-159
 follow-up and must implement this behavior before it can be enabled.
 """
 

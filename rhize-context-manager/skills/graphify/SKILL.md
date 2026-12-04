@@ -30,7 +30,7 @@ Turn any folder of files into a navigable knowledge graph with community detecti
 /graphify <path> --svg                                # also export graph.svg (embeds in Notion, GitHub)
 /graphify <path> --graphml                            # export graph.graphml (Gephi, yEd)
 /graphify <path> --neo4j                              # governed graph-memory validate + preview (no Cypher)
-/graphify <path> --neo4j-push bolt://localhost:7687   # refused for governed data; live canary is RT-159
+/graphify <path> --neo4j-push bolt://localhost:7687   # refused for governed data; live canary is EXAMPLE-159
 /graphify <path> --falkordb                           # generate graphify-out/cypher.txt for FalkorDB
 /graphify <path> --falkordb-push falkordb://localhost:6379   # push directly to FalkorDB
 /graphify <path> --mcp                                # start MCP stdio server for agent access

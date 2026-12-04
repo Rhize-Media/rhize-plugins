@@ -157,10 +157,10 @@ def test_policy_defaults_human_only_and_records_history(tmp_path):
     root = tmp_path / 'pilot'
     assert labels.load_policy(root)['acceptedBases'] == [labels.HUMAN]
     with pytest.raises(ValueError, match='reason'):
-        labels.set_policy(root, True, ' ', 'jim')
-    accepted = labels.set_policy(root, True, 'use AI labels until further notice', 'jim')
+        labels.set_policy(root, True, ' ', 'reviewer')
+    accepted = labels.set_policy(root, True, 'use AI labels until further notice', 'reviewer')
     assert labels.load_policy(root)['acceptedBases'] == [labels.HUMAN, labels.AI] == accepted['acceptedBases']
-    labels.set_policy(root, False, 'revoked', 'jim')
+    labels.set_policy(root, False, 'revoked', 'reviewer')
     assert labels.load_policy(root)['acceptedBases'] == [labels.HUMAN]
     history = [json.loads(line) for line in (root / labels.POLICY_HISTORY).read_text().splitlines()]
     assert [entry['next']['acceptedBases'] for entry in history] == [[labels.HUMAN, labels.AI], [labels.HUMAN]]
@@ -222,7 +222,7 @@ def test_report_separates_bases_and_research_usable(tmp_path):
     labels.record_label(root, receipts, value(root, receipt), 'd' * 64)
     human_only = labels.report(root)
     assert human_only['labels'] == 1 and human_only['accepted'] == 0 and human_only['byBasis'] == {labels.AI: 1}
-    labels.set_policy(root, True, 'fixture', 'jim')
+    labels.set_policy(root, True, 'fixture', 'reviewer')
     accepted = labels.report(root)
     assert accepted['accepted'] == 1 and accepted['researchUsable'] == 1 and accepted['byChoice'] == {'general': 1}
 
@@ -257,7 +257,7 @@ def test_derived_ai_choice_is_superseded_by_explicit_and_old_record_is_preserved
     assert labels.record_label(root, receipts, explicit, 'b' * 64, supersede=True) == 'already_recorded'
     assert len(list((root / labels.SUPERSEDED_DIR).glob('*.json'))) == 1
     assert [label['opportunityId'] for label in labels.load_labels(root)] == [identity]
-    labels.set_policy(root, True, 'fixture', 'jim')
+    labels.set_policy(root, True, 'fixture', 'reviewer')
     report = labels.report(root)
     assert report['labels'] == 1 and report['superseded'] == 1 and report['byChoiceBasis'] == {'explicit': 1}
     assert report['researchUsable'] == 1
@@ -268,7 +268,7 @@ def test_supersession_never_replaces_human_or_directly_judged_ai_labels(tmp_path
     root, receipts, explicit_ai = make(tmp_path, 'explicit-ai')
     _, _, human = make(tmp_path, 'human')
     labels.record_label(root, receipts, value(root, explicit_ai, choice='general'), 'a' * 64)
-    labels.record_label(root, receipts, value(root, human, basis=labels.HUMAN, reviewer='jim',
+    labels.record_label(root, receipts, value(root, human, basis=labels.HUMAN, reviewer='reviewer',
                                               choiceBasis=labels.FAMILY_MAP), 'a' * 64)
     before = stored_ids(root)
     attempts = [
@@ -288,7 +288,7 @@ def test_ai_label_may_be_replaced_by_human_label_and_archived(tmp_path):
     root, receipts, receipt = make(tmp_path)
     identity = receipt['opportunityId']
     labels.record_label(root, receipts, value(root, receipt, choice='general'), 'a' * 64)
-    human = value(root, receipt, basis=labels.HUMAN, reviewer='jim', choice='none', reviewEvidenceSha256='7' * 64)
+    human = value(root, receipt, basis=labels.HUMAN, reviewer='reviewer', choice='none', reviewEvidenceSha256='7' * 64)
     with pytest.raises(ValueError, match='immutable'):
         labels.record_label(root, receipts, human, 'd' * 64)
     assert labels.record_label(root, receipts, human, 'd' * 64, supersede=True) == 'superseded'
@@ -296,7 +296,7 @@ def test_ai_label_may_be_replaced_by_human_label_and_archived(tmp_path):
     kept = json.loads(next((root / labels.SUPERSEDED_DIR).glob('*.json')).read_text())
     assert kept['basis'] == labels.AI and kept['supersededReason'] == 'ai_to_human'
     # A human label can no longer be replaced, even by another human label.
-    other = value(root, receipt, basis=labels.HUMAN, reviewer='jim', choice='content', reviewEvidenceSha256='8' * 64)
+    other = value(root, receipt, basis=labels.HUMAN, reviewer='reviewer', choice='content', reviewEvidenceSha256='8' * 64)
     with pytest.raises(ValueError, match='immutable'):
         labels.record_label(root, receipts, other, 'e' * 64, supersede=True)
 

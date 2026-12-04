@@ -1,8 +1,8 @@
 # Optional doctor coverage review — November 12, 2026
 
-Owner: context-manager-maintainers. Reviewed under Jim's instruction of November 12 to fix the
+Owner: context-manager-maintainers. Reviewed under the maintainer's instruction of November 12 to fix the
 recurring sign-in expiry failure and work through the remaining Weekly Context Doctor issues
-(Sentry SEO-HEALTH-INFRA-8). Next review: February 15, 2027, 00:00 UTC. This supersedes the
+(Sentry EXAMPLE-8). Next review: February 15, 2027, 00:00 UTC. This supersedes the
 October 15 review deadlines in `scripts/context-doctor.config.json`.
 
 ## Optional probes

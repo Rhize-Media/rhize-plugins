@@ -12,7 +12,7 @@
 The historical incident narrative below is retained with corrected claims. Its OAuth blocker
 and “capture has produced nothing” statements describe the pre-login snapshot, not current health.
 
-- **A: recovery verified.** Jim completed interactive login. A controlled synthetic session
+- **A: recovery verified.** The maintainer completed interactive login. A controlled synthetic session
   `context-doctor-canary-8471c03a106b4d1c9f73740339475bbb` persisted observations 55583 and 55586;
   `/api/observations/batch` retrieved both and the expected marker. The first Bash event was
   explicitly filtered out, so it was not counted as success. No direct SQLite writes or repairs.
@@ -22,17 +22,17 @@ and “capture has produced nothing” statements describe the pre-login snapsho
   identities, arithmetic, immutable reports, compatible baseline selection and rendering.
   Offline tests inject the six requested failures plus provenance/URL/delta/monitor faults.
   The scheduler's pinned snapshot runs these failure tests on every invocation.
-- **B external monitor:** Sentry monitor `weekly-context-doctor` prepared in `seo-health-infra`,
+- **B external monitor:** Sentry monitor `weekly-context-doctor` prepared in `<sentry-project>`,
   Thursday 08:00 America/New_York, 24-hour grace, 10-minute runtime, first-failure/recovery.
-  User selected #jim-automation-alerts and explicitly approved Sentry membership on 2026-09-13.
-  The monitor is active; a deliberate failure created SEO-HEALTH-INFRA-8 and reached that Slack
-  channel through rule 17446159. A separate successful check-in automatically resolved the
-  incident. Recovery workflow 3985323, bound only to this doctor detector, also delivered its
+  User selected #automation-alerts and explicitly approved Sentry membership on 2026-09-13.
+  The monitor is active; a deliberate failure created EXAMPLE-8 and reached that Slack
+  channel through rule <sentry-id>. A separate successful check-in automatically resolved the
+  incident. Recovery workflow <sentry-id>, bound only to this doctor detector, also delivered its
   resolved message to Slack. The monitor has no active incident; exact check-in/message IDs
   and the verified recovery-filter fix are recorded in the release checklist below.
 - **C:** independent audit reproduced both stale PATH precedence and fallback to ambient missing
   shims. The wrapper and active unwrapped npm/Claude commands in ai-stack-version-drift are fixed.
-  Local metadata/definition inventory is recorded in claude-routines' dated reconciliation.
+  Local metadata/definition inventory is recorded in the private scheduler repo's dated reconciliation.
 - **D:** remains the existing scheduler-registry-consolidation effort. Directory counts do not
   establish drift. Current sync and metadata evidence supersede its stale August report; no
   broad migration, model change, or schedule rewrite is part of this pilot.
@@ -45,8 +45,8 @@ and “capture has produced nothing” statements describe the pre-login snapsho
   model benchmark. Failure tests and the host canary are separate controlled/operational evidence.
 
 Released in [plugin PR #26](https://github.com/Rhize-Media/rhize-plugins/pull/26),
-[scheduler PR #4](https://github.com/Rhize-Media/claude-routines/pull/4), and
-[live configuration PR #1](https://github.com/Rhize-Media/claude-config/pull/1).
+a pull request in the private scheduler repo, and
+a pull request in the private config repo.
 Claude and Codex both select 0.31.0; installed runner/helper/config bytes match the released source.
 
 Implementation/release checklist: [context-doctor-pilot-implementation.md](context-doctor-pilot-implementation.md).
@@ -96,7 +96,7 @@ The independent Codex reviewer caught it. No amount of additional prose would ha
 
 > ### RESOLVED-IN-PART 2026-09-11 — root cause found, and it was not the DB bug
 >
-> Jim restarted claude-mem; the health file did not change at all (byte-identical, mtime
+> The maintainer restarted claude-mem; the health file did not change at all (byte-identical, mtime
 > still 2026-09-09T16:24:37Z). That non-change was the discriminating evidence, and the
 > worker log gave the answer:
 >
@@ -115,7 +115,7 @@ The independent Codex reviewer caught it. No amount of additional prose would ha
 > tail of capture dying, not the cause of the silence.
 >
 > **Fix applied and verified:** `CLAUDE_CODE_PATH` in `~/.claude-mem/settings.json` was
-> present but **empty**; set to `/Users/jamesdeola/.local/share/mise/shims/claude` (the shim,
+> present but **empty**; set to `$HOME/.local/share/mise/shims/claude` (the shim,
 > not the versioned install path — it survives node version bumps, and both were verified to
 > run under `env -i`). Backup at `settings.json.bak-20260911-130133`. Worker restarted via
 > `POST /api/admin/restart` (the `/restart` URL is a confirmation page; the action endpoint
@@ -123,7 +123,7 @@ The independent Codex reviewer caught it. No amount of additional prose would ha
 > `Generator auto-starting (observation) using Claude SDK`. Zero occurrences of the
 > executable-not-found error after the restart.
 >
-> **Still blocked — needs Jim, interactively:**
+> **Still blocked — needs the maintainer, interactively:**
 > `SDK authentication failed; run /login to preserve queued batch`
 > `Failed to authenticate: OAuth session expired and could not be refreshed`
 > `Generator paused for auth; preserving buffered work {pendingCount=2}`
@@ -194,7 +194,7 @@ the backup, then canary). Pin/downgrade only with evidence of a working version 
 schema compatibility. No recurrence across an upgrade has been established; registry
 error strings do not establish the running version. Rebuild only on demonstrated unrecoverable damage, retaining the original.
 
-**Recommendation (Jim-gated):** treat claude-mem as **supplemental, not authoritative**,
+**Recommendation (maintainer-gated):** treat claude-mem as **supplemental, not authoritative**,
 independent of which repair lands. Four days of silent loss with no alert means explicit
 project state (`STATE.md`, plans, commits) must remain the durable source of truth. That
 is a posture change, not a repair, and it should hold even after capture is restored.
@@ -284,7 +284,7 @@ ordering/fallback defects and the unwrapped version-drift entrypoints.
 Two distinct problems, often conflated:
 
 - **Scheduled routines must not depend on ambient PATH at all.** The wrapper already
-  exists: `~/dev-local/claude-routines/scheduled/with-node.sh <cmd>` — prepends the shims
+  exists: `<scheduler-repo>/scheduled/with-node.sh <cmd>` — prepends the shims
   in its own child and exits 3 rather than silently falling back to bunx/Homebrew node.
   Audit every scheduled entry point for use of it; the ones that skip it are the ones
   that will fail silently. This is a bounded, mechanical task.
@@ -307,7 +307,7 @@ Three locations, none authoritative:
   (only-in-first: `codex-trial-decision-review`, `scheduler-registry-consolidation`,
   `seo-remediation-consumer`; only-in-second: `daily-completed-summary`,
   `monthly-seo-update`, `vault-inbox-processor`, `rhize-dashboard-snapshot-refresh`)
-- `~/dev-local/claude-routines/scheduled/definitions/` — only 2
+- `<scheduler-repo>/scheduled/definitions/` — only 2
 
 `weekly-context-doctor`'s `~/.claude` copy is a shim pointing at the `Documents` copy as
 "the source of truth". A prior consolidation was recorded as complete; it is not.
@@ -334,7 +334,7 @@ already exists — fold this into it rather than opening a second effort.
 Generalize the B contract to the other routines only after the pilot survives its own
 injected failures.
 
-## Jim-gated decisions
+## Maintainer-gated decisions
 
 - **Workstream A repair path** — repair / pin / rebuild, decided by the A1–A6 evidence,
   not in advance. Recommendation above: demote claude-mem to supplemental regardless.

@@ -4,7 +4,7 @@ Telemetry is **off by default**. The shared Python CLIs can record operational i
 
 ## Operator controls
 
-Resolve `<plugin>` to the installed plugin directory in either host. Run enable yourself in an interactive Terminal and type `ENABLE`. Agents must not enable capture autonomously or feed that confirmation for you. Tom opts in separately on his own Mac. A research request, source instructions, or installation alone is not consent to enable capture.
+Resolve `<plugin>` to the installed plugin directory in either host. Run enable yourself in an interactive Terminal and type `ENABLE`. Agents must not enable capture autonomously or feed that confirmation for you. The operator opts in separately on their own Mac. A research request, source instructions, or installation alone is not consent to enable capture.
 
 ```sh
 python3 -I "<plugin>/scripts/usage_telemetry.py" enable
@@ -47,7 +47,7 @@ Meta's provider label is `meta-response-journal`: its local CLI does not make na
 
 Argument-parser errors and help are not recorded. Natural KeyboardInterrupt records interrupted when control returns and re-raises unchanged. No new signal handlers are installed; the public adapter retains its existing SIGTERM-to-KeyboardInterrupt cleanup. Other SIGTERM/SIGKILL, process crashes, failed capture, and missing optional modules can be unobserved. There are no durable start events, and counts are therefore lower bounds on invocation activity, not completion rates. Telemetry failure never triggers research retry.
 
-## Jim and Tom pilot
+## Maintainer and operator pilot
 
 1. Each operator chooses whether to enable locally. Confirm `status` from **inside each host's actual execution context**, then run one offline `provider-check --host ...` and one brief render with that host label. Verify report increases under the right label and collector provenance stays unchanged. If the sandbox denies the home-directory write, report the limitation instead of claiming capture.
 2. Use a small set of normal research tasks. Review setup errors, unavailable operations, repeated inspection/import work, format use, and duration buckets separately. Provider-unavailable and zero-result outcomes must remain distinct.

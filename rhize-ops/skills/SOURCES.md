@@ -17,10 +17,10 @@ One entry per external-skill ingestion decision.
 - **Notes:** Runtime is self-contained. Sources are attribution/update references only. The 2026-08-27 four-arm smoke remains archived non-comparable screening evidence; new comparisons are baseline versus Rhize.
 - **Additional source (2026-09-27):** https://github.com/paperclipai/paperclip @ `0f14d26`, MIT (repo-root LICENSE, "Copyright (c) 2025 Paperclip AI"). Pattern taken: goal ancestry → task-graph v2 (required `objective` with `done_signal`, plus per-lane `purpose`). No Paperclip code, prompts or skill bodies vendored.
 - **Paperclip decision (2026-09-27, human-authorized):**
-  - ABSORB here and into two targets outside this marketplace: claude-routines `scheduled/codex/run_guard.py` (slot-idempotent admission, coalesce-if-active lease, skip-missed, owner record, invocation budget) and the rhize-infra Sentry triage spend breaker.
-  - WATCH the platform: CLI adapters bypass permissions and send telemetry by default, and it overlaps claude-routines, Puppetmaster and rhize-bridge.
+  - ABSORB here and into two targets outside this marketplace: the private scheduler repo's `scheduled/codex/run_guard.py` (slot-idempotent admission, coalesce-if-active lease, skip-missed, owner record, invocation budget) and the private infra repo's Sentry triage spend breaker.
+  - WATCH the platform: CLI adapters bypass permissions and send telemetry by default, and it overlaps the private scheduler repo, Puppetmaster and rhize-bridge.
   - REJECT 31 shippable skills.
-  - DEFER `simplified-english` into `~/.agents/skills` (ledger: agents-skills `skills/SOURCES.md`).
+  - DEFER `simplified-english` into `~/.agents/skills` (ledger: the private agent-skills repo's `skills/SOURCES.md`).
   - Gate evidence: skill-forge 0.21.0 scanned all 32 SKILL.md files plus the MCP server; skill-map overlap < 0.2 everywhere (control self-match 0.982); independent Codex reviews on rhize-bridge jobs `6f1c2a8e` and `9a4d7c21`.
   - Revisit the WATCH if permission bypass or telemetry becomes opt-in.
   - Vault: "Forge decision - paperclip (2026-09-27)".
@@ -41,7 +41,7 @@ One entry per external-skill ingestion decision.
   - `auto-ontology`: REJECT for the Obsidian vault. It builds terms from SQL schemas and query history and cannot read notes.
   - Nothing vendored. Three of the four ship their own `SKILL.md` files; none was copied or installed.
   - Gate evidence: no skill-forge scan was run, because the candidates are libraries, not skills. Licenses come from each repository's GitHub metadata and README. Independent Codex review on rhize-bridge job `4627c2a2` reached the same four verdicts (served model unattested).
-  - Authorization: on 2026-11-15 Jim delegated the open decisions of the agent-coordination plan to the session's recommendation where the Codex review agrees.
+  - Authorization: on 2026-11-15 the maintainer delegated the open decisions of the agent-coordination plan to the session's recommendation where the Codex review agrees.
   - Re-evaluate `rrsi` when the golden-task suite exists and proposing is the limit of the improvement loop; `agent-desktop` when a procedure needs native desktop control; `auto-ontology` when a SQL reporting need appears. Drift-check against the commits above.
   - Vault: "Forge decision - rrsi, harness2, agent-desktop, auto-ontology (2026-11-15)".
 

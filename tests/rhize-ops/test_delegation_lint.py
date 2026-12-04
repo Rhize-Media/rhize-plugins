@@ -62,7 +62,7 @@ def test_clean_jira_brief_passes(monkeypatch, capsys):
 
 
 def test_absolute_path_fails(monkeypatch, capsys):
-    code, out = run("See /Users/jim/report.txt for details.\n", "slack-message", monkeypatch, capsys)
+    code, out = run("See /Users/someone/report.txt for details.\n", "slack-message", monkeypatch, capsys)
     assert code == 1
     assert "FAIL absolute-path" in out
 
@@ -240,7 +240,7 @@ def test_url_with_md_suffix_does_not_fail_vault_note_path(monkeypatch, capsys):
 
 
 def test_forward_slash_windows_drive_path_fails_absolute_path(monkeypatch, capsys):
-    code, out = run("See C:/Users/jim/report.txt for details.\n", "slack-message", monkeypatch, capsys)
+    code, out = run("See C:/Users/someone/report.txt for details.\n", "slack-message", monkeypatch, capsys)
     assert code == 1
     assert "FAIL absolute-path" in out
 
@@ -264,7 +264,7 @@ def test_allow_steps_suppresses_steps_in_jira(monkeypatch, capsys):
 
 
 def test_json_output_parses_and_mirrors_human_findings(monkeypatch, capsys):
-    text = "See /Users/jim/report.txt now.\n"
+    text = "See /Users/someone/report.txt now.\n"
 
     monkeypatch.setattr("sys.stdin", io.StringIO(text))
     code = delegation_lint.main(["--kind", "slack-message"])

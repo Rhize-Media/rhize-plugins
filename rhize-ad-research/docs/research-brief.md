@@ -50,11 +50,11 @@ Output goes to stdout, errors are controlled JSON on stderr with exit 2. No file
 
 Both hosts may render the same immutable input concurrently: no shared mutable state, credentials, sockets or session selection exist. The collector host/run ID stays unchanged when the other host exports. Use fresh UUIDs for new research; never merge different tasks silently. Keep raw research outside the synced vault; summaries/citations may go to Obsidian. Proposed retention is seven days for raw pilot material, subject to explicit task requirements; this CLI does not delete files automatically.
 
-## Tom's acceptance
+## Operator acceptance
 
 Update/install the marketplace plugin in each host and restart after installed changes. Use the two invocations above; no Meta access is required for a public research brief. Meta ad collection still needs its documented roles/scopes. Ask the assistant to collect two public sources, keep one intentionally unavailable source, and export all three formats. Check citations against actual tool results, verify missing dates stay null, and render the same file from the other host without recollection. Verify agent-reach-public evidence renders, while arbitrary agent-reach/opencli provider labels still fail. Follow the separate public adapter qualification/setup guide before collecting; never install the full upstream package. Report host/plugin/Python versions, question, run ID, statuses, export results and any missing tool/access. Never send secrets or raw private sessions.
 
-Offline CLI parity, a bounded native-host instruction check and Tom's own Mac acceptance are different evidence tiers. No telemetry or recurring collection is enabled.
+Offline CLI parity, a bounded native-host instruction check and the operator's own Mac acceptance are different evidence tiers. No telemetry or recurring collection is enabled.
 
 Use canonical lowercase hosts without trailing dots, explicit ports or bare query/fragment delimiters. Numeric shorthand private addresses and Unicode control/format characters are rejected. Offline URL checks cannot detect DNS names that resolve privately. Do not strip a meaningful query from a source URL to force validation; obtain an equivalent canonical public permalink or record the limitation. Common credential-pattern detection can reject harmless technical prose: summarize without including credential-like examples, never weaken the validator to pass a secret. To save CLI output from a shell without clobbering an existing file, use a subshell with `set -o noclobber` and a literal, explicitly selected output path.
 

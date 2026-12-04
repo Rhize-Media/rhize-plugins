@@ -99,8 +99,8 @@ def test_functionize_launcher_recipes_mode_refuses_an_older_runtime(tmp_path) ->
 
 @pytest.mark.parametrize("mode,args", [
     ("recipes", ["--cross-call", "--max-calls", "4", "--max-glue", "2", "--export-dir", "recipe proposals"]),
-    ("recipe-review", ["recipe proposals/bundle", "--ledger", "recipe reviews.jsonl", "--decision", "defer", "--reason-code", "needs-review", "--reviewer", "Jim Deola"]),
-    ("recipe-status", ["--ledger", "recipe reviews.jsonl", "--reviewer", "Jim Deola", "--json"]),
+    ("recipe-review", ["recipe proposals/bundle", "--ledger", "recipe reviews.jsonl", "--decision", "defer", "--reason-code", "needs-review", "--reviewer", "Jane Doe"]),
+    ("recipe-status", ["--ledger", "recipe reviews.jsonl", "--reviewer", "Jane Doe", "--json"]),
 ])
 def test_functionize_recipe_modes_preserve_exact_argv(tmp_path, mode, args) -> None:
     stub, log = _stub_runtime(tmp_path, help_exit=0)

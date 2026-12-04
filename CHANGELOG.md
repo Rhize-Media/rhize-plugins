@@ -40,7 +40,14 @@ point-in-time record.
 
 ### Added
 
-- _2026-12-04_ version bump — **rhize-ops** 0.39.1 → 0.40.0 (minor); marketplace 2.133.3 → 2.134.0.
+- _2026-12-04_ version bump — **rhize-outreach** 0.4.2 → 0.4.3 (patch); marketplace 2.133.10 → 2.133.11.
+- _2026-12-04_ version bump — **rhize-ops** 0.39.1 → 0.39.2 (patch); marketplace 2.133.9 → 2.133.10.
+- _2026-12-04_ version bump — **rhize-devflow** 2.35.1 → 2.35.2 (patch); marketplace 2.133.8 → 2.133.9.
+- _2026-12-04_ version bump — **rhize-core** 1.1.1 → 1.1.2 (patch); marketplace 2.133.7 → 2.133.8.
+- _2026-12-04_ version bump — **rhize-context-manager** 0.53.0 → 0.53.1 (patch); marketplace 2.133.6 → 2.133.7.
+- _2026-12-04_ version bump — **rhize-ad-research** 0.5.0 → 0.5.1 (patch); marketplace 2.133.5 → 2.133.6.
+- _2026-12-04_ version bump — **project-launcher** 1.15.3 → 1.15.4 (patch); marketplace 2.133.4 → 2.133.5.
+- _2026-12-04_ version bump — **procedural-memory** 0.10.0 → 0.10.1 (patch); marketplace 2.133.3 → 2.133.4.
 - _2026-12-04_ version bump — **rhize-ops** 0.39.0 → 0.39.1 (patch); marketplace 2.133.2 → 2.133.3.
 - _2026-12-04_ version bump — **rhize-devflow** 2.35.0 → 2.35.1 (patch); marketplace 2.133.1 → 2.133.2.
 - _2026-12-01_ version bump — **rhize-core** 1.1.0 → 1.1.1 (patch); marketplace 2.133.0 → 2.133.1.

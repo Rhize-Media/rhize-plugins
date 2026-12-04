@@ -22,7 +22,7 @@ metadata:
 Use the same host-neutral CLI from Claude Code and Codex to compile the ontology, validate a
 portable Graphify artifact, preview its governed projection, and exercise staged publication.
 This first release is deliberately **offline**: it never imports a Neo4j driver, accepts a URI or
-credential, opens a network connection, or mutates a live database. RT-159 owns the live canary and
+credential, opens a network connection, or mutates a live database. EXAMPLE-159 owns the live canary and
 restore gate.
 
 ## Authority boundaries
@@ -129,7 +129,7 @@ checks, ledger events, and reversal blockers all remain confined to that effecti
 When enabled, similarity and consolidation will still only propose reviews. `SAME_AS` will require
 an authenticated lease, current bounded preview, exact revision, enumerated rationale, and
 append-only reversible decision evidence. Quality output must remain aggregate-only, and every CLI
-response must continue to say `liveNeo4jEnabled=false` and `projectionPublished=false` until RT-159.
+response must continue to say `liveNeo4jEnabled=false` and `projectionPublished=false` until EXAMPLE-159.
 
 Claude's `/graph-memory-review` command is a thin capability adapter. Codex discovers the same skill
 and metadata. Both hosts must preserve the same structured unavailable response; neither may keep a
@@ -170,5 +170,5 @@ the same unavailable/unauthorized failures.
 
 This workflow proves deterministic contracts and fake-adapter behavior only. Do not report a live
 Neo4j migration, backup, restore, RPO/RTO, driver compatibility, or client canary as complete. Those
-require RT-159 evidence, separate credentials and roles, a pre-migration backup, stage-by-stage
+require EXAMPLE-159 evidence, separate credentials and roles, a pre-migration backup, stage-by-stage
 failure injection, restore rehearsal, and an explicit promote decision.

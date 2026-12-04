@@ -25,7 +25,7 @@ consequences — Git history, Postgres rows, approval records
 (`registry/.approvals/`), and any live routine still pointing at that artifact's
 name/version. The registry's own STATE.md repeatedly treats decisions of this shape
 (e.g. the approval-vs-provenance-rewrite ruling, the whole-vault-vs-prose-scope
-ruling) as **Jim's call, not a static classifier's or a wrapper plugin's** — see
+ruling) as **the maintainer's call, not a static classifier's or a wrapper plugin's** — see
 "Approval" in the registry README for the precedent: an equivalent shortcut (`trust`
 promoted by fiat) was considered and explicitly rejected because it wasn't bound to
 the artifact's actual state.

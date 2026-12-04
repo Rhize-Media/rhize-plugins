@@ -71,7 +71,7 @@ def corpus(monkeypatch, rows, count=None, bases=('human_adjudicated', 'ai_model_
               for i in range(len(rows) if count is None else count)]
     monkeypatch.setattr(cycle.pilot_labels, 'load_labels', lambda root: stored)
     monkeypatch.setattr(cycle.pilot_labels, 'load_policy', lambda root: {
-        'schema': 'rhize-pilot-label-policy-v1', 'acceptedBases': list(bases), 'reason': 'fixture', 'setBy': 'jim'})
+        'schema': 'rhize-pilot-label-policy-v1', 'acceptedBases': list(bases), 'reason': 'fixture', 'setBy': 'reviewer'})
     def replay(receipts, root, policy):
         assert policy['acceptedBases'] == list(bases)
         return {'cases': rows, 'provenance': {'labels': len(stored), 'cases': len(rows), 'skipped': {},

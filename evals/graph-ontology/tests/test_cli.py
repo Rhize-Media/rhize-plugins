@@ -29,7 +29,7 @@ class HostNeutralCliTests(unittest.TestCase):
     def test_status_is_explicitly_offline(self) -> None:
         status = self.run_cli("status")
         self.assertFalse(status["liveNeo4jEnabled"])
-        self.assertEqual(status["liveCanaryIssue"], "RT-159")
+        self.assertEqual(status["liveCanaryIssue"], "EXAMPLE-159")
 
     def test_preview_is_byte_equivalent_across_host_labels(self) -> None:
         arguments = (

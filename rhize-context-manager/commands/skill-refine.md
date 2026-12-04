@@ -41,7 +41,7 @@ show queue counts by status and suggest the next subcommand.
    third-party plugin's own repo. Mark the entry `rejected` with a note; never
    `triaged` against a path outside the allowed roots. Rhize-owned targets are
    edited in place and committed in the repo that owns them — this marketplace
-   for `rhize-context-manager/skills/*`, the `claude-config` repo (`~/.claude`)
+   for `rhize-context-manager/skills/*`, the private config repo (`~/.claude`)
    for `~/.claude/skills/learned/*` — no forking needed. This allowlist is
    guidance to the reviewing agent, not a code-enforced control.
 

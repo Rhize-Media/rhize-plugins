@@ -8,7 +8,7 @@ This is an ABSORB integration, not a full Agent Reach installation. Seven pure p
 
 The shared CLI is `scripts/agent_reach_public.py`. It runs the parsers in an ephemeral Docker container with no network, no host mounts, a read-only filesystem, all capabilities dropped and no inherited credentials. The trusted parent issues only the provider requests fixed by the original input. Worker messages contain request indexes, never URLs or command arguments. Each call has at most two HTTP requests, five returned items, 1 MiB per provider response, 256 KiB worker output and a 45-second collection deadline. The worker also expires after 50 seconds if its parent disappears. Parent cleanup can take up to another 15 seconds. Docker Desktop and the local operator are trusted; this is not a sandbox for an agent already authorized to run arbitrary shell or Docker commands.
 
-## Tom's setup in both hosts
+## Operator setup in both hosts
 Install the published `rhize-ad-research` plugin in Claude Code and Codex, restart each host after installed changes, and use the same Mac user. Keep Docker Desktop running and Python 3.11+ available. Docker Desktop must expose its normal local user socket at `~/.docker/run/docker.sock`. Remote Docker contexts and inherited proxy/provider variables are not used. No Meta access is needed for this adapter; Meta ad collection retains its separate app/business/account requirements and scopes.
 
 Resolve `<plugin>` to the installed plugin root in the current host. Setup builds the digest-pinned Python image and records its immutable local image ID outside plugin caches. Run setup once per source version; a changed runtime hash requires a new setup. Each invocation verifies the source manifest and uses the recorded image ID, never a mutable remote tag.
@@ -44,7 +44,7 @@ The runtime image receipt is install metadata at `~/.local/share/rhize/ad-resear
 ## Acceptance checklist
 For each host, record plugin/Python/Docker versions, run the same bounded search and a cited public read, retain unavailable attempts and compare returned URLs/text to actual sources. Exercise GitHub issue comments and V2EX topic replies only where relevant to the research question. Confirm the same saved evidence exports from the other host without recollection. Check invalid target/unsupported operation refusal, no provider fallback after denial, and that no `rhize-reach-*` container remains. Test direct Meta ad collection separately with your own authorized Meta identity. Report run IDs, operation/status, coverage, exports and errors; never tokens or browser sessions.
 
-Source qualification, native host smoke checks, installed activation and Tom's own Mac acceptance are separate evidence tiers. Live provider and native-host results will be recorded in the release verification note after qualification.
+Source qualification, native host smoke checks, installed activation and the operator's own Mac acceptance are separate evidence tiers. Live provider and native-host results will be recorded in the release verification note after qualification.
 
 Live qualification on 2026-11-17: Reddit detailing/coating search, general web search, Jina public read, GitHub search/repository README and V2EX hot/topics/replies succeeded. Exa read returned HTTP429 and remains unavailable in this qualification; it was not retried through another backend. Existing web tools already cover many of these sources. The added value is bounded, consistent structured collection and failure evidence, not privileged access or proven better search relevance.
 

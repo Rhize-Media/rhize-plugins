@@ -128,9 +128,9 @@
     "silent": 27
    },
    "eval_positives": {
-    "hit": 4,
+    "hit": 5,
     "n": 17,
-    "silent": 13,
+    "silent": 12,
     "wrong": 0
    },
    "long_negative_fires": 1,
@@ -143,17 +143,17 @@
   },
   "rhize-outreach": {
    "eval_negatives": {
-    "false_trigger": 5,
+    "false_trigger": 0,
     "n": 10,
     "other_cross_plugin": 0,
-    "other_same_plugin": 2,
-    "silent": 3
+    "other_same_plugin": 5,
+    "silent": 5
    },
    "eval_positives": {
-    "hit": 7,
+    "hit": 14,
     "n": 14,
-    "silent": 4,
-    "wrong": 3
+    "silent": 0,
+    "wrong": 0
    },
    "probes": {
     "hit": 1,
@@ -644,11 +644,11 @@
   {
    "group": "eval",
    "id": "rhize-outreach/outreach-revision-positive",
-   "outcome": "silent",
+   "outcome": "hit",
    "prompt": "Revise the outreach email so its claims and proof references match the accepted website an",
    "should_trigger": true,
    "target": "skill:rhize-outreach/review-outreach-email",
-   "top": null
+   "top": "skill:rhize-outreach/review-outreach-email"
   },
   {
    "group": "eval",
@@ -662,29 +662,29 @@
   {
    "group": "eval",
    "id": "rhize-outreach/outreach-panel-positive",
-   "outcome": "silent",
+   "outcome": "hit",
    "prompt": "Open the current outreach workflow email panel and check that the personalized draft match",
    "should_trigger": true,
    "target": "skill:rhize-outreach/review-outreach-email",
-   "top": null
+   "top": "skill:rhize-outreach/review-outreach-email"
   },
   {
    "group": "eval",
    "id": "rhize-outreach/outreach-paraphrase-positive",
-   "outcome": "silent",
+   "outcome": "hit",
    "prompt": "Check the personalized message against the approved site concept and attached audit. Confi",
    "should_trigger": true,
    "target": "skill:rhize-outreach/review-outreach-email",
-   "top": null
+   "top": "skill:rhize-outreach/review-outreach-email"
   },
   {
    "group": "eval",
    "id": "rhize-outreach/outreach-editorial-negative",
-   "outcome": "false_trigger",
+   "outcome": "silent",
    "prompt": "Review the content authoring guidelines for our editorial handbook and suggest clearer wor",
    "should_trigger": false,
    "target": "skill:rhize-outreach/review-outreach-email",
-   "top": "skill:rhize-outreach/review-outreach-email"
+   "top": null
   },
   {
    "group": "eval",
@@ -698,20 +698,20 @@
   {
    "group": "eval",
    "id": "rhize-outreach/outreach-personal-negative",
-   "outcome": "false_trigger",
+   "outcome": "silent",
    "prompt": "Review an email to my landlord about renewing the lease. Check its tone and grammar.",
    "should_trigger": false,
    "target": "skill:rhize-outreach/review-outreach-email",
-   "top": "skill:rhize-outreach/review-outreach-email"
+   "top": null
   },
   {
    "group": "eval",
    "id": "rhize-outreach/outreach-strategy-negative",
-   "outcome": "false_trigger",
+   "outcome": "other_same_plugin",
    "prompt": "Review our outreach strategy and audience research for next quarter. Compare channels and ",
    "should_trigger": false,
    "target": "skill:rhize-outreach/review-outreach-email",
-   "top": "skill:rhize-outreach/review-outreach-email"
+   "top": "skill:rhize-outreach/review-outreach-package"
   },
   {
    "group": "eval",
@@ -734,20 +734,20 @@
   {
    "group": "eval",
    "id": "rhize-outreach/package-scope-positive",
-   "outcome": "wrong",
+   "outcome": "hit",
    "prompt": "Review the outreach audit package for the selected prospect. Check the website concept and",
    "should_trigger": true,
    "target": "skill:rhize-outreach/review-outreach-package",
-   "top": "skill:rhize-outreach/review-outreach-email"
+   "top": "skill:rhize-outreach/review-outreach-package"
   },
   {
    "group": "eval",
    "id": "rhize-outreach/package-scope-email-negative",
-   "outcome": "false_trigger",
+   "outcome": "other_same_plugin",
    "prompt": "Review the outreach audit package for the selected prospect. Check the website concept and",
    "should_trigger": false,
    "target": "skill:rhize-outreach/review-outreach-email",
-   "top": "skill:rhize-outreach/review-outreach-email"
+   "top": "skill:rhize-outreach/review-outreach-package"
   },
   {
    "group": "eval",
@@ -788,20 +788,20 @@
   {
    "group": "eval",
    "id": "rhize-outreach/package-natural-positive",
-   "outcome": "wrong",
+   "outcome": "hit",
    "prompt": "Review the outreach website concept and audit report for this prospect. Open both for feed",
    "should_trigger": true,
    "target": "skill:rhize-outreach/review-outreach-package",
-   "top": "skill:rhize-outreach/review-outreach-email"
+   "top": "skill:rhize-outreach/review-outreach-package"
   },
   {
    "group": "eval",
    "id": "rhize-outreach/package-natural-email-negative",
-   "outcome": "false_trigger",
+   "outcome": "other_same_plugin",
    "prompt": "Review the outreach website concept and audit report for this prospect. Open both for feed",
    "should_trigger": false,
    "target": "skill:rhize-outreach/review-outreach-email",
-   "top": "skill:rhize-outreach/review-outreach-email"
+   "top": "skill:rhize-outreach/review-outreach-package"
   },
   {
    "group": "eval",
@@ -824,20 +824,20 @@
   {
    "group": "eval",
    "id": "rhize-outreach/email-message-paraphrase-fresh-positive",
-   "outcome": "silent",
+   "outcome": "hit",
    "prompt": "The site concept has been approved. Check the prospect message's sender, recipient, bookin",
    "should_trigger": true,
    "target": "skill:rhize-outreach/review-outreach-email",
-   "top": null
+   "top": "skill:rhize-outreach/review-outreach-email"
   },
   {
    "group": "eval",
    "id": "rhize-outreach/email-audit-context-fresh-positive",
-   "outcome": "wrong",
+   "outcome": "hit",
    "prompt": "Review the personalized email alongside the accepted audit package. Confirm the sender, re",
    "should_trigger": true,
    "target": "skill:rhize-outreach/review-outreach-email",
-   "top": "skill:rhize-ops/decision-premortem"
+   "top": "skill:rhize-outreach/review-outreach-email"
   },
   {
    "group": "eval",
@@ -1517,11 +1517,11 @@
   {
    "group": "eval",
    "id": "rhize-devflow/trigger-scroll-craft-pos",
-   "outcome": "silent",
+   "outcome": "hit",
    "prompt": "Use Scrollcraft for an original scroll-driven narrative on our launch page.",
    "should_trigger": true,
    "target": "skill:rhize-devflow/scroll-craft",
-   "top": null
+   "top": "skill:rhize-devflow/scroll-craft"
   },
   {
    "group": "eval",
@@ -2130,7 +2130,7 @@
    "group": "eval",
    "id": "rhize-tasks/opportunities-positive",
    "outcome": "silent",
-   "prompt": "Review the urgent unassigned Jira task opportunities that fit Tom's competencies.",
+   "prompt": "Review the urgent unassigned Jira task opportunities that fit the operator's competencies.",
    "should_trigger": true,
    "target": "skill:rhize-tasks/review-task-opportunities",
    "top": null
@@ -2418,7 +2418,7 @@
    "group": "long_negative",
    "id": "ln-001",
    "outcome": "silent",
-   "prompt": "getting this on the Vercel build for the Glenwood site, passes locally with pnpm build but",
+   "prompt": "getting this on the Vercel build for the Acme Homes site, passes locally with pnpm build b",
    "should_trigger": false,
    "target": null,
    "top": null
@@ -2454,7 +2454,7 @@
    "group": "long_negative",
    "id": "ln-005",
    "outcome": "fire",
-   "prompt": "Next.js hydration error showing up on only one page of the SJ Glass site and only in produ",
+   "prompt": "Next.js hydration error showing up on only one page of the Acme Glass site and only in pro",
    "should_trigger": false,
    "target": null,
    "top": "skill:rhize-devflow/sanity-development"
@@ -2481,7 +2481,7 @@
    "group": "long_negative",
    "id": "ln-008",
    "outcome": "silent",
-   "prompt": "can you help me reply to this. Andrew at SJ Glass sent it this morning: \"Hey Jim, saw the ",
+   "prompt": "can you help me reply to this. Derek at Acme Glass sent it this morning: \"Hey Sam, saw the",
    "should_trigger": false,
    "target": null,
    "top": null
@@ -2490,7 +2490,7 @@
    "group": "long_negative",
    "id": "ln-009",
    "outcome": "silent",
-   "prompt": "Draft a status update to Carla at Glenwood Homes. Things done this week: launched the new ",
+   "prompt": "Draft a status update to Renee at Acme Homes. Things done this week: launched the new Ceda",
    "should_trigger": false,
    "target": null,
    "top": null
@@ -2499,7 +2499,7 @@
    "group": "long_negative",
    "id": "ln-010",
    "outcome": "silent",
-   "prompt": "Diana from Nashville Cleaning Services emailed asking why the site isn't on page one yet w",
+   "prompt": "Marisol from Riverbend Cleaning Co. emailed asking why the site isn't on page one yet when",
    "should_trigger": false,
    "target": null,
    "top": null
@@ -2508,7 +2508,7 @@
    "group": "long_negative",
    "id": "ln-011",
    "outcome": "silent",
-   "prompt": "Write a firm but friendly note to a client who is 45 days late on an invoice for $4,200. I",
+   "prompt": "Write a firm but friendly note to a client who is 45 days late on an invoice for $3,600. I",
    "should_trigger": false,
    "target": null,
    "top": null
@@ -2517,7 +2517,7 @@
    "group": "long_negative",
    "id": "ln-012",
    "outcome": "silent",
-   "prompt": "Ray Conrad texted me a long list of changes for the Vamp Bites site and I need to turn it ",
+   "prompt": "Wes Talbot texted me a long list of changes for the Harbor Bait Co. site and I need to tur",
    "should_trigger": false,
    "target": null,
    "top": null
@@ -2535,7 +2535,7 @@
    "group": "long_negative",
    "id": "ln-014",
    "outcome": "silent",
-   "prompt": "Notes from the call with Tom this morning, turn them into a clean action list with owners:",
+   "prompt": "Notes from the call with Kai this morning, turn them into a clean action list with owners:",
    "should_trigger": false,
    "target": null,
    "top": null
@@ -2553,7 +2553,7 @@
    "group": "long_negative",
    "id": "ln-016",
    "outcome": "silent",
-   "prompt": "Wrote this up after the VBA board meeting, need it shorter and in a form I can paste into ",
+   "prompt": "Wrote this up after the Northside Youth League board meeting, need it shorter and in a for",
    "should_trigger": false,
    "target": null,
    "top": null
@@ -2571,7 +2571,7 @@
    "group": "long_negative",
    "id": "ln-018",
    "outcome": "silent",
-   "prompt": "thinking out loud about pricing. Current retainer clients pay between 1,500 and 4,000 a mo",
+   "prompt": "thinking out loud about pricing. Current retainer clients pay between 1,200 and 3,500 a mo",
    "should_trigger": false,
    "target": null,
    "top": null
@@ -2634,7 +2634,7 @@
    "group": "long_negative",
    "id": "ln-025",
    "outcome": "silent",
-   "prompt": "Review this middleware, I'm worried it's going to break the login redirect for the VBA coa",
+   "prompt": "Review this middleware, I'm worried it's going to break the login redirect for the Northsi",
    "should_trigger": false,
    "target": null,
    "top": null
@@ -2697,7 +2697,7 @@
    "group": "long_negative",
    "id": "ln-032",
    "outcome": "silent",
-   "prompt": "I need a Facebook ad for Glenwood Homes targeting first-time buyers in the Hendersonville ",
+   "prompt": "I need a Facebook ad for Acme Homes targeting first-time buyers in the Cedar Falls area. T",
    "should_trigger": false,
    "target": null,
    "top": null
@@ -2706,7 +2706,7 @@
    "group": "long_negative",
    "id": "ln-033",
    "outcome": "silent",
-   "prompt": "Write the 'About' section for the new Vamp Bites site. Ray started making soft plastic bas",
+   "prompt": "Write the 'About' section for the new Harbor Bait Co. site. Wes started making soft plasti",
    "should_trigger": false,
    "target": null,
    "top": null
@@ -2823,7 +2823,7 @@
    "group": "long_negative",
    "id": "ln-046",
    "outcome": "silent",
-   "prompt": "I'm building out the Gains Keeper idea, basically a lifting log where the app never makes ",
+   "prompt": "I'm building out the RepLog idea, basically a lifting log where the app never makes you ty",
    "should_trigger": false,
    "target": null,
    "top": null
@@ -2868,7 +2868,7 @@
    "group": "long_negative",
    "id": "ln-051",
    "outcome": "silent",
-   "prompt": "Tom's contractor hours for September were 74 but I budgeted 60. Client work billable to re",
+   "prompt": "Kai's contractor hours for October were 68 but I budgeted 55. Client work billable to reta",
    "should_trigger": false,
    "target": null,
    "top": null
@@ -2931,7 +2931,7 @@
    "group": "long_negative",
    "id": "ln-058",
    "outcome": "silent",
-   "prompt": "I want to add a preview mode for editors in Sanity so Carla's team can see unpublished cha",
+   "prompt": "I want to add a preview mode for editors in Sanity so Renee's team can see unpublished cha",
    "should_trigger": false,
    "target": null,
    "top": null
@@ -2985,7 +2985,7 @@
    "group": "long_negative",
    "id": "ln-064",
    "outcome": "silent",
-   "prompt": "Settle a debate with Tom: is it 'Wi-Fi' or 'WiFi' in client-facing copy? He says it doesn'",
+   "prompt": "Settle a debate with Kai: is it 'Wi-Fi' or 'WiFi' in client-facing copy? He says it doesn'",
    "should_trigger": false,
    "target": null,
    "top": null
@@ -3039,7 +3039,7 @@
    "group": "long_negative",
    "id": "ln-070",
    "outcome": "silent",
-   "prompt": "We're doing a company retreat (it's me, Tom and two contractors) in Wildwood in November. ",
+   "prompt": "We're doing a company retreat (it's me, Kai and two contractors) in Cape Ellis in December",
    "should_trigger": false,
    "target": null,
    "top": null
@@ -3048,7 +3048,7 @@
    "group": "long_negative",
    "id": "ln-071",
    "outcome": "silent",
-   "prompt": "Reply to Matt Mufalli. He wrote: \"We're getting quotes from two other SEO companies, one s",
+   "prompt": "Reply to Owen Fairbanks. He wrote: \"We're getting quotes from two other SEO companies, one",
    "should_trigger": false,
    "target": null,
    "top": null
@@ -3066,7 +3066,7 @@
    "group": "long_negative",
    "id": "ln-073",
    "outcome": "silent",
-   "prompt": "my head is full. things in flight: Glenwood Matterport embeds, FeneFAB redirects before th",
+   "prompt": "my head is full. things in flight: Acme Homes Matterport embeds, Pinecrest Windows redirec",
    "should_trigger": false,
    "target": null,
    "top": null
@@ -3135,21 +3135,21 @@
    "top": null
   }
  ],
- "rows_sha": "2c0b47555850efca",
+ "rows_sha": "8bdfd5009913e94d",
  "schema": 1,
  "summary": {
   "eval_negatives": {
-   "false_trigger": 5,
+   "false_trigger": 0,
    "n": 135,
    "other_cross_plugin": 0,
-   "other_same_plugin": 2,
-   "silent": 128
+   "other_same_plugin": 5,
+   "silent": 130
   },
   "eval_positives": {
-   "hit": 24,
+   "hit": 32,
    "n": 94,
-   "silent": 62,
-   "wrong": 8
+   "silent": 57,
+   "wrong": 5
   },
   "long_negatives": {
    "acceptable": 0,
