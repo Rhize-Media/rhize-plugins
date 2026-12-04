@@ -24,6 +24,16 @@ Invoke `/rhize-ad-research:setup` or `/rhize-ad-research:research` in Claude Cod
 
 Both hosts under one macOS user share `~/Library/Application Support/Rhize Ad Research/registry.json`, locks, and the selected private workspace. State stays outside installed packages. Different Macs have separate state; never sync a live registry or reuse someone else's OAuth session. The operator uses their own authorized login. The maintainer's host checks do not establish the operator's acceptance.
 
+## Where your data lives
+
+Both hosts under one macOS user share the same state; nothing lives in the installed package. Full list across plugins: the [cross-plugin index](../START-HERE.md#where-your-data-lives); machine-readable: the [setup-artifacts inventory](../rhize-core/docs/setup-artifacts.md).
+
+| Path | Override | Contents | Created by | Safe to delete? |
+| --- | --- | --- | --- | --- |
+| `~/Library/Application Support/Rhize Ad Research/` | none | `registry.json`, locks, `usage-telemetry/` (off by default) | `/rhize-ad-research:setup` | Only to reset; may hold client research |
+| your selected workspace | chosen at setup | Evidence exports | `/rhize-ad-research:research` | Your decision; client data |
+| `~/.local/share/rhize/ad-research/images/` | none | Collector image digest receipts | `scripts/agent_reach_public.py setup` | Yes; rerun setup |
+
 ## CLI protocol
 
 Resolve `<cli>` to the plugin's absolute `scripts/ad_research.py`. Quote paths. `ACCOUNT_ID` identifies the authorized Meta business/account context, not an Apify alias. Use a new workspace for Meta; never remap a legacy workspace. The host may need approval to write outside its working directories. Use the emitted absolute inbox path; macOS `/tmp` is a symlink and deliberately refused.

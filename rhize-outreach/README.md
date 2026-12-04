@@ -41,6 +41,16 @@ The local Codex graph handles research, brief, 2–3 connected website pages, a 
 
 The current background Codex executor has no browser, MCP, shell, or installed external skill-command access. It cannot run the UI/UX Pro Max design-system CLI or provide rendered-page browser evidence; that limitation stays visible and requires an actual human/tool-equipped review before claiming the site was visually verified. The current runtime has no GHL, Gmail/Workspace, Resend, Vercel publishing, or shared Supabase adapter. Do not provide credentials for these services to this plugin.
 
+## Where your data lives
+
+All state is under one fixed macOS folder, shared by Claude Code and Codex. Full list across plugins: the [cross-plugin index](../START-HERE.md#where-your-data-lives); machine-readable: the [setup-artifacts inventory](../rhize-core/docs/setup-artifacts.md).
+
+| Path | Override | Contents | Created by | Safe to delete? |
+| --- | --- | --- | --- | --- |
+| `~/Library/Application Support/Rhize Outreach/config.json` | none | Installation config | `/rhize-outreach:setup` | Yes; rerun setup |
+| `~/Library/Application Support/Rhize Outreach/data/` | none | Local workspace data, artifacts, database | `/rhize-outreach:setup`, `/rhize-outreach:run` | Only when you no longer need the work |
+| `~/Library/Application Support/Rhize Outreach/source/<commit>/` | none | Pinned runtime checkout | `/rhize-outreach:setup` | Yes; setup refetches |
+
 ## Files and support
 
 - `assets/setup-wizard.html` is served only on loopback with a random, per-run token and same-origin checks.

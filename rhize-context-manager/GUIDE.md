@@ -168,6 +168,18 @@ near its end shows as `refresh_expiry_soon` without failing the weekly check.
   ambiguous — you can always read back exactly what was dropped and why.
   *Example: "Why was today's harvest only two entries?" → open that day's filter report.*
 
+## Where your data lives
+
+Context Manager stores what it learns about your sessions in your home folder. It can contain prompt text, so keep it private.
+
+| Folder | What's in it | Safe to delete? |
+| --- | --- | --- |
+| `~/.claude/context-manager/` | Skill maps, suggestion log, refinement queue | Yes; maps rebuild |
+| `~/.claude/rhize-context-manager/` | Your stack settings and experiments | Yes; rerun `/context-setup` |
+| `~/.local/share/rhize/` | Opt-in pilots: typed decisions, workflow selection, memory previews | Yes; turns history off |
+
+Override variables and the commands that create each folder: [README](README.md#where-your-data-lives).
+
 ## Tips
 
 - After installing a plugin, run `python3 rhize-context-manager/scripts/build_local_skill_map.py`

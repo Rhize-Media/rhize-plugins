@@ -4,6 +4,8 @@
 
 ### Added
 
+- _2026-12-04_ version bump — 1.1.2 → 1.1.3 (patch); marketplace 2.134.0 → 2.134.1.
+- Document every user-data folder in a "Where your data lives" section (README + GUIDE: path, override variable, contents, creating command, safe to delete) and re-render `docs/setup-artifacts.md` with the newly declared plugin folders. No runtime behavior changes.
 - _2026-12-04_ version bump — 1.1.1 → 1.1.2 (patch); marketplace 2.133.7 → 2.133.8.
 - Removed private names and identifiers from docs.
 - _2026-12-01_ version bump — 1.1.0 → 1.1.1 (patch); marketplace 2.133.0 → 2.133.1.

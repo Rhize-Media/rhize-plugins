@@ -68,6 +68,18 @@ it reads the explicitly selected local history or candidate manifest and writes 
 proposal/ledger path. No plugin-level configuration is needed beyond having a working `rhize-skill`
 somewhere this plugin can find it.
 
+## Where your data lives
+
+Every default is under your home directory, so Claude Code and Codex on the same machine use the same folders; nothing depends on the current directory. Nothing is created at install time. Full list across plugins: the [cross-plugin index](../START-HERE.md#where-your-data-lives); machine-readable: the [setup-artifacts inventory](../rhize-core/docs/setup-artifacts.md).
+
+| Path | Override | Contents | Created by | Safe to delete? |
+| --- | --- | --- | --- | --- |
+| `~/.claude/procedural-memory/candidate-queue.jsonl` | `PROCEDURAL_MEMORY_CANDIDATE_QUEUE` (Bash hook) | Promotion candidates noticed during sessions | PostToolUse and SessionEnd hooks | Yes; loses pending candidates |
+| `~/.local/share/rhize/functionize/` | `RHIZE_FUNCTIONIZE_CAPTURE_DIR`; off with `RHIZE_FUNCTIONIZE_CAPTURE=0` | Bounded capture of repeated pipelines | functionize capture hook | Yes |
+| `~/.rhize/procedural-memory/runs/` | none | Per-run records | `rhize-skill` runtime via the launcher | Yes |
+
+The verified-artifact registry itself belongs to the external `rhize-skill` runtime; see its own documentation for its store.
+
 ## How the CLI is resolved (portability)
 
 `rhize-plugins` is distributed to more than one machine; a hardcoded path to one person's

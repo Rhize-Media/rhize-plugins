@@ -6,6 +6,8 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-04_ version bump — 0.5.1 → 0.5.2 (patch); marketplace 2.134.10 → 2.134.11.
+- Document every user-data folder in a "Where your data lives" section (README + GUIDE: path, override variable, contents, creating command, safe to delete). No runtime behavior changes.
 - _2026-09-04_ version bump — 0.5.0 → 0.5.1 (patch); marketplace 2.61.1 → 2.61.2.
 - _2026-09-03_ version bump — 0.4.4 → 0.5.0 (minor); marketplace 2.60.0 → 2.61.0.
 - Setup and doctor bootstrap a pinned-tag checkout of the runtime from the new

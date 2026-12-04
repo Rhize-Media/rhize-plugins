@@ -4,6 +4,8 @@
 
 ### Added
 
+- _2026-12-04_ version bump — 0.2.1 → 0.2.2 (patch); marketplace 2.134.7 → 2.134.8.
+- Document every user-data folder in a "Where your data lives" section (README + GUIDE: path, override variable, contents, creating command, safe to delete). No runtime behavior changes.
 - _2026-10-23_ version bump — 0.2.0 → 0.2.1 (patch); marketplace 2.112.0 → 2.112.1.
 
 ### Fixed

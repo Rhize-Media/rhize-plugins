@@ -29,6 +29,17 @@ There's nothing to set up before using rhize-core — `/rhize-core:setup` **is**
 Run it whenever you install a new Rhize plugin, want to review which guardrail hooks are active
 in a project, or want to refresh evaluation baselines.
 
+## Where your data lives
+
+Setup keeps its own records in your home folder, never in the plugin.
+
+| Folder | What's in it | Safe to delete? |
+| --- | --- | --- |
+| `~/.rhize/evals/` | Evaluation settings, signing key and receipts | Receipts yes; keep `hmac.key` |
+| `~/.rhize/setup/runs/` | History of each setup run | Yes |
+
+Override variables and the commands that create each folder: [README](README.md#where-your-data-lives).
+
 ## Commands Reference
 
 ### /setup
