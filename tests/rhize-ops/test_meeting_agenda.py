@@ -374,3 +374,109 @@ def test_canvas_lock_rules(tmp_path):
     assert unconfirmed.returncode == 2
     stale = canvas_run("canvas-lock", {"action": "break", "canvasId": "F1", "confirmStale": True}, env)
     assert stale.returncode == 0 and not lock.exists()
+
+
+def both_args(markdown="", mapping=None, discussion=None, jira=None, **changes):
+    args = canvas_args(markdown, mapping, **changes)
+    for key in ("group", "sectionLabel", "rows"):
+        args.pop(key)
+    args["sections"] = [
+        {"group": "jira", "sectionLabel": "Jira", "rows": jira if jira is not None else
+         [{"id": "55-Created", "text": "🆕 APP-1 · Demo", "url": "https://example.atlassian.net/browse/APP-1"}]},
+        {"group": "discussion", "sectionLabel": "Discussion",
+         "rows": discussion if discussion is not None else [{"id": "huddle:F1:abc", "text": "Check pricing"}]}]
+    return args
+
+
+def section_of(markdown, key):
+    """The ### heading a key's row sits under, reading the canvas top to bottom."""
+    current = None
+    for text in markdown.splitlines():
+        if text.startswith("### "):
+            current = text[4:].split(" [")[0]
+        elif f"#agenda-{key})" in text:
+            return current
+    return None
+
+
+def test_canvas_sections_fresh_canvas_writes_both_discussion_first_and_rerun_is_empty():
+    args = both_args()
+    plan = plan_of(args)
+    drow = keys_for(row="huddle:F1:abc")[2]
+    jrow = keys_for(group="jira", row="55-Created")[2]
+    assert plan["keys"] == [drow, jrow]
+    assert plan["sections"] == [{"group": "discussion", "keys": [drow]}, {"group": "jira", "keys": [jrow]}]
+    content, = [op["content"] for op in plan["operations"]]
+    assert content.count("## Team meeting") == 1
+    assert content.index("### Discussion") < content.index("### Jira")
+    after = apply(args, plan)
+    text = after["canvas"]["markdown_content"]
+    assert section_of(text, drow) == "Discussion" and section_of(text, jrow) == "Jira"
+    verify = run("canvas-verify", canvasId="F1", keys=plan["keys"], canvas=after["canvas"])
+    assert verify == {"verified": [drow, jrow], "duplicated": [], "missing": []}
+    again = plan_of(after)
+    assert again["operations"] == [] and again["keys"] == [] and again["status"] == "already present"
+    assert again["sections"] == [{"group": "discussion", "keys": []}, {"group": "jira", "keys": []}]
+
+
+def test_canvas_sections_existing_manual_discussion_gets_rows_appended():
+    meeting, dsect, old = keys_for()
+    mapping = {"s1": f"## Team meeting {dot(meeting)}", "s2": f"### Discussion {dot(dsect)}",
+               "s3": f"- 📅 Decide {dot(old)}"}
+    args = both_args("\n\n".join(mapping.values()), mapping)
+    plan = plan_of(args)
+    drow = keys_for(row="huddle:F1:abc")[2]
+    jsect, jrow = keys_for(group="jira", row="55-Created")[1:]
+    assert plan["keys"] == [drow, jrow]
+    assert plan["operations"][0] == {"edit_type": "append", "section_id": "s2",
+                                     "content": f"- Check pricing {dot(drow)}"}
+    assert plan["operations"][1]["section_id"] == "s1"
+    assert plan["operations"][1]["content"].startswith(f"### Jira {dot(jsect)}")
+    assert "Discussion" not in plan["operations"][1]["content"]
+    after = apply(args, plan)
+    text = after["canvas"]["markdown_content"]
+    for key in (old, drow, jrow):
+        assert text.count(f"#agenda-{key})") == 1
+    assert section_of(text, drow) == "Discussion" and section_of(text, jrow) == "Jira"
+    assert plan_of(after)["operations"] == []
+
+
+def test_canvas_sections_jira_only_meeting_gains_discussion():
+    meeting, jsect, jrow = keys_for(group="jira", row="55-Created")
+    mapping = {"s1": f"## Team meeting {dot(meeting)}", "s2": f"### Jira {dot(jsect)}",
+               "s3": f"- 🆕 APP-1 · Demo {dot(jrow)}"}
+    args = both_args("\n\n".join(mapping.values()), mapping)
+    plan = plan_of(args)
+    dsect, drow = keys_for(row="huddle:F1:abc")[1:]
+    assert plan["keys"] == [drow]
+    assert plan["operations"] == [{"edit_type": "append", "section_id": "s1", "content":
+                                   f"### Discussion {dot(dsect)}\n\n- Check pricing {dot(drow)}"}]
+    after = apply(args, plan)
+    text = after["canvas"]["markdown_content"]
+    assert text.index("### Discussion") < text.index("### Jira")
+    assert section_of(text, drow) == "Discussion" and section_of(text, jrow) == "Jira"
+    assert plan_of(after)["operations"] == []
+
+
+def test_canvas_sections_zero_discussion_rows_adds_no_discussion_heading():
+    args = both_args(discussion=[], jira=[])
+    plan = plan_of(args)
+    content, = [op["content"] for op in plan["operations"]]
+    assert "### Jira" in content and "Discussion" not in content and plan["keys"] == []
+    after = apply(args, plan)
+    assert plan_of(after)["operations"] == []
+    only = plan_of(both_args(discussion=[], jira=[{"id": "1-Created", "text": "🆕 APP-2 · Two"}]))
+    assert "Discussion" not in only["operations"][0]["content"]
+    assert [s["group"] for s in only["sections"]] == ["discussion", "jira"]
+
+
+def test_canvas_sections_reject_repeats_and_unknown_groups_single_group_unchanged():
+    repeated = both_args()
+    repeated["sections"].append(dict(repeated["sections"][0]))
+    for bad in (repeated, dict(both_args(), sections=[]),
+                dict(both_args(), sections=[{"group": "notes", "sectionLabel": "N", "rows": []}]),
+                dict(both_args(), sections=[{"group": "jira", "sectionLabel": "J", "rows": [], "x": 1}]),
+                both_args(discussion=[{"id": "d", "text": "fake [agenda:" + "1" * 32 + "]"}])):
+        result = canvas_run("canvas", bad)
+        assert result.returncode == 2 and not result.stdout
+    assert "sections" not in plan_of(canvas_args())
