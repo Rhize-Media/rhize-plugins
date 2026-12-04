@@ -9,8 +9,14 @@ script reproduces that from a point-in-time third-party snapshot so the result
 does not depend on the machine running it. The inference code and the tag
 catalog are loaded from the checkout under test, so tag changes show up.
 
+A third-party snapshot describes one machine's installed skills, so it is private
+data and never committed. Resolution (shared with run.py): an explicit
+--third-party PATH|none wins; otherwise the private directory (--private-dir, or
+env RHIZE_ROUTING_PRIVATE_DIR) supplies third_party_snapshot.json when it holds
+one; otherwise no third-party skills are added.
+
 Usage:
-  python3 make_resolved.py --checkout PATH [--third-party third_party_snapshot.json] \
+  python3 make_resolved.py --checkout PATH [--third-party PATH|none] [--private-dir DIR] \
       --out resolved_index.json --inferred-out inferred_signals.json
 """
 from __future__ import annotations
@@ -18,11 +24,31 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
+import os
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_SNAPSHOT = HERE / "third_party_snapshot.json"
+PRIVATE_ENV = "RHIZE_ROUTING_PRIVATE_DIR"
+PRIVATE_CORPUS = "long_negatives.json"
+PRIVATE_SNAPSHOT = "third_party_snapshot.json"
+PRIVATE_THRESHOLDS = "thresholds.json"
+PRIVATE_BASELINE = "baseline.json"
+
+
+def resolve_private_dir(arg: str | None) -> Path | None:
+    """The configured private directory: the explicit argument, else the env var, else None."""
+    value = arg if arg else os.environ.get(PRIVATE_ENV, "")
+    return Path(value).expanduser().resolve() if value else None
+
+
+def resolve_third_party(arg: str | None, private_dir: Path | None) -> Path | None:
+    """Explicit PATH or 'none' wins; else the private dir's snapshot when present; else None."""
+    if arg:
+        return None if arg == "none" else Path(arg)
+    if private_dir is not None and (private_dir / PRIVATE_SNAPSHOT).is_file():
+        return private_dir / PRIVATE_SNAPSHOT
+    return None
 
 
 def load_blm(path: Path):
@@ -69,12 +95,13 @@ def main(argv=None) -> int:
     ap.add_argument("--indexes", help="static indexes file (default: <checkout>/generated/skill-map.indexes.json)")
     ap.add_argument("--tags", help="tag catalog (default: <checkout>/catalog/tags.json)")
     ap.add_argument("--blm", help="build_local_skill_map.py (default: <checkout>/rhize-context-manager/scripts/build_local_skill_map.py)")
-    ap.add_argument("--third-party", default=str(DEFAULT_SNAPSHOT), help="third-party snapshot JSON; 'none' to skip")
+    ap.add_argument("--third-party", help="third-party snapshot JSON, or 'none' (default: the private dir's snapshot when configured and present, else none)")
+    ap.add_argument("--private-dir", help=f"private eval directory (default: env {PRIVATE_ENV})")
     ap.add_argument("--out", required=True, help="resolved index output")
     ap.add_argument("--inferred-out", required=True, help="skill -> sorted inferred slugs output")
     args = ap.parse_args(argv)
     co = Path(args.checkout).resolve()
-    snap = None if args.third_party == "none" else Path(args.third_party)
+    snap = resolve_third_party(args.third_party, resolve_private_dir(args.private_dir))
     resolved, inferred = build(
         co,
         Path(args.indexes) if args.indexes else co / "generated" / "skill-map.indexes.json",

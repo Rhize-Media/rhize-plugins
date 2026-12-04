@@ -1,0 +1,89 @@
+{
+ "note": "AUTHORED, synthetic public sample for the routing harness (no real people, companies, places or figures). Each row states its expected routing decision: `expected` null means no skill may fire; a skill id means exactly that skill must be the top route. Your own corpus built from your own sessions lives in a private directory (see README.md), never here.",
+ "rows": [
+  {
+   "id": "ln-sample-01-email",
+   "kind": "everyday-writing",
+   "prompt": "I need to write a short, friendly email to my neighbour letting them know that a parcel addressed to them was left at my door by mistake this morning. I want to say I am happy to hold on to it until they get home, mention that I will be in most of the evening, and ask whether they would prefer me to leave it on their porch instead. Please keep it warm but brief, no more than five or six sentences, and avoid sounding formal.",
+   "expected": null
+  },
+  {
+   "id": "ln-sample-02-trip",
+   "kind": "travel",
+   "prompt": "Help me plan a relaxed three-day weekend trip by train to a mid-sized coastal town. I like walking, small museums and trying local bakeries, but I do not enjoy crowded tourist attractions or long queues. Suggest a rough plan for each day with a morning, afternoon and evening idea, a couple of rainy-day alternatives, and a short packing list for mild spring weather. I will be travelling alone and would rather not rent a car.",
+   "expected": null
+  },
+  {
+   "id": "ln-sample-03-recipe",
+   "kind": "cooking",
+   "prompt": "Can you give me a simple weeknight recipe for a vegetable soup that uses carrots, potatoes, an onion, a tin of chopped tomatoes and whatever dried herbs are usually in a kitchen cupboard? I would like quantities for four portions, the steps in order, roughly how long each step takes, and a tip for making it a little more filling without adding meat. It should be something a beginner can make in one pot in under an hour.",
+   "expected": null
+  },
+  {
+   "id": "ln-sample-04-todo-bug",
+   "kind": "generic-bug-report",
+   "prompt": "In my small practice to-do list app, when I tick a task as done and then refresh the page, the task comes back unticked. Adding and deleting tasks both survive a refresh, so storage generally works. The checkbox click handler updates the item in memory and re-renders the list. What are the most likely reasons only the completed state is lost, and in what order should I check them? Please explain the reasoning in plain terms rather than writing the whole app for me.",
+   "expected": null
+  },
+  {
+   "id": "ln-sample-05-birthday",
+   "kind": "personal-planning",
+   "prompt": "I am organising a small birthday picnic in a park for about ten adults and four young children next month. Help me put together a checklist covering food that travels well, drinks, simple games for the kids, what to bring in case it gets windy or starts to drizzle, and a rough timeline for the afternoon from setting up to packing away. Keep the budget modest and assume nobody has any special dietary needs.",
+   "expected": null
+  },
+  {
+   "id": "ln-sample-06-budget",
+   "kind": "personal-finance",
+   "prompt": "I would like a simple way to track my monthly household spending in a plain spreadsheet. Suggest sensible categories such as groceries, utilities, transport and leisure, explain how to set up a column for planned amounts next to actual amounts, and describe one or two easy formulas to show the difference at the end of the month. I am not looking for investment advice, just a clear structure that a non-expert can keep up with every week.",
+   "expected": null
+  },
+  {
+   "id": "ln-sample-07-study",
+   "kind": "learning",
+   "prompt": "I am starting to learn basic conversational Spanish in my spare time, with about twenty minutes a day available. Please suggest a realistic four-week study routine that mixes listening, speaking out loud, a little vocabulary review and short writing exercises. Include ideas for keeping it fun, how to notice progress, and what to do on days when I only have five minutes. I am a complete beginner and have no textbook yet.",
+   "expected": null
+  },
+  {
+   "id": "ln-sample-08-garden",
+   "kind": "home-and-garden",
+   "prompt": "My small balcony gets direct sun for only about three hours in the morning. I would like to grow a few herbs and maybe one or two easy vegetables in pots this summer. Which plants are likely to cope with that amount of light, what size of containers should I use, how often should I water during warm weeks, and what common beginner mistakes should I avoid? Please keep the answer practical and short.",
+   "expected": null
+  },
+  {
+   "id": "ln-sample-09-meeting-notes",
+   "kind": "everyday-writing",
+   "prompt": "Please turn these rough notes into a tidy summary I can send to the rest of our book club: we picked the next novel, agreed to meet on the first Thursday of the month, someone offered to host, we will each bring a snack, and we want to try a shorter discussion of about an hour. Write it as a short, friendly message with the decisions listed clearly at the top and nothing invented beyond what the notes say.",
+   "expected": null
+  },
+  {
+   "id": "ln-sample-10-fitness",
+   "kind": "health-and-routine",
+   "prompt": "I want to build a gentle morning stretching routine that takes about ten minutes and needs no equipment. I sit at a desk most of the day and often feel stiff in my neck, shoulders and lower back. Describe six to eight simple stretches in a sensible order, how long to hold each one, and a reminder of what to avoid if something feels painful. This is general wellbeing, not a response to any injury.",
+   "expected": null
+  },
+  {
+   "id": "ln-sample-11-story",
+   "kind": "creative-writing",
+   "prompt": "Write the opening paragraph of a cosy short story for children aged about seven. It should introduce a curious hedgehog who lives under an old garden shed and discovers a mysterious glowing pebble one autumn evening. Use simple vocabulary, a gentle sense of wonder, and end the paragraph on a small question that makes the reader want to continue. Around one hundred and fifty words is perfect.",
+   "expected": null
+  },
+  {
+   "id": "ln-sample-12-moving",
+   "kind": "personal-planning",
+   "prompt": "I am moving into a new flat in six weeks and keep forgetting things. Please make me a week-by-week checklist that covers sorting and decluttering, ordering boxes, updating my address with the usual places, arranging for utilities to be switched over, packing room by room, and what to keep in an essentials bag for the first night. Assume a one-bedroom flat and that friends will help on the day.",
+   "expected": null
+  },
+  {
+   "id": "ln-sample-13-vault-template",
+   "kind": "named-skill-control",
+   "prompt": "Create a meeting notes template for my Obsidian vault. It should have frontmatter properties for the date, the attendees and a status field, then sections for the agenda, the discussion, decisions made and follow-up actions with checkboxes. Keep the headings short and leave placeholder text in each section so I can see where things go when I start a new note from it.",
+   "expected": "skill:obsidian-second-brain/vault-templates"
+  },
+  {
+   "id": "ln-sample-14-frontend-polish",
+   "kind": "named-skill-control",
+   "prompt": "Help with frontend design and UI polish for our existing practice dashboard page. The cards feel cramped, the spacing between sections is inconsistent, and the buttons do not look clickable enough. Suggest a cleaner layout, a calmer spacing scale and clearer button states, keeping the current colours and components rather than redesigning everything from scratch.",
+   "expected": "skill:rhize-devflow/frontend-development"
+  }
+ ]
+}

@@ -42,20 +42,19 @@ def test_blocks_are_stored_verbatim_with_no_length_cap(tmp_path: Path) -> None:
     assert summary["blocks"] == 4  # empty-body heading dropped
     assert summary["appended"] == 4
     rows = load(queue)
-    by_title = {r["pattern"].split(" — ")[0]: r for r in rows}
 
-    long = by_title["Codex Harness"]  # title itself contains " — "; check the full pattern instead
-    long = next(r for r in rows if r["pattern"].startswith("Codex Harness — exec output truncates"))
+    # the title itself contains " — ", so match on the full pattern prefix
+    long = next(r for r in rows if r["pattern"].startswith("Example Tool — command output truncates"))
     assert len(long["pattern"]) > 550
     assert long["pattern"].startswith(
-        "Codex Harness — exec output truncates at ~41KB (read narrow ranges) — *~219,199 tokens/session saved* In Codex sessions"
+        "Example Tool — command output truncates at ~40KB (read narrow ranges) — *~123,456 tokens/session saved* In this synthetic example"
     )
     assert long["pattern"].endswith("padding padding padding.")
-    assert long["est_savings"] == 219199
+    assert long["est_savings"] == 123456
 
-    zsh = next(r for r in rows if r["pattern"].startswith("Shell Gotchas (zsh)"))
-    assert "ABORTS the whole command. Guard with a literal-safe path" in zsh["pattern"]
-    assert zsh["est_savings"] == 600
+    shell = next(r for r in rows if r["pattern"].startswith("Example Shell Gotcha"))
+    assert "ABORTS the whole command. Guard with a literal-safe path" in shell["pattern"]
+    assert shell["est_savings"] == 600
 
     no_savings = next(r for r in rows if r["pattern"].startswith("A block with no savings line"))
     assert no_savings["pattern"] == "A block with no savings line — Body only, indented, two lines that must be joined with a single space."
@@ -93,7 +92,7 @@ def test_rows_restored_from_a_harvest_log_are_not_reingested(tmp_path: Path) -> 
         "ts": "2026-08-26T18:16:56Z",
         "source": "headroom-learn",
         "repo": "rhize-plugins",
-        "pattern": "Shell Gotchas (zsh) — *~600 tokens/session saved* A differently joined body.",
+        "pattern": "Example Shell Gotcha — *~600 tokens/session saved* A differently joined body.",
         "est_savings": 600,
         "target_skill": None,
         "status": "pending",
@@ -105,7 +104,7 @@ def test_rows_restored_from_a_harvest_log_are_not_reingested(tmp_path: Path) -> 
     assert result.returncode == 0, result.stderr
     summary = json.loads(result.stdout)
     assert summary["appended"] == 3 and summary["duplicates_skipped"] == 1
-    assert not any(r["pattern"].startswith("Shell Gotchas (zsh)") for r in load(queue)[1:])
+    assert not any(r["pattern"].startswith("Example Shell Gotcha") for r in load(queue)[1:])
 
 
 def test_dry_run_writes_nothing(tmp_path: Path) -> None:

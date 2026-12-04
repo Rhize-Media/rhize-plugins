@@ -51,7 +51,7 @@ A record becomes at most one case. The first matching type wins, in this order.
 
 | Condition | Blocker name |
 |---|---|
-| The routing harness passes on the candidate (`run.py --checkout C --check baseline.json`). | `harness` |
+| The routing harness passes on the candidate (`run.py --checkout C --check baseline.json`, plus `--private` when a private corpus is configured). | `harness` |
 | At least 10 discordant cases. | `minDiscordant` |
 | A one-sided exact sign test favors the candidate with p <= 0.05, and wins > losses. | `signTest` |
 | The candidate's silence-negative fire count is no higher than the baseline's. | `silenceFireCount` |
@@ -93,7 +93,9 @@ real_traffic.py dev-report --root R --baseline-checkout B --out REPORT [--transc
 
 **Harness status.** `evaluate` needs the harness result, from one of two sources:
 
-- `--run-harness` runs `python3 evals/skill-map-routing/run.py --checkout C --check evals/skill-map-routing/baseline.json --out <tmp>` on the candidate checkout (the manifest's own, or `--candidate-checkout`). It first checks that the checkout is still at the frozen HEAD and diff, and reports `candidate_mismatch` if not.
+- `--run-harness` runs `python3 evals/skill-map-routing/run.py --checkout C --check evals/skill-map-routing/baseline.json --out <tmp>` on the candidate checkout (the manifest's own, or `--candidate-checkout`). When `RHIZE_ROUTING_PRIVATE_DIR` is set it appends `--private`, so the private suite reads its corpus and baseline from that directory as an additional gate (a set directory without a corpus fails). It first checks that the checkout is still at the frozen HEAD and diff, and reports `candidate_mismatch` if not.
+
+**Two harness suites.** The public suite (authored long negatives, committed baseline and thresholds) always runs and is mandatory. The private suite is each user's own corpus, built from their own sessions with `evals/skill-map-routing/private_corpus.py` (prompts are redacted before storage) and kept in an untracked directory outside any git repo, by convention `~/.local/share/rhize/evals/skill-map-routing/`; only its path is stored, in private config (`RHIZE_ROUTING_PRIVATE_DIR`). Run the private gate on a candidate commit before a routing change is released: `python3 evals/skill-map-routing/run.py --checkout C --private --check`. See `evals/skill-map-routing/README.md`.
 - `--harness-result FILE` reads a small JSON file with `exitCode` (0 means pass), or `passed` (boolean), or `status` (`pass` or `fail`). An optional `candidateDiffSha256` binds it to the manifest's `diffSha256`; a mismatch counts as `candidate_mismatch`. The two options are mutually exclusive.
 
 Anything other than `pass` (`fail`, `candidate_mismatch`, `invalid_result`, `unavailable`, `not_run`) blocks `keep`.
@@ -226,6 +228,7 @@ Choose at most 3 changes that the queue signals and the dev report support, each
 
 STEP 4. RUN THE ROUTING HARNESS ON EACH CANDIDATE
 python3 "$REPO/evals/skill-map-routing/run.py" --checkout "$OUT/worktrees/$N" --check "$REPO/evals/skill-map-routing/baseline.json" --out "$(mktemp -d)"
+If RHIZE_ROUTING_PRIVATE_DIR is set, add --private to that command so the private suite also gates.
 A non-zero exit means the candidate failed. Remove its worktree, keep its branch, and record it as dropped with reason harness_failed. Do not freeze it.
 
 STEP 5. FREEZE EACH REMAINING CANDIDATE
