@@ -228,16 +228,37 @@ def canvas_text(value):
     return value
 
 
+SECTION_ORDER = ("discussion", "jira")
+
+
+def canvas_sections(data):
+    """The requested sections in canonical order: `sections`, or the single legacy `group`."""
+    if "sections" not in data:
+        return [{"group": data["group"], "sectionLabel": data["sectionLabel"], "rows": data["rows"]}], False
+    sections = data["sections"]
+    if not isinstance(sections, list) or not sections:
+        raise ValueError("No agenda sections")
+    by_group = {}
+    for item in sections:
+        if set(item) - {"group", "sectionLabel", "rows"}:
+            raise ValueError("Unknown section key")
+        group = item["group"]
+        if group not in SECTION_ORDER or group in by_group:
+            raise ValueError("Unknown or repeated agenda section")
+        if not isinstance(item["rows"], list):
+            raise TypeError("Section rows must be a list")
+        by_group[group] = {"group": group, "sectionLabel": item["sectionLabel"], "rows": item["rows"]}
+    return [by_group[g] for g in SECTION_ORDER if g in by_group], True
+
+
 def canvas_update(data):
     text, mapping = canvas_read(data)
-    group = data["group"]
-    if group not in ("discussion", "jira"):
+    requested, multi = canvas_sections(data)
+    if requested[0]["group"] not in SECTION_ORDER:
         raise ValueError("Unknown agenda section")
     # Same derivation as docs_update, so both providers agree on every key.
     meeting_anchor = anchor(data["seriesId"], instant(data["originalStart"]).isoformat())
-    section_anchor = anchor(meeting_anchor, group)
     meeting = meeting_anchor[len("agenda_"):][:32]
-    section = section_anchor[len("agenda_"):][:32]
     home = data["canvasUrl"]
     if not isinstance(home, str) or not re.fullmatch(r"https://[^\s<>()\[\]#]+", home):
         raise ValueError("Invalid canvas URL")
@@ -256,54 +277,70 @@ def canvas_update(data):
             raise ValueError("Ambiguous agenda anchor")
         return found[0]
 
-    pending, seen = [], set()
-    for row in data["rows"]:
-        if not row["id"]:
-            raise ValueError("Missing row ID")
-        if row["id"] in seen:
-            raise ValueError("Duplicate row ID")
-        seen.add(row["id"])
-        key = tag_key(section_anchor, row["id"])
-        if not present(key):
-            pending.append((key, row))
-    has_meeting, has_section = present(meeting), present(section)
-    result = {"conflicts": [{"key": k, "count": n} for k, n in conflicts.items()],
-              "warnings": warnings}
-    if not pending and (group != "jira" or has_section):
-        return {"operations": [], "keys": [], **result, "status": "already present"}
-    rows = []
-    for key, row in pending:
+    def row_line(key, row):
         value = canvas_text(row["text"])
         url = row.get("url")
         if url:
             if not re.fullmatch(r"https://[^\s<>()\[\]]+", url) or "#agenda-" in url:
                 raise ValueError("Invalid task URL")
             label = value.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
-            rows.append(f"- [{label}]({url}) {marker(home, key)}")
+            return f"- [{label}]({url}) {marker(home, key)}"
+        return f"- {value} {marker(home, key)}"
+
+    planned = []
+    for item in requested:
+        section_anchor = anchor(meeting_anchor, item["group"])
+        section = section_anchor[len("agenda_"):][:32]
+        pending, seen = [], set()
+        for row in item["rows"]:
+            if not row["id"]:
+                raise ValueError("Missing row ID")
+            if row["id"] in seen:
+                raise ValueError("Duplicate row ID")
+            seen.add(row["id"])
+            key = tag_key(section_anchor, row["id"])
+            if not present(key):
+                pending.append((key, row))
+        has_section = present(section)
+        # A section is written when it has new rows; an empty Jira recap still gets its heading once.
+        if pending or (item["group"] == "jira" and not has_section):
+            planned.append((item, section, pending, has_section))
+    has_meeting = present(meeting)
+    result = {"conflicts": [{"key": k, "count": n} for k, n in conflicts.items()],
+              "warnings": warnings}
+    written = {item["group"]: [k for k, _ in pending] for item, _, pending, _ in planned}
+    extra = {"sections": [{"group": item["group"], "keys": written.get(item["group"], [])}
+                          for item in requested]} if multi else {}
+    if not planned:
+        return {"operations": [], "keys": [], **extra, **result, "status": "already present"}
+    operations, fresh = [], []
+    for item, section, pending, has_section in planned:
+        body = "\n".join(row_line(key, row) for key, row in pending)
+        if has_section:
+            operations.append({"edit_type": "append", "section_id": locate(section), "content": body})
         else:
-            rows.append(f"- {value} {marker(home, key)}")
-    body = "\n".join(rows)
-    heading = f"### {canvas_text(data['sectionLabel'])} {marker(home, section)}"
-    if has_section:
-        operation = {"edit_type": "append", "section_id": locate(section), "content": body}
-    elif has_meeting:
-        content = heading + ("\n\n" + body if body else "")
-        operation = {"edit_type": "append", "section_id": locate(meeting), "content": content}
-    else:
-        content = (f"## {canvas_text(data['meetingLabel'])} {marker(home, meeting)}\n\n" + heading
-                   + ("\n\n" + body if body else ""))
-        newest = next((sid for sid, value in mapping.items()
-                       if re.match(r"## [^\n]*(\[agenda:|#agenda-[0-9a-f]{32}\))", (value or "").lstrip())),
-                      None)
-        if newest:
-            operation = {"edit_type": "prepend", "section_id": newest, "content": content}
-        elif mapping:
-            # Slack rejects an append without a section, so anchor a first meeting to the last one.
-            last = max(mapping, key=lambda sid: text.rfind(mapping[sid]) if mapping[sid] else -1)
-            operation = {"edit_type": "append", "section_id": last, "content": content}
+            heading = f"### {canvas_text(item['sectionLabel'])} {marker(home, section)}"
+            fresh.append(heading + ("\n\n" + body if body else ""))
+    if fresh:
+        # New sections travel together under the meeting heading, Discussion before Jira.
+        content = "\n\n".join(fresh)
+        if has_meeting:
+            operations.append({"edit_type": "append", "section_id": locate(meeting), "content": content})
         else:
-            operation = {"edit_type": "append", "content": content}
-    return {"operations": [operation], "keys": [k for k, _ in pending], **result}
+            content = f"## {canvas_text(data['meetingLabel'])} {marker(home, meeting)}\n\n" + content
+            newest = next((sid for sid, value in mapping.items()
+                           if re.match(r"## [^\n]*(\[agenda:|#agenda-[0-9a-f]{32}\))", (value or "").lstrip())),
+                          None)
+            if newest:
+                operations.append({"edit_type": "prepend", "section_id": newest, "content": content})
+            elif mapping:
+                # Slack rejects an append without a section, so anchor a first meeting to the last one.
+                last = max(mapping, key=lambda sid: text.rfind(mapping[sid]) if mapping[sid] else -1)
+                operations.append({"edit_type": "append", "section_id": last, "content": content})
+            else:
+                operations.append({"edit_type": "append", "content": content})
+    keys = [k for _, _, pending, _ in planned for k, _ in pending]
+    return {"operations": operations, "keys": keys, **extra, **result}
 
 
 def canvas_verify(data):

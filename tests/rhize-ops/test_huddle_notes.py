@@ -175,3 +175,189 @@ def test_parse_checks_the_expected_channel():
     data = {"canvas": {"canvas_id": "F0CANVAS001", "markdown_content": CANVAS}, "sources": sources}
     assert call("parse", dict(data, expectedChannelId=DM)).returncode == 0
     assert call("parse", dict(data, expectedChannelId=TEAM)).returncode == 2
+
+
+PERMALINK = f"https://example.slack.com/archives/{DM}/p1796049319503549"
+
+
+def notes(*action_lines, heading="## :white_check_mark: Action items"):
+    return "\n".join([
+        f"# :headphones: Huddle AI notes & transcript: 11/30/26 with <@{A}> and <@{B}>",
+        "",
+        f"Slack AI took notes for this huddle. [View huddle in channel]({PERMALINK})",
+        "",
+        "## :handshake: Attendees",
+        f"<@{A}>, <@{B}>",
+        "",
+        "## :star: Summary",
+        "* Pricing",
+        "    * Agreed to revisit the pricing update. [3:01]",
+        "",
+        heading,
+        *action_lines,
+        "",
+        "---",
+        "Slack AI can make mistakes. * [ ] this disclaimer line is not an item [9:99].",
+    ])
+
+
+SOURCES = [{"label": "Pair DM", "channelId": DM}]
+
+
+def items(body, **extra):
+    data = {"canvas": {"canvas_id": "F01EXAMPLE1", "markdown_content": body}, "sources": SOURCES, **extra}
+    return call("items", data)
+
+
+def item_ids(body, **extra):
+    out = items(body, **extra)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+def digest(text):
+    import hashlib
+    return "huddle:F01EXAMPLE1:" + hashlib.sha256(text.encode()).hexdigest()[:32]
+
+
+def test_items_unchecked_only_with_identity_label_and_permalink():
+    body = notes(f"* [ ] <@{A}> verify and push the pricing update [5:12].",
+                 f"* [x] <@{B}> send the draft contract [7:40].",
+                 f"* [ ] <@{B}> book   the venue for <@{C}> [1:02:03]")
+    out = item_ids(body, labels={A: "Alex", B: "Jo"})
+    assert out["canvasId"] == "F01EXAMPLE1" and out["permalink"] == PERMALINK and out["recognized"] is True
+    assert out["items"] == [
+        {"id": digest(f"<@{A}> verify and push the pricing update"),
+         "text": "Alex verify and push the pricing update", "url": PERMALINK},
+        {"id": digest(f"<@{B}> book the venue for <@{C}>"), "text": "Jo book the venue for someone",
+         "url": PERMALINK}]
+
+
+def test_items_identity_ignores_labels_case_timestamp_and_period_but_not_wording():
+    first = item_ids(notes(f"* [ ] <@{A}> Verify the pricing update [5:12]."), labels={A: "Alex"})
+    again = item_ids(notes(f"* [ ] <@{A}>  verify the PRICING update. [6:00]"), labels={A: "Someone else"})
+    assert first["items"][0]["id"] == again["items"][0]["id"]
+    edited = item_ids(notes(f"* [ ] <@{A}> verify the pricing update today [5:12]."))
+    assert edited["items"][0]["id"] != first["items"][0]["id"]
+    other_person = item_ids(notes(f"* [ ] <@{B}> verify the pricing update [5:12]."))
+    assert other_person["items"][0]["id"] != first["items"][0]["id"]
+
+
+def test_items_duplicate_lines_in_one_canvas_merge():
+    out = item_ids(notes(f"* [ ] <@{A}> call the printer [1:00].", f"* [ ] <@{A}> Call the printer [4:30].",
+                         f"* [ ] <@{A}> call the printer again [5:00]."))
+    assert [i["text"] for i in out["items"]] == ["someone call the printer", "someone call the printer again"]
+
+
+def test_items_recognized_false_versus_valid_empty_checklist():
+    empty = item_ids(notes())
+    assert (empty["recognized"], empty["items"]) == (True, [])
+    ticked = item_ids(notes(f"* [x] <@{A}> done already [1:00]."))
+    assert (ticked["recognized"], ticked["items"]) == (True, [])
+    no_actions = item_ids(notes(heading="## :memo: Follow-ups"))  # Summary/Attendees present
+    assert (no_actions["recognized"], no_actions["items"]) == (True, [])
+    for heading in ("## :handshake: Attendees", "## :star: Summary"):
+        drift = notes(heading="## :memo: Follow-ups").replace(heading, "## Other")
+        assert item_ids(drift)["recognized"] is True
+    bare = notes(heading="## :memo: Follow-ups").replace("## :handshake: Attendees", "## People")
+    missing = item_ids(bare.replace("## :star: Summary", "## Overview"))
+    assert (missing["recognized"], missing["items"]) == (False, [])
+    plain = item_ids(notes(f"* [ ] <@{A}> case [1:00].", heading="### ACTION ITEMS"))
+    assert (plain["recognized"], len(plain["items"])) == (True, 1)
+    prose = item_ids(notes("Nobody took an action.", f"* [ ] <@{A}> real item [1:00]."))
+    assert (prose["recognized"], prose["items"]) == (False, [])
+    twice = notes(f"* [ ] <@{A}> one [1:00].") + "\n## Action items\n* [ ] two [2:00]."
+    assert item_ids(twice)["recognized"] is False
+
+
+def test_items_render_inert_literal_text():
+    hostile = (f"* [ ] <!here> <@{A}|alex> read <https://evil.example/x|this doc> in <#C0TEAMCHAN1|general>, "
+               "see [notes](https://evil.example/y) and https://evil.example/z, `code` ok, "
+               "#agenda-" + "1" * 32 + " [agenda:" + "2" * 32 + "] &lt;@U09ZZZZZZZZ&gt; @channel [2:00].")
+    out = item_ids(notes(hostile, "* [ ] [ ] ## > - nested marker start [3:00]."), labels={A: "Alex"})
+    text = out["items"][0]["text"]
+    for bad in ("<@", "<!", "<#", "<http", "](", "http", "#agenda-", "[agenda:", "@channel", "\n"):
+        assert bad not in text, (bad, text)
+    assert text.startswith("someone Alex read this doc in general, see notes and a link `code` ok")
+    assert text.endswith("someone channel")
+    assert out["items"][1]["text"] == "nested marker start"
+    assert all(i["text"].isprintable() for i in out["items"])
+
+
+def test_items_text_passes_the_agenda_row_rules_and_length_limit():
+    out = item_ids(notes("* [ ] copy /Users/example/private/notes.md to the drive [1:00].",
+                         "* [ ] " + "long " * 200 + "[2:00]."))
+    assert out["items"][0]["text"] == "Open action item (see the huddle notes)"
+    assert len(out["items"][1]["text"]) <= 280 and out["items"][1]["text"].endswith("…")
+
+
+def test_items_url_only_from_a_verified_workspace_permalink():
+    body = notes(f"* [ ] <@{A}> one [1:00].")
+    assert item_ids(body, workspace="example")["items"][0]["url"] == PERMALINK
+    assert "url" not in item_ids(body, workspace="other-team")["items"][0]
+    odd = body.replace("https://example.slack.com/", "https://example.evil.test/")
+    out = item_ids(odd)
+    assert out["permalink"].startswith("https://example.evil.test/") and "url" not in out["items"][0]
+
+
+REAL_A, REAL_B, REAL_DM = "U01AAAAAAAA", "U01BBBBBBBB", "D01EXAMPLE1"
+REAL_LINK = f"https://example-ws.slack.com/archives/{REAL_DM}/p1796049319503549"
+# Shaped exactly like a Slack "Huddle AI notes" canvas read (synthetic IDs, invented content).
+REAL_CANVAS = {
+    "canvas_id": "F01EXAMPLE1",
+    "markdown_content": (
+        f"# :headphones: Huddle AI notes & transcript: 11/30/26 with <@{REAL_A}> and <@{REAL_B}>\n\n"
+        f"AI took notes for this huddle from **9:40:08 AM - 10:53:47 AM EST**. <@{REAL_A}> and <@{REAL_B}> "
+        f"reviewed … [View huddle in channel]({REAL_LINK})\n\n"
+        f"## :handshake: Attendees\n\n<@{REAL_A}> and <@{REAL_B}>\n\n"
+        "## :star: Summary\n\n* Topic\n    * detail [5:12].\n\n"
+        "## :white_check_mark: Action items\n\n"
+        f"* [ ] <@{REAL_A}> verify and push the pricing update [5:12].\n"
+        f"* [ ] <@{REAL_B}> send the proposal email today with <@{REAL_A}> CC'd [48:43].\n"
+        f"* [ ] <@{REAL_A}> and <@{REAL_B}> review the board tomorrow [1:06:24].\n\n"
+        "---\n\n"
+        "*This tool uses AI to generate notes, so some information may be inaccurate. They're based on the "
+        "huddle transcript and thread and can be edited anytime.*\n\n"
+        "![F01EXAMPLE2](https://example-ws.slack.com/files/USLACKBOT/F01EXAMPLE2/huddle_transcript)"),
+    "section_id_mapping": {
+        "temp:C:GXV4e75dc26942d2d7eaafdfd42e": "# :headphones: Huddle AI notes & transcript: 11/30/26",
+        "temp:C:GXV0a1b2c3d4e5f60718293a4b5c6d": "## :handshake: Attendees",
+        "temp:C:GXV1b2c3d4e5f60718293a4b5c6d7e": "## :star: Summary",
+        "temp:C:GXV2c3d4e5f60718293a4b5c6d7e8f": "## :white_check_mark: Action items"},
+}
+
+
+def test_real_shaped_notes_canvas_parse_items_and_select():
+    sources = [{"label": "Pair DM", "channelId": REAL_DM, "participantSlackUserIds": [REAL_A, REAL_B]}]
+    parsed = run("parse", canvas=REAL_CANVAS, sources=sources)
+    assert (parsed["permalink"], parsed["matchedBy"], parsed["transcriptFileId"]) == (REAL_LINK, "both", "F01EXAMPLE2")
+    out = run("items", canvas=REAL_CANVAS, sources=sources, workspace="example-ws",
+              expectedChannelId=REAL_DM, labels={REAL_A: "Alex", REAL_B: "Jo"})
+    assert out["recognized"] is True and out["permalink"] == REAL_LINK
+    assert [i["text"] for i in out["items"]] == [
+        "Alex verify and push the pricing update",
+        "Jo send the proposal email today with Alex CC'd",
+        "Alex and Jo review the board tomorrow"]
+    assert all(i["url"] == REAL_LINK for i in out["items"])
+    assert out["items"][1]["id"] == "huddle:F01EXAMPLE1:" + __import__("hashlib").sha256(
+        f"<@{REAL_B}> send the proposal email today with <@{REAL_A}> cc'd".encode()).hexdigest()[:32]
+    for name in ("Huddle AI notes & transcript: 11/30/26 with <@U01AAAAAAAA> and <@U01BBBBBBBB>",
+                 "Huddle AI notes &amp; transcript: 11/30/26 with &lt;@U01AAAAAAAA&gt; and &lt;@U01BBBBBBBB&gt;"):
+        picked = run("select", sources=sources, now=NOW,
+                     results=[{"fileId": "F01EXAMPLE1", "title": name, "date": "2026-11-30T15:00:00Z",
+                               "channelId": REAL_DM}])
+        assert [c["fileId"] for c in picked["candidates"]] == ["F01EXAMPLE1"]
+    escaped = dict(REAL_CANVAS, markdown_content=REAL_CANVAS["markdown_content"].replace(" & ", " &amp; ", 1))
+    assert run("parse", canvas=escaped, sources=sources)["participants"] == [REAL_A, REAL_B]
+
+
+def test_items_rejects_unverified_canvas_and_bad_labels():
+    assert items(notes().replace("Huddle AI notes", "Meeting notes")).returncode == 2
+    assert items(notes(), labels={"alex": "Alex"}).returncode == 2
+    assert items(notes(), workspace="bad host!").returncode == 2
+    labelled = [{"label": "Pair DM", "channelId": DM, "participantLabels": {A: "Alex"}}]
+    assert call("items", {"canvas": {"canvas_id": "F01EXAMPLE1", "markdown_content": notes()},
+                          "sources": labelled}).returncode == 0
+    bad = [{"label": "Pair DM", "channelId": DM, "participantLabels": {A: ""}}]
+    assert call("parse", {"canvas": {"canvas_id": "F01EXAMPLE1", "markdown_content": notes()},
+                          "sources": bad}).returncode == 2
