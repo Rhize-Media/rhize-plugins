@@ -5721,15 +5721,15 @@
       "treeHash": "bdabdf071a59b7c9f29ef72df4a2186ca0c40c5cacff149e529848bc3849a455"
     },
     {
-      "contentHash": "3079b7e5e5a38b2c40353b69c380c64d719f0417b5383f1c6e1ec2abafbc1706",
+      "contentHash": "bb9bd33992356ee33b33655c4f9ca055b2d87806d87270a12404edfc9b75f3fe",
       "description": "Write, draft, save, record, update, share or find a memo. Use for ANY request that mentions a memo — \"write a memo\", \"draft a memo\", \"save a memo\", \"record a memo\", \"memo this\", \"memo the huddle\", \"turn this into a memo\", \"update the memo\", \"WAFM\" — and when the user is thinking out loud about a decision and wants it structured. Turns a brain dump (voice transcript, rambling text, Slack thread, meeting or Slack huddle notes) into a one-page decision memo, shares it as the meeting pre-read, and records the outcome afterwards. One memo per decision. Two exceptions even when \"memo\" is said. Stress-testing a plan or memo is decision-premortem; handing a memo or its follow-ups to a teammate, and meeting agendas, are delegate-to-teammate.",
       "fileCount": 2,
       "id": "skill:rhize-ops/decision-memo",
       "kind": "skill",
       "name": "decision-memo",
       "path": "rhize-ops/skills/decision-memo/SKILL.md",
-      "totalBytes": 12368,
-      "treeHash": "5002ed441a2212b3f96475a08fb11470c509b5f7d59504cc2a6cfc8615c83c0b"
+      "totalBytes": 12443,
+      "treeHash": "f2c4ea31d2e8bace8e29e985ef895f9e3e5978452673343a5f20c01f5e2bc748"
     },
     {
       "contentHash": "f0c9a4e8089d3ff98093ef57497990178911a12ff10a4c272569c989d0741d76",
@@ -5750,8 +5750,8 @@
       "kind": "skill",
       "name": "delegate-to-teammate",
       "path": "rhize-ops/skills/delegate-to-teammate/SKILL.md",
-      "totalBytes": 71397,
-      "treeHash": "32723b7d52fbb88d534192ee99dc78a237988bb398665fb56c85f40aa7c3f47b"
+      "totalBytes": 71416,
+      "treeHash": "2160bcf62e733e147abbc12d3e855370f8adf16e5fa902c4dc65fe5ccc1b750b"
     },
     {
       "contentHash": "2bb93ae608b1fbfc6e051b78ee1020a7aeddebbac05e5dddbd201d8908cd73a2",

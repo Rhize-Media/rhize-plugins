@@ -264,12 +264,15 @@ def test_canvas_ambiguous_anchor_and_identity_exit_2():
                                  {"id": "t", "text": "two\nlines"},
                                  {"id": "t", "text": "fake [agenda:" + "1" * 32 + "]"},
                                  {"id": "t", "text": "link", "url": "http://example.org"},
+                                 {"id": "t", "text": "link", "url": "https://example.org/[agenda:" + "3" * 32 + "]"},
                                  {"id": "", "text": "no id"}])
 def test_canvas_unsafe_text_and_urls_are_rejected(row):
     result = canvas_run("canvas", canvas_args(rows=[row]))
     assert result.returncode == 2 and not result.stdout
     label = canvas_run("canvas", canvas_args(meetingLabel="M [agenda:" + "2" * 32 + "]"))
     assert label.returncode == 2
+    twice = canvas_run("canvas", canvas_args(rows=[{"id": "a", "text": "one"}, {"id": "a", "text": "two"}]))
+    assert twice.returncode == 2 and not twice.stdout
 
 
 def test_canvas_plans_never_replace_or_delete():
@@ -289,8 +292,11 @@ def test_canvas_plans_never_replace_or_delete():
 def test_canvas_verify_counts_each_tag():
     a, b, c = "a" * 32, "b" * 32, "c" * 32
     text = f"- one [agenda:{a}]\n- two [agenda:{b}]\n- two again [agenda:{b}]"
-    assert run("canvas-verify", canvas={"markdown_content": text}, keys=[a, b, c]) == {
+    canvas = {"canvas_id": "F1", "markdown_content": text, "section_id_mapping": {}}
+    assert run("canvas-verify", canvasId="F1", canvas=canvas, keys=[a, b, c]) == {
         "verified": [a], "duplicated": [b], "missing": [c]}
+    other = canvas_run("canvas-verify", {"canvasId": "F2", "canvas": canvas, "keys": [a]})
+    assert other.returncode == 2 and not other.stdout
 
 
 def test_canvas_lock_rules(tmp_path):

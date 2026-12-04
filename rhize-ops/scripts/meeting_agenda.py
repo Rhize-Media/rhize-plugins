@@ -242,10 +242,13 @@ def canvas_update(data):
             raise ValueError("Ambiguous agenda anchor")
         return found[0]
 
-    pending = []
+    pending, seen = [], set()
     for row in data["rows"]:
         if not row["id"]:
             raise ValueError("Missing row ID")
+        if row["id"] in seen:
+            raise ValueError("Duplicate row ID")
+        seen.add(row["id"])
         key = tag_key(section_anchor, row["id"])
         if not present(key):
             pending.append((key, row))
@@ -259,7 +262,7 @@ def canvas_update(data):
         value = canvas_text(row["text"])
         url = row.get("url")
         if url:
-            if not re.fullmatch(r"https://[^\s<>()]+", url):
+            if not re.fullmatch(r"https://[^\s<>()\[\]]+", url):
                 raise ValueError("Invalid task URL")
             label = value.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
             rows.append(f"- [{label}]({url}) [agenda:{key}]")
@@ -283,10 +286,7 @@ def canvas_update(data):
 
 
 def canvas_verify(data):
-    canvas = data["canvas"]
-    text = canvas["markdown_content"]
-    if not isinstance(text, str):
-        raise TypeError("Canvas read malformed")
+    text, _ = canvas_read(data)
     out = {"verified": [], "duplicated": [], "missing": []}
     for key in data["keys"]:
         if not re.fullmatch(r"[0-9a-f]{32}", key):
@@ -337,6 +337,9 @@ def canvas_lock(data):
     elif action == "break":
         if data.get("confirmStale") is not True or age <= STALE_SECONDS:
             raise ValueError("Agenda lock is not confirmed stale")
+        # Another session may have released and re-acquired since the age check.
+        if lock_state(path)[0] != held:
+            raise ValueError("Agenda lock changed")
     else:
         raise ValueError("Unknown lock action")
     try:

@@ -15,6 +15,7 @@ USER = r"[UW][A-Z0-9]{6,}"
 CHANNEL = r"[CDG][A-Z0-9]{6,}"
 MENTION = re.compile(r"(?:<|&lt;)@(" + USER + r")(?:\|[^>&]*)?(?:>|&gt;)")
 PERMALINK = re.compile(r"https://[A-Za-z0-9.-]+/archives/(" + CHANNEL + r")/p([0-9]{7,})(?![0-9A-Za-z])")
+VIEW_LINK = re.compile(r"\[View huddle in channel\]\((" + PERMALINK.pattern + r")\)")
 TRANSCRIPT = re.compile(r"https://[A-Za-z0-9.-]+/files/[A-Z0-9]+/(F[A-Z0-9]{6,})/huddle_transcript\b")
 
 
@@ -119,10 +120,18 @@ def parse(data):
     heading = next((line for line in body.splitlines() if line.lstrip().startswith("#")), None)
     if heading is None or TITLE not in heading.casefold():
         raise ValueError("Not a huddle notes canvas")
-    link = PERMALINK.search(body)
-    if link is None:
+    # The notes body is untrusted: a message link quoted in it must never decide the source.
+    labelled = [PERMALINK.search(found.group(1)) for found in VIEW_LINK.finditer(body)]
+    links = labelled or list(PERMALINK.finditer(body))
+    if not links:
         raise ValueError("Huddle permalink missing")
+    if len({found.group(0) for found in labelled}) > 1 or len({found.group(1) for found in links}) > 1:
+        raise ValueError("Huddle permalink is ambiguous")
+    link = links[0]
     channel, digits = link.group(1), link.group(2)
+    expected = data.get("expectedChannelId")
+    if expected is not None and expected != channel:
+        raise ValueError("Huddle is not from the searched conversation")
     people = title_people(heading)
     found = match(checked, channel, people)
     if found is None:

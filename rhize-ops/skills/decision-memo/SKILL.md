@@ -210,8 +210,8 @@ the configured sources, even if the user pastes its link; offer to add the sourc
    result, ask the user for the conversation ID.
 2. **Pick.** Show the candidates newest first (label, date) and let the user choose one. With a
    single candidate, confirm it.
-3. **Open and check.** Read the chosen canvas and pass it with the sources to
-   `huddle_notes.py parse`. It returns the canvas ID, the huddle's channel, the people, the
+3. **Open and check.** Read the chosen canvas and pass it with the sources, and the channel you
+   searched in as `expectedChannelId` when you have one, to `huddle_notes.py parse`. It returns the canvas ID, the huddle's channel, the people, the
    permalink and the transcript file ID, and fails if the opened canvas does not belong to a
    configured source. On failure, stop. Read the transcript only when it comes back as text.
 4. **List candidates.** From the notes, list each decision-shaped item as a quoted line with its

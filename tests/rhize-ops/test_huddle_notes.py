@@ -154,3 +154,24 @@ def test_parse_missing_permalink_or_title_exits_2():
     assert parse(sources, CANVAS.replace("Huddle AI notes", "Meeting notes")).returncode == 2
     out = parse(sources, CANVAS.replace("![F0TTTTTTTTT](https://example.slack.com/files/USLACKBOT/F0TTTTTTTTT/huddle_transcript)", ""))
     assert json.loads(out.stdout)["transcriptFileId"] is None
+
+
+def test_parse_ignores_links_quoted_in_the_notes_body():
+    quoted = f"- See https://example.slack.com/archives/{TEAM}/p1796000000000001 for context. [01:00]"
+    lines = CANVAS.splitlines()
+    before = "\n".join(lines[:2] + [quoted] + lines[2:])
+    out = parse([{"label": "Team", "channelId": TEAM}], before)
+    assert out.returncode == 2 and not out.stdout
+    ok = parse([{"label": "Pair DM", "channelId": DM}], before)
+    assert ok.returncode == 0 and json.loads(ok.stdout)["channelId"] == DM
+    unlabelled = before.replace("[View huddle in channel](", "(")
+    assert parse([{"label": "Pair DM", "channelId": DM}], unlabelled).returncode == 2
+    twice = before + f"\n[View huddle in channel](https://example.slack.com/archives/{TEAM}/p1796000000000002)"
+    assert parse([{"label": "Team", "channelId": TEAM}], twice).returncode == 2
+
+
+def test_parse_checks_the_expected_channel():
+    sources = [{"label": "Pair", "participantSlackUserIds": [A, B]}]
+    data = {"canvas": {"canvas_id": "F0CANVAS001", "markdown_content": CANVAS}, "sources": sources}
+    assert call("parse", dict(data, expectedChannelId=DM)).returncode == 0
+    assert call("parse", dict(data, expectedChannelId=TEAM)).returncode == 2
