@@ -28,9 +28,11 @@
         "hand (?:this )?off to [a-z]",
         "assign (?:this )?to [a-z]",
         "[a-z]+ should handle this",
-        "create (?:a )?task for [a-z]"
+        "create (?:a )?task for [a-z]",
+        "\\bhand (?:\\w+ ){0,3}(?:off )?to (?:a |my |another )?teammate\\b",
+        "\\bmeeting agenda\\b"
       ],
-      "positive_cases": ["delegate-positive"],
+      "positive_cases": ["delegate-positive", "memo-handoff-near-miss", "memo-agenda-near-miss"],
       "negative_cases": ["delegate-label-near-miss", "delegate-self-owned-near-miss"],
       "quality_contracts": [
         {"id": "config-driven-recipient", "patterns": ["config-driven", "do not guess"]},
@@ -98,12 +100,13 @@
       "source": "rhize-ops/skills/decision-premortem/SKILL.md",
       "include_patterns": [
         "(?:business|decision) pre[- ]?mortem",
-        "stress-test (?:this |our |a )?(?:decision|study plan|team process|business|hiring|pricing|launch|partnership|expansion)"
+        "stress-test (?:this |our |a )?(?:decision|study plan|team process|business|hiring|pricing|launch|partnership|expansion|memo)"
       ],
       "positive_cases": [
         "premortem-positive",
         "premortem-personal-positive",
-        "premortem-team-positive"
+        "premortem-team-positive",
+        "memo-stress-test-near-miss"
       ],
       "negative_cases": [
         "premortem-incident-near-miss",
@@ -177,6 +180,78 @@
           ]
         }
       ]
+    },
+    {
+      "id": "decision-memo",
+      "source": "rhize-ops/skills/decision-memo/SKILL.md",
+      "include_patterns": [
+        "\\bmemos?\\b",
+        "\\bwafm\\b"
+      ],
+      "exclude_patterns": [
+        "pre[- ]?mortem",
+        "\\bstress[- ]test",
+        "\\bdelegate\\b",
+        "\\bhand (?:\\w+ ){0,3}(?:off )?to (?:a |my |another )?teammate\\b",
+        "\\bhand (?:this |it )?off\\b"
+      ],
+      "positive_cases": [
+        "memo-brain-dump-positive",
+        "memo-turn-into-positive",
+        "memo-wafm-positive",
+        "memo-write-lease-positive",
+        "memo-save-pricing-positive",
+        "memo-huddle-record-positive",
+        "memo-fyi-positive"
+      ],
+      "negative_cases": [
+        "memo-premortem-near-miss",
+        "memo-agenda-near-miss"
+      ],
+      "quality_contracts": [
+        {
+          "id": "one-decision",
+          "patterns": [
+            "Never put two decisions in one memo",
+            "One memo, one decision"
+          ]
+        },
+        {
+          "id": "no-invention",
+          "patterns": [
+            "Never invent facts",
+            "Never guess one"
+          ]
+        },
+        {
+          "id": "slack-not-docs",
+          "patterns": [
+            "never a Google Doc",
+            "never the document attached to a Calendar event"
+          ]
+        },
+        {
+          "id": "single-decision-block",
+          "patterns": [
+            "Never append a second one",
+            "Record an outcome only when the user or the quoted notes state it explicitly"
+          ]
+        },
+        {
+          "id": "agenda-link-only",
+          "patterns": [
+            "Never copy the memo's body or its Open Questions",
+            "No ready agenda means no agenda step"
+          ]
+        },
+        {
+          "id": "configured-sources-only",
+          "patterns": [
+            "Never read a huddle outside",
+            "Write nothing until the user says which items become memos"
+          ]
+        }
+      ]
     }
   ],
   "cases": [
@@ -236,6 +311,18 @@
     {"id": "ghl-import-positive", "prompt": "Import this CSV of leads into GoHighLevel and make a Smart List from it.", "expected": ["ghl-csv-import"]},
     {"id": "ghl-import-mapping-positive", "prompt": "Clean this spreadsheet and map the columns to GHL fields and tags before upload.", "expected": ["ghl-csv-import"]},
     {"id": "ghl-workflow-near-miss", "prompt": "Build a GoHighLevel workflow that texts every new lead within five minutes.", "expected": []},
-    {"id": "ghl-webhook-near-miss", "prompt": "Fix the webhook that updates a GoHighLevel contact whenever our app saves a user.", "expected": []}
+    {"id": "ghl-webhook-near-miss", "prompt": "Fix the webhook that updates a GoHighLevel contact whenever our app saves a user.", "expected": []},
+    {"id": "memo-brain-dump-positive", "prompt": "Memo this: I keep going back and forth on hiring a second editor before the spring launch.", "expected": ["decision-memo"]},
+    {"id": "memo-turn-into-positive", "prompt": "Turn this into a decision memo for Thursday's huddle and record the decision on the memo afterwards.", "expected": ["decision-memo"]},
+    {"id": "memo-wafm-positive", "prompt": "WAFM this voice note about raising our retainer price.", "expected": ["decision-memo"]},
+    {"id": "memo-premortem-near-miss", "prompt": "Run a decision pre-mortem on the recommendation in this memo before we commit.", "expected": ["decision-premortem"]},
+    {"id": "memo-write-lease-positive", "prompt": "Write a memo about whether we renew the office lease.", "expected": ["decision-memo"]},
+    {"id": "memo-save-pricing-positive", "prompt": "Save a memo of what we just decided about pricing.", "expected": ["decision-memo"]},
+    {"id": "memo-huddle-record-positive", "prompt": "Record a memo from today's huddle.", "expected": ["decision-memo"]},
+    {"id": "memo-fyi-positive", "prompt": "Draft a short FYI memo for the team about the holiday schedule.", "expected": ["decision-memo"]},
+    {"id": "memo-agenda-near-miss", "prompt": "Add this item to our next team meeting agenda.", "expected": ["delegate-to-teammate"]},
+    {"id": "memo-stress-test-near-miss", "prompt": "Stress-test this memo before I send it.", "expected": ["decision-premortem"]},
+    {"id": "memo-handoff-near-miss", "prompt": "Hand this memo to a teammate to finish.", "expected": ["delegate-to-teammate"]},
+    {"id": "memo-delegate-near-miss", "prompt": "Delegate this to Alex: draft the follow-ups from yesterday's decision memo.", "expected": ["delegate-to-teammate"]}
   ]
 }

@@ -1353,6 +1353,12 @@
     {
       "from": "plugin:rhize-ops",
       "source": "marketplace",
+      "to": "command:rhize-ops/memo",
+      "type": "contains"
+    },
+    {
+      "from": "plugin:rhize-ops",
+      "source": "marketplace",
       "to": "command:rhize-ops/parallel-optimize",
       "type": "contains"
     },
@@ -1372,6 +1378,12 @@
       "from": "plugin:rhize-ops",
       "source": "marketplace",
       "to": "skill:rhize-ops/cross-model-handoff",
+      "type": "contains"
+    },
+    {
+      "from": "plugin:rhize-ops",
+      "source": "marketplace",
+      "to": "skill:rhize-ops/decision-memo",
       "type": "contains"
     },
     {
@@ -2960,6 +2972,24 @@
       "type": "topic-tag"
     },
     {
+      "from": "skill:rhize-ops/decision-memo",
+      "source": "frontmatter",
+      "to": "tag:topic/evidence",
+      "type": "topic-tag"
+    },
+    {
+      "from": "skill:rhize-ops/decision-memo",
+      "source": "frontmatter",
+      "to": "tag:topic/project-planning",
+      "type": "topic-tag"
+    },
+    {
+      "from": "skill:rhize-ops/decision-memo",
+      "source": "frontmatter",
+      "to": "tag:topic/workflow-patterns",
+      "type": "topic-tag"
+    },
+    {
       "from": "skill:rhize-ops/decision-premortem",
       "source": "frontmatter",
       "to": "tag:topic/evidence",
@@ -3904,6 +3934,13 @@
       "kind": "command",
       "name": "delegate-setup",
       "path": "rhize-ops/commands/delegate-setup.md"
+    },
+    {
+      "description": "Write, share or record a decision memo, or memo a finished Slack huddle — forwards to the decision-memo skill",
+      "id": "command:rhize-ops/memo",
+      "kind": "command",
+      "name": "memo",
+      "path": "rhize-ops/commands/memo.md"
     },
     {
       "description": "Required entry point whenever parallel agents are discussed, planned, reviewed, or employed; assess first, then use the self-contained Rhize strategy",
@@ -5684,6 +5721,17 @@
       "treeHash": "bdabdf071a59b7c9f29ef72df4a2186ca0c40c5cacff149e529848bc3849a455"
     },
     {
+      "contentHash": "bb9bd33992356ee33b33655c4f9ca055b2d87806d87270a12404edfc9b75f3fe",
+      "description": "Write, draft, save, record, update, share or find a memo. Use for ANY request that mentions a memo — \"write a memo\", \"draft a memo\", \"save a memo\", \"record a memo\", \"memo this\", \"memo the huddle\", \"turn this into a memo\", \"update the memo\", \"WAFM\" — and when the user is thinking out loud about a decision and wants it structured. Turns a brain dump (voice transcript, rambling text, Slack thread, meeting or Slack huddle notes) into a one-page decision memo, shares it as the meeting pre-read, and records the outcome afterwards. One memo per decision. Two exceptions even when \"memo\" is said. Stress-testing a plan or memo is decision-premortem; handing a memo or its follow-ups to a teammate, and meeting agendas, are delegate-to-teammate.",
+      "fileCount": 2,
+      "id": "skill:rhize-ops/decision-memo",
+      "kind": "skill",
+      "name": "decision-memo",
+      "path": "rhize-ops/skills/decision-memo/SKILL.md",
+      "totalBytes": 12443,
+      "treeHash": "f2c4ea31d2e8bace8e29e985ef895f9e3e5978452673343a5f20c01f5e2bc748"
+    },
+    {
       "contentHash": "f0c9a4e8089d3ff98093ef57497990178911a12ff10a4c272569c989d0741d76",
       "description": "Stress-test a concrete decision or plan before committing. Use for \"run a pre-mortem\", \"why would this plan fail\", or \"stress-test this decision\" across business, projects, team processes and personal choices. Produce a revised plan, stop conditions and measurable tripwires. Not an incident postmortem, code review or execution workflow.",
       "fileCount": 2,
@@ -5702,8 +5750,8 @@
       "kind": "skill",
       "name": "delegate-to-teammate",
       "path": "rhize-ops/skills/delegate-to-teammate/SKILL.md",
-      "totalBytes": 65202,
-      "treeHash": "3e7377c48e389efae8e80b5364dc89619bdd386bdc7500292b3539297f093c6c"
+      "totalBytes": 71471,
+      "treeHash": "2d4cf35c65490f588f74cb2bd86d1b6462be5ec8fa51858b269745b453d00f75"
     },
     {
       "contentHash": "2bb93ae608b1fbfc6e051b78ee1020a7aeddebbac05e5dddbd201d8908cd73a2",

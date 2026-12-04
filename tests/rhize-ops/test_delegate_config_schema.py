@@ -6,8 +6,8 @@ The three full-document validation checks (Ruling 14) run unconditionally agains
 stdlib-only JSON Schema subset validator defined below, covering exactly the keywords this
 schema uses: type (including ["string","null"] unions), required, properties,
 additionalProperties (false or a schema for map-like objects), enum, pattern, minLength,
-minItems, uniqueItems, propertyNames.pattern, $ref to #/$defs/..., and allOf/if/then with
-properties/const. The system python3 on this machine ships no `jsonschema` package (see
+minItems, uniqueItems, propertyNames.pattern, $ref to #/$defs/..., allOf/if/then with
+properties/const, anyOf, and integer minimum/maximum. The system python3 on this machine ships no `jsonschema` package (see
 rhize-plugins/CLAUDE.md), so `jsonschema` is used only as an optional second, independent
 check when importable — never required for these tests to run or pass.
 """
@@ -93,6 +93,12 @@ def validate_subset(instance: Any, schema: dict, root: dict | None = None) -> No
         if "minLength" in schema and len(instance) < schema["minLength"]:
             raise SchemaValidationError(f"{instance!r} shorter than minLength {schema['minLength']}")
 
+    if isinstance(instance, (int, float)) and not isinstance(instance, bool):
+        if "minimum" in schema and instance < schema["minimum"]:
+            raise SchemaValidationError(f"{instance!r} below minimum {schema['minimum']}")
+        if "maximum" in schema and instance > schema["maximum"]:
+            raise SchemaValidationError(f"{instance!r} above maximum {schema['maximum']}")
+
     if isinstance(instance, list):
         if "minItems" in schema and len(instance) < schema["minItems"]:
             raise SchemaValidationError(f"array shorter than minItems {schema['minItems']}")
@@ -131,6 +137,9 @@ def validate_subset(instance: Any, schema: dict, root: dict | None = None) -> No
             for key, value in instance.items():
                 if key not in properties:
                     validate_subset(value, additional, root)
+
+    if "anyOf" in schema and not any(_schema_matches(instance, entry, root) for entry in schema["anyOf"]):
+        raise SchemaValidationError("instance matches no anyOf entry")
 
     for entry in schema.get("allOf", []):
         if "if" in entry:
@@ -232,4 +241,63 @@ def test_optional_recipient_meeting_agenda():
         person["meetingAgenda"] = {**agenda, key: invalid}
         assert_invalid(config, schema)
     person["meetingAgenda"] = {**agenda, "agendaProvider": "slack-canvas", "slackTeamId": "team"}
+    assert_invalid(config, schema)
+    canvas = {**agenda, "agendaProvider": "slack-canvas", "slackTeamId": "team",
+              "canvasWriter": "lead@example.org"}
+    person["meetingAgenda"] = canvas
     assert_valid(config, schema)
+
+
+def test_meeting_agenda_venue_rules():
+    schema = load_schema()
+    config = copy.deepcopy(schema["examples"][0])
+    person = next(iter(config["recipients"].values()))
+    ready = dict(status="ready", label="Team sync", account="lead@example.org",
+                 calendarId="team@example.org", scheduleProvider="google-calendar",
+                 seriesIds=["weekly"], agendaProvider="google-docs", agendaId="agenda")
+    person["meetingAgenda"] = ready
+    assert_valid(config, schema)
+    person["meetingAgenda"] = {**ready, "venue": "google-meet"}
+    assert_valid(config, schema)
+    person["meetingAgenda"] = {**ready, "venue": "slack-huddle"}
+    assert_invalid(config, schema)
+    huddle = {**ready, "venue": "slack-huddle", "agendaProvider": "slack-canvas", "agendaId": "F0CANVAS",
+              "slackTeamId": "T0TEAM", "slackChannelId": "D0DM", "canvasWriter": "lead@example.org"}
+    person["meetingAgenda"] = huddle
+    assert_valid(config, schema)
+    person["meetingAgenda"] = {**huddle, "agendaProvider": "google-docs"}
+    assert_invalid(config, schema)
+    for key in ("slackChannelId", "canvasWriter", "slackTeamId"):
+        person["meetingAgenda"] = {k: v for k, v in huddle.items() if k != key}
+        assert_invalid(config, schema)
+    for key, invalid in [("venue", "zoom"), ("slackChannelId", ""), ("canvasWriter", "not an email")]:
+        person["meetingAgenda"] = {**huddle, key: invalid}
+        assert_invalid(config, schema)
+    person["meetingAgenda"] = {"status": "incomplete", "venue": "slack-huddle"}
+    assert_valid(config, schema)
+
+
+def test_optional_memo_block():
+    schema = load_schema()
+    config = copy.deepcopy(schema["examples"][0])
+    assert "memo" not in schema["required"] and "memo" not in config
+    memo = {"huddleSources": [{"label": "Team channel", "channelId": "C0TEAMCHAN1"},
+                              {"label": "Pair", "participantSlackUserIds": ["U01AAAAAAAA", "U02BBBBBBBB"]},
+                              {"label": "Pair DM", "channelId": "D0AAAAAAAAA",
+                               "participantSlackUserIds": ["U01AAAAAAAA", "U02BBBBBBBB"]}],
+            "lookbackDays": 7}
+    config["memo"] = memo
+    assert_valid(config, schema)
+    config["memo"] = {}
+    assert_valid(config, schema)
+    source = memo["huddleSources"][2]
+    for invalid in [{"huddleSources": [{"label": "Nothing"}]},
+                    {"huddleSources": [{**source, "channelId": "team"}]},
+                    {"huddleSources": [{**source, "participantSlackUserIds": ["U01AAAAAAAA"]}]},
+                    {"huddleSources": [{**source, "label": ""}]},
+                    {"huddleSources": [{**source, "extra": True}]},
+                    {**memo, "lookbackDays": 0},
+                    {**memo, "lookbackDays": 31},
+                    {**memo, "unknown": 1}]:
+        config["memo"] = invalid
+        assert_invalid(config, schema)

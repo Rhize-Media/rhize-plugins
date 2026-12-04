@@ -4,6 +4,9 @@
 
 ### Added
 
+- _2026-12-01_ version bump — 1.1.0 → 1.1.1 (patch); marketplace 2.133.0 → 2.133.1.
+- Include rhize-ops `decision-memo` in the shared evaluation catalog (76 marketplace skills); setup authority unchanged.
+
 - _2026-11-24_ version bump — 1.0.15 → 1.1.0 (minor); marketplace 2.128.1 → 2.129.0.
 - _2026-11-23_ version bump — 1.0.14 → 1.0.15 (patch); marketplace 2.128.0 → 2.128.1.
 - Include rhize-ops `ghl-csv-import` in the shared evaluation catalog (74 marketplace skills); setup authority unchanged.

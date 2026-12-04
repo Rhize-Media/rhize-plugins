@@ -143,3 +143,192 @@ def test_docs_tab_reads_and_ambiguous_tabs(native):
     result = subprocess.run([sys.executable, str(SCRIPT), "docs"], input=json.dumps(args),
                             text=True, capture_output=True)
     assert result.returncode == 2 and not result.stdout
+
+
+def canvas_args(markdown="", mapping=None, **changes):
+    args = dict(canvas={"canvas_id": "F1", "markdown_content": markdown,
+                        "section_id_mapping": mapping if mapping is not None else {}},
+                canvasId="F1", seriesId="a", originalStart=START, meetingLabel="Team meeting",
+                group="discussion", sectionLabel="Discussion", rows=[{"id": "task", "text": "📅 Decide"}])
+    args.update(changes)
+    return args
+
+
+def canvas_run(operation, data, env=None):
+    return subprocess.run([sys.executable, str(SCRIPT), operation], input=json.dumps(data),
+                          text=True, capture_output=True, env=env)
+
+
+def apply(args, plan):
+    """Apply a plan the way Slack does: each operation becomes a new section."""
+    mapping = dict(args["canvas"]["section_id_mapping"])
+    items = list(mapping.items())
+    for number, op in enumerate(plan["operations"]):
+        new = (f"s-new-{len(items)}-{number}", op["content"])
+        ids = [k for k, _ in items]
+        if "section_id" not in op:
+            items.append(new)
+        elif op["edit_type"] == "append":
+            items.insert(ids.index(op["section_id"]) + 1, new)
+        else:
+            items.insert(ids.index(op["section_id"]), new)
+    mapping = dict(items)
+    return dict(args, canvas={"canvas_id": "F1", "markdown_content": "\n\n".join(mapping.values()),
+                              "section_id_mapping": mapping})
+
+
+ALL_PLANS = []
+
+
+def plan_of(args):
+    plan = run("canvas", **args)
+    ALL_PLANS.append(plan)
+    return plan
+
+
+def keys_for(group="discussion", row="task"):
+    sys.path.insert(0, str(SCRIPT.parent))
+    from meeting_agenda import anchor
+    meeting = anchor("a", "2026-03-09T13:00:00+00:00")
+    section = anchor(meeting, group)
+    return [name[len("agenda_"):][:32] for name in (meeting, section, anchor(section, row))]
+
+
+def test_canvas_new_plan_then_rerun_is_empty_and_keys_match_docs():
+    args = canvas_args()
+    plan = plan_of(args)
+    meeting, section, row = keys_for()
+    assert plan["keys"] == [row] and plan["conflicts"] == [] and plan["warnings"] == []
+    assert plan["operations"] == [{"edit_type": "append", "content":
+        f"## Team meeting [agenda:{meeting}]\n\n### Discussion [agenda:{section}]\n\n"
+        f"- 📅 Decide [agenda:{row}]"}]
+    docs = run("docs", **write_args())
+    names = [r["createNamedRange"]["name"] for r in docs["requests"] if "createNamedRange" in r]
+    assert [n[len("agenda_"):][:32] for n in names] == [meeting, section, row]
+    again = plan_of(apply(args, plan))
+    assert again["operations"] == [] and again["status"] == "already present"
+
+
+def test_canvas_first_meeting_is_anchored_to_the_last_section():
+    intro = "# Agenda\n\nShared notes.\n\nA closing line."
+    mapping = {"t": "# Agenda", "z": "A closing line.", "b": "Shared notes."}
+    plan = plan_of(canvas_args(intro, mapping))
+    assert [(op["edit_type"], op["section_id"]) for op in plan["operations"]] == [("append", "z")]
+
+
+def test_canvas_existing_section_appends_new_list_and_meeting_without_section():
+    meeting, section, row = keys_for()
+    head = f"## Team meeting [agenda:{meeting}]"
+    sect = f"### Discussion [agenda:{section}]"
+    listing = f"- 📅 Decide [agenda:{row}]"
+    mapping = {"s1": head, "s2": sect, "s3": listing}
+    args = canvas_args("\n\n".join(mapping.values()), mapping,
+                       rows=[{"id": "task", "text": "📅 Decide"},
+                             {"id": "other", "text": "Read [draft]", "url": "https://example.org/x"}])
+    plan = plan_of(args)
+    other = keys_for(row="other")[2]
+    assert plan["operations"] == [{"edit_type": "append", "section_id": "s2", "content":
+                                   f"- [Read \\[draft\\]](https://example.org/x) [agenda:{other}]"}]
+    jira = plan_of(canvas_args(head, {"s1": head}, group="jira", sectionLabel="Jira", rows=[]))
+    jira_section = keys_for(group="jira")[1]
+    assert jira["operations"] == [{"edit_type": "append", "section_id": "s1",
+                                   "content": f"### Jira [agenda:{jira_section}]"}]
+    assert jira["keys"] == []
+
+
+def test_canvas_newer_meeting_is_prepended_above_older_ones():
+    older = "## Earlier meeting [agenda:" + "0" * 32 + "]"
+    mapping = {"title": "Agenda notes", "s1": older, "s2": "- something"}
+    plan = plan_of(canvas_args("\n\n".join(mapping.values()), mapping))
+    assert plan["operations"][0]["edit_type"] == "prepend"
+    assert plan["operations"][0]["section_id"] == "s1"
+
+
+def test_canvas_reworded_row_counts_and_conflicts_and_warnings():
+    meeting, section, row = keys_for()
+    mapping = {"s1": f"## Team meeting [agenda:{meeting}]", "s2": f"### Discussion [agenda:{section}]",
+               "s3": f"- Decide this week (reworded) [agenda:{row}]\n- copy \\[agenda:{row}\\]",
+               "s4": "- odd [agenda:NOT-HEX] and [agenda:abc]"}
+    plan = plan_of(canvas_args("\n\n".join(mapping.values()), mapping))
+    assert plan["operations"] == [] and plan["status"] == "already present"
+    assert plan["conflicts"] == [{"key": row, "count": 2}]
+    assert plan["warnings"] == ["NOT-HEX", "abc"]
+
+
+def test_canvas_ambiguous_anchor_and_identity_exit_2():
+    meeting, section, _ = keys_for()
+    sect = f"### Discussion [agenda:{section}]"
+    mapping = {"s1": f"## Team meeting [agenda:{meeting}]", "s2": sect, "s3": sect}
+    args = canvas_args("\n\n".join(mapping.values()), mapping)
+    result = canvas_run("canvas", args)
+    assert result.returncode == 2 and not result.stdout
+    missing = canvas_args(sect, {})
+    assert canvas_run("canvas", missing).returncode == 2
+    assert canvas_run("canvas", canvas_args(canvasId="F2")).returncode == 2
+
+
+@pytest.mark.parametrize("row", [{"id": "t", "text": "See /Users/example/private"},
+                                 {"id": "t", "text": "two\nlines"},
+                                 {"id": "t", "text": "fake [agenda:" + "1" * 32 + "]"},
+                                 {"id": "t", "text": "link", "url": "http://example.org"},
+                                 {"id": "t", "text": "link", "url": "https://example.org/[agenda:" + "3" * 32 + "]"},
+                                 {"id": "", "text": "no id"}])
+def test_canvas_unsafe_text_and_urls_are_rejected(row):
+    result = canvas_run("canvas", canvas_args(rows=[row]))
+    assert result.returncode == 2 and not result.stdout
+    label = canvas_run("canvas", canvas_args(meetingLabel="M [agenda:" + "2" * 32 + "]"))
+    assert label.returncode == 2
+    twice = canvas_run("canvas", canvas_args(rows=[{"id": "a", "text": "one"}, {"id": "a", "text": "two"}]))
+    assert twice.returncode == 2 and not twice.stdout
+
+
+def test_canvas_plans_never_replace_or_delete():
+    meeting, section, row = keys_for()
+    head, sect = f"## Team meeting [agenda:{meeting}]", f"### Discussion [agenda:{section}]"
+    older = "## Earlier [agenda:" + "0" * 32 + "]"
+    inputs = [canvas_args(), canvas_args(head, {"s1": head}), canvas_args(older, {"s1": older}),
+              canvas_args(head + sect, {"s1": head, "s2": sect}),
+              canvas_args(head + sect, {"s1": head, "s2": sect}, rows=[], group="jira")]
+    plans = ALL_PLANS + [plan_of(args) for args in inputs]
+    assert sum(len(p["operations"]) for p in plans) >= 4
+    for plan in plans:
+        for op in plan["operations"]:
+            assert op["edit_type"] in ("append", "prepend")
+
+
+def test_canvas_verify_counts_each_tag():
+    a, b, c = "a" * 32, "b" * 32, "c" * 32
+    text = f"- one [agenda:{a}]\n- two [agenda:{b}]\n- two again [agenda:{b}]"
+    canvas = {"canvas_id": "F1", "markdown_content": text, "section_id_mapping": {}}
+    assert run("canvas-verify", canvasId="F1", canvas=canvas, keys=[a, b, c]) == {
+        "verified": [a], "duplicated": [b], "missing": [c]}
+    other = canvas_run("canvas-verify", {"canvasId": "F2", "canvas": canvas, "keys": [a]})
+    assert other.returncode == 2 and not other.stdout
+
+
+def test_canvas_lock_rules(tmp_path):
+    import os
+    env = dict(os.environ, RHIZE_AGENDA_LOCK_DIR=str(tmp_path / "locks"))
+    acquire = canvas_run("canvas-lock", {"action": "acquire", "canvasId": "F1"}, env)
+    assert acquire.returncode == 0
+    token = json.loads(acquire.stdout)["token"]
+    assert json.loads(acquire.stdout)["status"] == "acquired"
+    lock, = (tmp_path / "locks").iterdir()
+    assert lock.stat().st_mode & 0o777 == 0o600
+    assert (tmp_path / "locks").stat().st_mode & 0o777 == 0o700
+    held = canvas_run("canvas-lock", {"action": "acquire", "canvasId": "F1"}, env)
+    assert held.returncode == 3 and json.loads(held.stdout)["status"] == "held"
+    other = canvas_run("canvas-lock", {"action": "acquire", "canvasId": "F2"}, env)
+    assert other.returncode == 0
+    wrong = canvas_run("canvas-lock", {"action": "release", "canvasId": "F1", "token": "x"}, env)
+    assert wrong.returncode == 2
+    fresh = canvas_run("canvas-lock", {"action": "break", "canvasId": "F1", "confirmStale": True}, env)
+    assert fresh.returncode == 2
+    release = canvas_run("canvas-lock", {"action": "release", "canvasId": "F1", "token": token}, env)
+    assert json.loads(release.stdout) == {"status": "released"} and lock.exists() is False
+    canvas_run("canvas-lock", {"action": "acquire", "canvasId": "F1"}, env)
+    lock.write_text(json.dumps({"token": "t", "acquiredAt": "2026-01-01T00:00:00+00:00"}))
+    unconfirmed = canvas_run("canvas-lock", {"action": "break", "canvasId": "F1"}, env)
+    assert unconfirmed.returncode == 2
+    stale = canvas_run("canvas-lock", {"action": "break", "canvasId": "F1", "confirmStale": True}, env)
+    assert stale.returncode == 0 and not lock.exists()

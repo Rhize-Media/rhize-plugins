@@ -1655,6 +1655,31 @@
           "weight": 2
         }
       ],
+      "skill:rhize-ops/decision-memo": [
+        {
+          "kind": "name",
+          "label": "decision-memo",
+          "weight": 1
+        },
+        {
+          "facet": "topic",
+          "kind": "tag",
+          "label": "evidence",
+          "weight": 2
+        },
+        {
+          "facet": "topic",
+          "kind": "tag",
+          "label": "project-planning",
+          "weight": 2
+        },
+        {
+          "facet": "topic",
+          "kind": "tag",
+          "label": "workflow-patterns",
+          "weight": 2
+        }
+      ],
       "skill:rhize-ops/decision-premortem": [
         {
           "kind": "name",

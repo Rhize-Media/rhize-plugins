@@ -23,7 +23,7 @@ evaluation baselines) moved to the `rhize-core` plugin's `/rhize-core:setup` —
 
 Claude Code loads the thin commands plus canonical skills from `.claude-plugin/plugin.json`.
 Codex loads the same skill bodies from `.codex-plugin/plugin.json`; skills with Codex-specific
-interface metadata also ship a `skills/<skill>/agents/openai.yaml` (`decision-premortem`, `parallel-agent-optimization`, `cross-model-handoff` and `ghl-csv-import`).
+interface metadata also ship a `skills/<skill>/agents/openai.yaml` (`decision-premortem`, `parallel-agent-optimization`, `cross-model-handoff`, `ghl-csv-import` and `decision-memo`).
 After installing or updating either host, start a fresh session before checking discovery so a
 previously cached plugin snapshot is not mistaken for the release.
 
@@ -33,6 +33,7 @@ previously cached plugin snapshot is not mistaken for the release.
 | Skill | Description | Topics |
 | --- | --- | --- |
 | `cross-model-handoff` | Request an independent review or bounded file task from the other provider through the shared Rhize bridge, in either direction between Cla… | automation, review, testing, workflow-patterns |
+| `decision-memo` | Write, draft, save, record, update, share or find a memo. | evidence, project-planning, workflow-patterns |
 | `decision-premortem` | Stress-test a concrete decision or plan before committing. | evidence, project-planning, review |
 | `delegate-to-teammate` | Delegate tasks to a configured teammate by gathering session context, formatting clear instructions, creating a Jira issue, publishing the… | automation, obsidian, workflow-patterns |
 | `ghl-csv-import` | Convert a CSV, spreadsheet or contact list into GoHighLevel (GHL, HighLevel, LeadConnector) contact-import format and guide a safe import. | automation, python, workflow-patterns |
@@ -72,7 +73,7 @@ Config-driven — recipient identity, tracker (Jira) IDs, Slack channel, and pro
 
 To review past delegations, the skill pages through Jira issue keys, summaries, and statuses, then fetches descriptions only for selected issues that need them. [Review past delegations](skills/delegate-to-teammate/references/past-delegations.md)
 
-Optionally associate a recipient with recurring meetings and a shared Google Doc or Slack Canvas in delegate setup. Choose which handoff items to discuss at the next meeting. An optional Jira section lists shared issues created or completed since the previous meeting. You can also ask to refresh the agenda on its own. Single-tab Docs work through the native API or a tab-aware connector. See [meeting agendas](skills/delegate-to-teammate/references/meeting-agenda.md).
+Optionally associate a recipient with recurring meetings and a shared Google Doc or Slack Canvas in delegate setup. Setup asks where the meeting happens. A meeting held in a Slack huddle keeps its agenda in a Slack Canvas in the huddle's channel or DM, and nothing is attached to the Calendar event; a Google Doc agenda is for Google Meet meetings. One named account writes to a canvas agenda. `scripts/meeting_agenda.py` plans append-only canvas inserts (`canvas`), checks them after the write (`canvas-verify`) and holds a local per-canvas lock (`canvas-lock`). Choose which handoff items to discuss at the next meeting. An optional Jira section lists shared issues created or completed since the previous meeting. You can also ask to refresh the agenda on its own. Single-tab Docs work through the native API or a tab-aware connector. See [meeting agendas](skills/delegate-to-teammate/references/meeting-agenda.md).
 
 Each approved task also emits the strict [`rhize-delegation:v1` protocol](./skills/delegate-to-teammate/references/rhize-delegation-v1.md): one stable lowercase UUIDv4 is generated before external writes, then reused in the Jira description and that task's Slack thread reply. The reply starts with anchored Task, Due, Priority, and Jira fields and ends with the matching marker. If Jira is unavailable or its result cannot be confirmed, the reply says `*Jira:* needs_jira` and keeps the same ID. The shared multi-task root remains unmarked. This lets Rhize Tasks recognize a Jira-less delegation without treating arbitrary Slack messages as work, and later merge it automatically only when Jira carries the exact same ID.
 
@@ -87,6 +88,37 @@ Each approved task also emits the strict [`rhize-delegation:v1` protocol](./skil
 **Invoked as:** `rhize-ops:delegate-to-teammate`
 
 **Triggers:** "delegate this to [name]", "hand this off to [name]", "assign this to [name]", "[name] should handle this", or a bare "delegate"/"hand off"/"assign" where the configured recipient is the default.
+
+### `decision-memo`
+
+Turns a brain dump (a voice transcript, rambling notes, a Slack thread or meeting notes) into a
+one-page decision memo with five parts: Story So Far, The Issue, The Risk, My Recommendation and
+Open Questions. One memo holds one decision. The markdown note is the authoritative copy and
+carries a stable `memo_id`, a status and a History list. For an internal meeting held in a Slack
+huddle, the shared pre-read is a Slack canvas in that huddle's channel or DM, never a Google Doc.
+If the reader has a ready meeting agenda (see `delegate-to-teammate`), the memo joins the next
+meeting as one linked row that carries only its question and link. After the meeting, the skill
+records the outcome in a single Decision block on the same note. For a hard-to-reverse decision it
+offers `decision-premortem` on the recommendation and runs it only when you agree.
+
+**Huddle mode.** The skill can also start from a finished Slack huddle. It searches for the
+huddle's "Huddle AI notes" canvas, lists the decisions in it as quoted lines, and writes or updates
+a memo only for the items you pick. It reads only the huddle sources you configured: the optional
+top-level `memo` block in `~/.claude/rhize-ops/delegate.config.json` holds `huddleSources` (each a
+`label` plus a Slack `channelId`, an exact set of `participantSlackUserIds`, or both, in which case
+both must match) and `lookbackDays` (1 to 30, default 7). A recipient whose meeting agenda venue is
+`slack-huddle` is included automatically. `/rhize-ops:delegate-setup` writes the block. The
+stdlib helper `scripts/huddle_notes.py` does the checks without network or file access: `select`
+filters Slack search results by title, date and source before any canvas is opened, and `parse`
+confirms that an opened notes canvas belongs to a configured source and returns its canvas ID,
+permalink, people and transcript file ID. A memo made from a huddle records the canvas ID in
+`source_huddle` and the quoted item with its timestamp in `source_item`.
+
+**Invoked as:** `/rhize-ops:decision-memo` or `/rhize-ops:memo [write|share|record|huddle]` in
+Claude Code. Codex loads the same skill; its `agents/openai.yaml` default prompt names it
+`$decision-memo`, but the exact picker spelling on the Codex host has not been confirmed.
+
+**Triggers:** any request that mentions a memo, such as "write a memo", "draft a memo", "save a memo", "record a memo", "memo this", "memo the huddle", "turn this into a memo", "update the memo" or "WAFM". Two exceptions apply even when the word "memo" is used: stress-testing a plan or memo goes to `decision-premortem`, and handing a memo or its follow-ups to a teammate, or editing a meeting agenda, goes to `delegate-to-teammate`.
 
 ### `ghl-csv-import`
 
@@ -235,6 +267,16 @@ Interview-driven setup wizard for `delegate-to-teammate`. Asks who the recipient
 
 **Caveat:** the interactive `-w` prompt truncates at 128 characters, so always use the clipboard form above for the token, then confirm the stored length: `security find-generic-password -a "$USER" -s "claude-code:ATLASSIAN_API_TOKEN" -w | wc -c` (a real token is ~190 characters). Without a stored token, the skill still delegates — it just lists every attachment under "Files to request from the delegator" instead of uploading.
 
+### `/memo`
+
+Short alias for the `decision-memo` skill. It holds no procedure of its own and passes its
+arguments through. A first word of `write`, `share`, `record` or `huddle` runs that part of the
+skill directly; with no mode word, the skill works out which part the conversation calls for.
+`/rhize-ops:memo huddle` finds the latest Slack huddle notes from a configured source and offers
+its decisions as memos.
+
+**Invoked as:** `/rhize-ops:memo`
+
 ### `/bump-version`
 
 Coordinated semver bump for the `rhize-plugins` marketplace. Wraps `scripts/bump_version.py`, which auto-discovers plugins and keeps each plugin's version, the marketplace manifest, and the CHANGELOG in sync. Never pushes.
@@ -330,7 +372,7 @@ deadline. The local service must support that header; no request is retried. Nat
 and operational deadline benchmarks retain their existing budgets and default admission.
 Waiting and unavailable responses do not establish model speed, acceptance or earned authority.
 
-The shared evaluation inventory includes `rhize-devflow:frontend-development` (74 marketplace
+The shared evaluation inventory includes `rhize-devflow:frontend-development` (76 marketplace
 skills total). Its conditional seven-family native cases are manual; coverage does not establish
 rendered quality, host activation or measured benefit.
 

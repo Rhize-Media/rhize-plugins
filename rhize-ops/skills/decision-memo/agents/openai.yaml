@@ -1,0 +1,4 @@
+interface:
+  display_name: "Decision Memo"
+  short_description: "Write, share and record a one-page decision memo."
+  default_prompt: "Use $decision-memo to turn this into a one-page decision memo with a recommendation and numbered open questions."
