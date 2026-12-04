@@ -111,6 +111,12 @@
                 "uniqueItems": true,
                 "items": { "type": "string", "pattern": "^[UW][A-Z0-9]{6,}$" },
                 "description": "The exact set of Slack user IDs a huddle's notes title must list."
+              },
+              "participantLabels": {
+                "type": "object",
+                "propertyNames": { "pattern": "^[UW][A-Z0-9]{6,}$" },
+                "additionalProperties": { "type": "string", "minLength": 1 },
+                "description": "Optional display label per Slack user ID, used when huddle action items are copied to a shared agenda. A mention with no label is shown as 'someone'."
               }
             }
           }
