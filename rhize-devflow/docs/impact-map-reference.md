@@ -167,6 +167,13 @@ the file. Prepare the executor's worktree before dispatching it: a worktree nest
 parent checkout is an untracked directory there, so the parent's after-the-fact check cannot see
 edits inside it.
 
+Before preparing the gate, confirm the exact `--plan` path is a readable file and read it
+from the checkout that holds it. A private plan can be ignored or untracked. In that case,
+`git ls-files --error-unmatch` can fail, `git show HEAD:<path>` can report that the path is
+absent from HEAD, and `git diff -- <path>` can return nothing even though the file exists.
+Use Git to verify tracked source changes. Keep private plans out of the index and hold
+preparation if the expected plan is missing or unreadable.
+
 ### Shell writes: static block plus after-the-fact check
 
 Native edit tools are checked before they write. Shell commands are checked twice, because no

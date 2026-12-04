@@ -44,6 +44,8 @@ Save `.claude/plans/<descriptive-name>.md` with these sections:
 - `Unknowns and confidence`
 - `Implementation order`
 
+Read the saved plan directly from its resolved path in the owning checkout. Git index, history, and diff results cannot establish whether a private plan exists.
+
 If the prompt hook supplies a `Preparation ID`, start the map with that exact ID and `Discovery query: <same query>`, each on one line. The first write may auto-prepare only one recent, complete map matching both values. Otherwise run `prepare` explicitly:
 
 ```bash

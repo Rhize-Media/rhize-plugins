@@ -293,6 +293,8 @@ The always-loaded command stays at 500 words or fewer. Load
 [`docs/impact-map-reference.md`](./docs/impact-map-reference.md) only for the full template,
 multi-repository examples, context-pack bridge, fallback details, troubleshooting, and failure
 modes; the compact command retains every required section, gate command, and reconciliation verdict.
+Read saved private plans in the checkout that holds them. Git diff evidence covers tracked source,
+while ignored plans are verified directly from the filesystem.
 
 For material implementation/refactor/simplification prompts, the installed plugin enforces this sequence in
 `auto` mode. Trusted orchestrators can invoke the same prompt hook with
