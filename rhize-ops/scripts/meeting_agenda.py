@@ -85,7 +85,7 @@ def jira_rows(data):
                 if categories[item["to"]] == "done" and (not item.get("from") or categories[item["from"]] != "done"):
                     kinds.append("Completed")
         kind_name = ((fields.get("issuetype") or {}).get("name") or "").casefold()
-        bug = " \U0001F41B" if kind_name == "bug" else ""
+        bug = " \U0001F527" if kind_name == "bug" else ""
         for kind in set(kinds):
             rows[(kind, key)] = {"id": f"{issue_id}-{kind}",
                                  "text": f"{JIRA_EMOJI[kind]}{bug} {key} · {' '.join(fields['summary'].split())}",

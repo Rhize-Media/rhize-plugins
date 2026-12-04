@@ -62,7 +62,7 @@ def test_created_completed_reopened_and_issue_visibility():
     texts = [r["text"] for r in run("jira", since=START, asOf=cutoff, baseUrl="https://example.atlassian.net",
                                     sharedIssueIds=["55"], statusCategories={"1": "new", "2": "done", "3": "done"},
                                     issues=[bug])]
-    assert texts == ["✅ 🐛 APP-1 · Demo", "🆕 🐛 APP-1 · Demo"]
+    assert texts == ["✅ 🔧 APP-1 · Demo", "🆕 🔧 APP-1 · Demo"]
     assert all(r["url"] == "https://example.atlassian.net/browse/APP-1" for r in rows)
 
 
