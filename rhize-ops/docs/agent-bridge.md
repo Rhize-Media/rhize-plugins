@@ -5,7 +5,10 @@ Each host starts its own connection to the same private job directory. The Claud
 connection can request Codex work; the Codex connection can request Claude work; an optional
 Muse Code connection can request either.
 Reviews return findings. File tasks return validated edits in an isolated copy for
-the coordinator to test and integrate. Workers have no tools in either direction.
+the coordinator to test and integrate. File-task workers have no tools in either direction.
+Since bridge script 1.2.0 a review may opt in to read-only access to a detached copy of
+selected repository files ([inspect access](#inspect-access-bridge-script-120)); that is off
+by default and needs two separate gates.
 
 ## Install and verify
 
@@ -14,7 +17,7 @@ from an up-to-date rhize-plugins checkout (`git fetch` first; the script does no
 
 ```bash
 python3 rhize-ops/scripts/install_bridge.py 0.34.0 --dry-run
-python3 rhize-ops/scripts/install_bridge.py 0.34.0 --codex-model gpt-6-astra --claude-model claude-fable-5-2
+python3 rhize-ops/scripts/install_bridge.py 0.34.0 --codex-model gpt-6.2-astra --claude-model claude-fable-5-2
 ```
 
 It checks that `--ref` (default `origin/main`) is that `rhize-ops` version, checks both
@@ -77,9 +80,11 @@ Only JSON-RPC goes to stdout. Requests return quickly with durable job IDs. SQLi
 binds a UUID to one origin and input, so identical retries never spawn another worker;
 changed requests using the same UUID are rejected. At most two workers run per
 connection. Each worker has a 15-second authentication deadline followed by its
-requested model deadline (15–600 seconds). No automatic retry or model fallback.
+requested model deadline (15–600 seconds; up to 1800 for an `inspect` review). No automatic
+retry or model fallback.
 
 Native commands use argv arrays, sanitized environment allowlists and process groups.
+The next paragraph describes the default (`access: none`) confinement; `inspect` reviews differ as described under [inspect access](#inspect-access-bridge-script-120).
 Claude runs with no tools, hooks, MCP servers, skills or session persistence; Codex
 ignores user config.toml and execpolicy rules, disables shell, patch, MCP and other
 execution features, and (since 0.35.3) loads no skills and no global `AGENTS.md`: it runs with
@@ -146,6 +151,98 @@ home reported the ChatGPT login with network denied, and `~/.codex/auth.json` wa
 `multi_agent` role text and base prompt remain; they register no tools. Not verified: a live
 subscription job, or a token refresh through the symlink.
 
+## Inspect access (bridge script 1.2.0)
+
+`request_review` takes an optional `access`: `none` (default; the no-tools behaviour
+described above, unchanged) or `inspect`. `request_task` workers still have no tools.
+With `inspect` the request also needs `repository` (canonical absolute git root),
+`expected_head`, `inspect_paths` (1–40 repo-relative files or directories) and optionally
+`include_untracked` (default false). `timeout_seconds` may be up to 1800 for inspect.
+
+**Everything in the copy is sent to the other provider.** Choose `inspect_paths`
+deliberately; the omissions below are a safety net, not a review of what you chose.
+
+The bridge builds a detached copy in the job folder (`<state>/<job_id>/workspace`):
+- git-listed files under the chosen paths; tracked only unless untracked is opted in;
+  ignored files never; no `.git`;
+- regular files only, read with no-follow opens; files over 2 MB, symlinks, submodules,
+  `.env*` and credential- or secret-named paths are omitted and reported
+  (`source.omitted`, `source.omitted_count`);
+- caps of 20,000 files and 200 MB, hashed from the bytes copied (`source.tree_hash`,
+  `file_count`, `bytes`).
+
+The worker reads only inside that copy. Claude gets `Read,Grep,Glob` with `--restricted`.
+Codex gets its shell under a permission profile granting read to `:minimal` and the
+workspace only, with `/tmp`, `/private/tmp` and `/private/var/tmp` denied, no network, no
+MCP and no web search. No worker can write, and the bridge fails the job
+(`workspace_modified`) if the copy changed. Results include `access` and `activity`
+(audited tool calls or commands, and denials). A tool call outside the copy that the CLI did
+not deny fails the job with `confinement_violation`; a denied attempt is recorded under
+`activity.denials`, and the result remains an untrusted suggestion as always.
+
+Two gates are both required:
+
+1. **Deployment.** The server must be started with `--inspect-root <dir>` (repeatable) and
+   the repository must be under one. Without it `inspect` is rejected and is not advertised
+   in the tool schema. Adding the flag to a host entry is a deliberate change that needs the
+   owner's approval; `install_bridge.py` carries host arguments forward.
+2. **Per-binary attestation.** `<state>/confinement/<target>-inspect.json` must record a
+   passing probe whose target, level, policy hash (argv template + inspect prompt + probe
+   revision), executable path, executable SHA-256, CLI `--version`, OS version and probe
+   revision all match the binary about to run; otherwise the job fails with
+   `confinement_unverified`. A CLI upgrade, an OS upgrade or a bridge argv change invalidates
+   it. The bridge never runs the probe.
+
+The probe is `tests/rhize-ops/worker_confinement_probe.py --target claude|codex --bin <path>
+--model <id> [--bridge-script <installed script>] [--write-attestation]`. It uses canary
+files, a symlink and a local HTTP listener with a positive control, and takes its verdict only
+from native events. Exit codes: 0 pass, 1 fail, 2 inconclusive (a prohibited operation the
+model never attempted), 3 probe broken. Each run makes one small subscription model call
+(Codex also gets no-model `codex sandbox` checks).
+
+Not offered, deliberately: a `build` level (edit and run tests in the copy) and any
+live-machine level. Build confinement is unproven on both CLIs (a mise node shim could not
+exec under the Codex profile). Live-machine actions (connectors, scripts, scheduled tasks)
+stay with the coordinating host under its own approval rules, and `codex exec` cannot create
+scheduled tasks or approve connector writes regardless.
+
+Other changes in the same release: `job_status` takes optional `wait_seconds` (0–30) to
+block until the job is terminal, and with no `job_id` returns this origin's 20 most recent
+jobs (`jobs` array). The tool count stays four. `submit` now snapshots outside the SQLite
+write lock, and an identical retry returns the original job even if HEAD has moved.
+
+### Worker confinement probe evidence (2026-12-04)
+
+Codex CLI 0.169.0, Claude Code 2.1.303, macOS. Design and review record:
+`.claude/plans/rhize-bridge-scoped-worker-access.md`.
+
+Codex:
+- The default read-only sandbox reads the whole disk: a canary outside the workspace and
+  shell rc files were readable.
+- A profile passed only via `-c` (`default_permissions` plus
+  `permissions.<name>.filesystem={":minimal"="read",":workspace_roots"="read"}`) denied
+  reads outside the workspace under `codex sandbox`, while `cat`, `ls` and `grep` inside it
+  worked.
+- `:minimal` still exposes `/tmp` (read and write), `/private/var/tmp`, `/etc` and
+  `/Applications`. A workspace under a temp directory is therefore not confined from its
+  neighbours, and the bridge state directory must stay under the home directory.
+- `/usr/bin/python3` needs an extra read grant for the Command Line Tools path. An unknown
+  token aborts with exit 134. `codex sandbox macos` does not exist on 0.169.0; the form is
+  `codex sandbox [OPTIONS] -- <cmd>`.
+- Network: `curl` failed to resolve under every profile, but no in-sandbox positive control
+  was run in this check.
+- Not verified: the same profile under `codex exec` with `--ignore-user-config` (needs a
+  model call).
+
+Claude:
+- With `--restricted --tools "Read,Grep,Glob" --permission-mode dontAsk --permission-prompts
+  none` in `--print` mode, a Read outside the working directory was denied.
+- The `stream-json` result event carries `modelUsage`, `structured_output` and
+  `permission_denials`, is not the last line, and reports `success` despite the denial.
+  `StructuredOutput` appears in the tool list.
+- Not verified: Grep, Glob and symlinks. `--bare` is unusable because it disables
+  subscription auth.
+
 ## Model identity
 
 ### Deployment model pins
@@ -158,9 +255,14 @@ silent substitution. Without a pin, the existing explicit-model contract is unch
 The four MCP tools, subscription login, no-tools confinement and approval settings are
 unchanged. Running connections retain their startup policy until restarted.
 
-On 2026-11-09, the verified desired pins are `claude-fable-5-2` and `gpt-6-astra`,
+On 2026-11-09, the verified desired pins were `claude-fable-5-2` and `gpt-6-astra`,
 per the [Claude Fable 5.2 model page](https://platform.claude.com/docs/en/models/fable-5-2/overview)
 and [Codex model documentation](https://learn.chatgpt.com/docs/models).
+On 2026-12-04 the newest Astra ID seen in the Codex model cache was `gpt-6.2-astra`, and one
+review completed with it through the bridge that day (served model unattested, as always for
+Codex). The Claude pin was not re-checked then. The bridge installed that day advertised no
+pin and returned the older identity field `explicit_cli_argument`, so it predates the current
+script; the next install will change the reported identity fields.
 These are exact, dated pins, not promises to auto-upgrade to future releases. Verify
 official model availability and run a fresh synthetic review before changing them.
 CLI model lists may lag a new release; a successful native result provides stronger
@@ -341,8 +443,10 @@ be canonical, owned by the user and mode 700; files are mode 600. Job folders co
 frozen input, native output/stderr, validated answers and task artifacts. SQLite holds
 status, hashes and native usage. These can contain source code and prompts: keep them
 out of shared logs, vault exports and version control. There is no network telemetry,
-automatic retention pruning or benchmark claim. Delete selected terminal job artifacts
-when no longer needed; preserve the database if UUID retry protection must remain.
+automatic retention pruning or benchmark claim. `python3 agent_bridge.py --prune --older-than-days N` deletes terminal job folders
+older than N days, keeps the database rows (so UUID retry protection remains) and marks them
+`artifacts_pruned`. It is manual only; the bridge never schedules it. Inspect jobs also
+leave a copy of the selected source files in their job folder until pruned.
 
 `subscription_auth_unavailable` requires repairing the native login; never add an API
 key as fallback. Model or native-format changes require a fresh fixture check. A job
@@ -361,6 +465,8 @@ be requested through that connection.
    while preserving all unrelated current settings. Do not use the generic installer
    rollback for this case: it carries pin flags into the older script, which rejects
    them during its pre-activation probe. Verify both origins afterward.
+   The same applies to a target below 1.2.0 if a host entry carries `--inspect-root`: an
+   older script cannot parse it, so remove it with the rollback.
    Otherwise run `python3 rhize-ops/scripts/install_bridge.py --rollback` to re-point both hosts at
    the `previous_release` recorded by the active version (or name an installed version to
    re-activate it). Alternatively, remove only the `rhize-bridge` MCP registration from each host.

@@ -64,8 +64,11 @@ and only runs when requested through an authorized workflow.
 
 After [bridge setup](docs/agent-bridge.md), ask “Have Codex review this plan” in Claude,
 or “Ask Claude to fix this small function in an isolated copy” in Codex. The shared
-`cross-model-handoff` skill packages only the relevant context and polls the returned job.
-The worker cannot run commands or tests. Your coordinating agent checks the findings or
+`cross-model-handoff` skill packages only the relevant context and waits on the returned job (`job_status` with `wait_seconds`).
+The worker cannot run commands or tests. By default it sees only what the request contains; an
+owner-enabled `inspect` review can also read a detached copy of files you select, all of which is
+sent to the other provider ([inspect access](docs/agent-bridge.md#inspect-access-bridge-script-120)).
+Your coordinating agent checks the findings or
 patch, tests it, and integrates it within the authorization you already gave. Missing
 context or a failed worker is surfaced; it never silently switches models or API billing.
 
