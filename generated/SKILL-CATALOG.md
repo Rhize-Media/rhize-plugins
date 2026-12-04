@@ -85,7 +85,7 @@ _No skills._
 
 | Skill | Description | Topics |
 | --- | --- | --- |
-| `cross-model-handoff` | Request an independent review or bounded file task from the other provider through the shared Rhize bridge, in either direction between Cla… | automation, review, testing, workflow-patterns |
+| `cross-model-handoff` | Request an independent review (optionally with read-only inspect access to selected files) or bounded file task from the other provider thr… | automation, review, testing, workflow-patterns |
 | `decision-memo` | Write, draft, save, record, update, share or find a memo. | evidence, project-planning, workflow-patterns |
 | `decision-premortem` | Stress-test a concrete decision or plan before committing. | evidence, project-planning, review |
 | `delegate-to-teammate` | Delegate tasks to a configured teammate by gathering session context, formatting clear instructions, creating a Jira issue, publishing the… | automation, obsidian, workflow-patterns |

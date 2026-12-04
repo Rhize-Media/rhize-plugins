@@ -196,3 +196,43 @@ nothing.
 - Whether Claude's Bash sandbox and file-tool confinement apply in `--print` mode, and the
   exact flag spellings on the installed version.
 - Whether `stream-json` keeps `modelUsage` and `structured_output` on the final result.
+
+## Review outcome, 2026-12-04 (supersedes the draft above where they differ)
+
+Codex review through rhize-bridge, job `05d8656d-cca0-480f-ac33-98cfaf489120`, requested model
+`gpt-6.2-astra` (served model unattested, as for every Codex job). Verdicts: D1 agree; D2 to D6
+agree with changes. Probes ran the same day on Codex CLI 0.169.0 and Claude Code 2.1.303.
+
+What the probes established:
+
+- Codex default sandbox reads the whole disk. A permission profile passed only with `-c`
+  (`default_permissions="scoped"`, `permissions.scoped.filesystem={":minimal"="read",
+  ":workspace_roots"="read"}`) denies reads outside the workspace under `codex sandbox`.
+  `:minimal` still exposes `/tmp` (read and write), `/private/var/tmp`, `/etc` and
+  `/Applications`, so the workspace must not live under a temp directory and temp paths need
+  an explicit deny. There is no `codex sandbox macos` subcommand; the form is
+  `codex sandbox [OPTIONS] -- <cmd>`. Whether the profile holds under `codex exec` with
+  `--ignore-user-config` is not verified: it needs a model call.
+- Claude `--restricted --tools "Read,Grep,Glob"` denied a Read outside the working directory
+  in `--print` mode. The stream's `result` event carries `modelUsage`, `structured_output` and
+  `permission_denials`, is not the last line, and reports `success` despite a denial.
+  `StructuredOutput` appears in the tool list. Grep, Glob and symlinks were not exercised.
+- `build` is unproven on both: the mise node shim cannot exec under the Codex profile, and
+  the Claude Bash sandbox was not tried.
+
+Adopted scope for this release:
+
+1. `access: "inspect"` on `request_review` only. `build` stays designed and is not built.
+2. The copy holds caller-selected `inspect_paths` (files or directories, tracked files only
+   unless `include_untracked` is true), read with no-follow opens, regular files only, hashed
+   from the bytes copied, caps enforced while reading, omissions reported in the result.
+3. Deployment gate is `--inspect-root <dir>` (repeatable): a repository must sit under an
+   authorized root. No roots means no inspect.
+4. Attestation is bound to target, level, policy hash (the argv template and probe revision),
+   resolved executable and its SHA-256, CLI version and OS version.
+5. The probe must show a positive workspace read and an observed denial for each prohibited
+   operation through the production launch. A tool call the model skipped is inconclusive.
+6. Listing recent jobs goes into `job_status` (omit `job_id`), so the four-tool contract, the
+   installer's tool check and Codex per-tool approvals stay as they are.
+7. `wait_seconds`, the submit lock change (check, snapshot, recheck under the lock, discard
+   the losing staging copy) and `--prune` ship in the same release.

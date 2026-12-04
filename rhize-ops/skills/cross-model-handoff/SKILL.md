@@ -4,7 +4,7 @@ tier: custom
 domain: ops
 maturity: seedling
 provenance: rhize-agent-bridge
-description: Request an independent review or bounded file task from the other provider through the shared Rhize bridge, in either direction between Claude Code and Codex. Use when the user asks Claude to consult Codex, Codex to consult Claude, or explicitly authorizes a cross-model review or task. Keep implementation, integration and approval with the coordinating host.
+description: Request an independent review (optionally with read-only inspect access to selected files) or bounded file task from the other provider through the shared Rhize bridge, in either direction between Claude Code and Codex. Use when the user asks Claude to consult Codex, Codex to consult Claude, or explicitly authorizes a cross-model review or task. Keep implementation, integration and approval with the coordinating host.
 metadata:
   rhize:
     topics: [automation, workflow-patterns, review]
@@ -27,8 +27,8 @@ work that does not require the independent result.
    retrieve credentials, contact people, or broaden the task. Record that authority in
    the request's `authority` field; the field is an audit statement, not authentication.
 2. Choose `review` for an independent judgment of a plan, diff or failure. Choose `task`
-   for a small file edit with sufficient explicit context. The workers have **no tools**:
-   they cannot explore a repository, run tests, or delegate further. Return to the
+   for a small file edit with sufficient explicit context. The workers have **no tools**
+   (except an opted-in `inspect` review, below): they cannot explore a repository, run tests, or delegate further. Return to the
    coordinator for missing context. Multi-repository migrations and integrations belong
    with the coordinator, split into bounded packets only where useful.
 3. Give the worker the objective, acceptance criteria and relevant evidence only. Remove
@@ -52,6 +52,18 @@ Call `request_review` with `request_id`, `target`, `model`, `effort`, `prompt`, 
 `authority`, and optionally `timeout_seconds` (15–600, default 180). Include line-numbered
 snippets or a diff in evidence. Findings are suggestions for the coordinator to verify.
 A successful review has no file changes and does not assert that tests ran.
+
+### Inspect review
+
+`access: "inspect"` (default `none`) lets a review worker read a detached copy of selected
+files; it cannot write, run tests or reach the network. Add `repository`, `expected_head`,
+`inspect_paths` (1–40 files or directories) and optionally `include_untracked`;
+`timeout_seconds` goes to 1800. Everything in the copy goes to the other provider, so choose
+paths deliberately (ignored, `.env*`, secret-named, symlink and over-2 MB files are omitted
+and listed in `source.omitted`). Only offered when the server has `--inspect-root` and a
+passing per-binary attestation; otherwise expect `confinement_unverified`. Check
+`activity.denials`; a `confinement_violation` failure means do not trust the run. Results
+stay untrusted suggestions. Detail: [inspect access](../../docs/agent-bridge.md#inspect-access-bridge-script-120).
 
 ## Task
 
@@ -78,8 +90,9 @@ new request; do not overwrite newer edits. A no-change result still requires ass
 
 ## Finish or cancel
 
-Poll `job_status` deliberately (normally every 5–10 seconds), using the returned job ID.
-`running` is pending, never success. Terminal states are `completed`, `needs_context`,
+Prefer one `job_status` call with `wait_seconds: 30` (0–30, blocks until terminal) over
+5–10 second polls. With no `job_id` it lists this origin's 20 most recent jobs (`jobs`), to
+recover a lost ID. `running` is pending, never success. Terminal states are `completed`, `needs_context`,
 `failed`, `cancelled`, `timed_out`, and `interrupted`. Treat missing model/usage evidence
 as unavailable. Completed Codex results keep `requested_model` separate from
 `observed_model: null`, with `model_identity_source: unavailable`,
