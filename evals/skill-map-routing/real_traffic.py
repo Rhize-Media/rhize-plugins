@@ -98,6 +98,7 @@ CODEX_USER_SOURCE = 'user'
 MAX_JSON_BYTES = 64 * 1024 * 1024
 HARNESS_RUN = Path('evals') / 'skill-map-routing' / 'run.py'
 HARNESS_BASELINE = Path('evals') / 'skill-map-routing' / 'baseline.json'
+HARNESS_PRIVATE_ENV = 'RHIZE_ROUTING_PRIVATE_DIR'   # set: the gate also runs the private suite from that dir
 HARNESS_TIMEOUT_SECONDS = 1800
 ARMS = ('baseline', 'candidate')
 CASE_TYPES = ('labeled', 'weak', 'silence')
@@ -852,12 +853,17 @@ def harness_from_result(path, manifest) -> str:
 
 
 def run_harness(candidate_checkout, timeout=HARNESS_TIMEOUT_SECONDS) -> str:
-    """Run the routing harness gate on the candidate; 'pass' (exit 0), 'fail', or 'unavailable'."""
+    """Run the routing harness gate on the candidate; 'pass' (exit 0), 'fail', or 'unavailable'.
+
+    The public suite always gates. When RHIZE_ROUTING_PRIVATE_DIR is set, --private adds the private suite,
+    which reads its corpus and baseline from that directory (a missing corpus fails the gate)."""
     out = Path(tempfile.mkdtemp(prefix='rt-harness-'))
+    command = [sys.executable, str(HARNESS_RUN), '--checkout', str(candidate_checkout),
+               '--check', str(HARNESS_BASELINE), '--out', str(out)]
+    if os.environ.get(HARNESS_PRIVATE_ENV):
+        command.append('--private')
     try:
-        done = subprocess.run([sys.executable, str(HARNESS_RUN), '--checkout', str(candidate_checkout),
-                               '--check', str(HARNESS_BASELINE), '--out', str(out)],
-                              capture_output=True, timeout=timeout, cwd=str(REPO))
+        done = subprocess.run(command, capture_output=True, timeout=timeout, cwd=str(REPO))
         return 'pass' if done.returncode == 0 else 'fail'
     except (OSError, subprocess.SubprocessError):
         return 'unavailable'

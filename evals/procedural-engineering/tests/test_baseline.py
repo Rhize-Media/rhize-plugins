@@ -13,7 +13,7 @@ SPEC.loader.exec_module(MODULE)
 
 
 def load_baseline() -> dict:
-    return json.loads((ROOT / "baseline-2026-08-30.json").read_text(encoding="utf-8"))
+    return json.loads((ROOT / "baseline.sample.json").read_text(encoding="utf-8"))
 
 
 def test_frozen_baseline_validates() -> None:

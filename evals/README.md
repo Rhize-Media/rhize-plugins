@@ -320,10 +320,11 @@ adapter acceptance, not the quality of an arbitrary regression test or its chose
 
 ### procedural-engineering
 
-Grades nothing live — it validates that `baseline-2026-08-30.json` (the frozen
-pre-implementation snapshot for the procedural-engineering evidence-gates plan) still matches its
-receipt contract. Run with `python3 evals/procedural-engineering/validate_baseline.py
-evals/procedural-engineering/baseline-2026-08-30.json`. Writes nothing; historical rows are never
+Grades nothing live — it validates a pre-implementation snapshot for the procedural-engineering
+evidence-gates plan against its receipt contract. The committed `baseline.sample.json` is an
+authored synthetic example; a real capture stays outside the repo. Run with
+`python3 evals/procedural-engineering/validate_baseline.py
+evals/procedural-engineering/baseline.sample.json`. Writes nothing; historical rows are never
 upgraded in place.
 
 ### procedural-memory
@@ -427,8 +428,10 @@ with `python3 evals/skill-map/run.py`, which runs `eval_routing.py`, `eval_discl
 
 Offline, model-free harness that measures where prompts route through the real
 `routeFromIndex` for any checkout: eval positives and negatives, retired-vocabulary probes,
-and 80 long negatives (fire rate), with baseline gates and a route-change diff. Run with
-`python3 evals/skill-map-routing/run.py [--checkout PATH]`. See
+and long negatives, with baseline gates and a route-change diff. One scorer, two suites: the
+public suite uses authored synthetic long negatives and always runs; the private suite
+(`run.py --private --check`) adds your own redacted corpus from a directory outside any repo.
+Run with `python3 evals/skill-map-routing/run.py [--checkout PATH] [--check]`. See
 `evals/skill-map-routing/README.md` for the measurement limits (notably that eval prompts
 share SKILL.md vocabulary, so only tag, name and stem changes are fairly measured).
 

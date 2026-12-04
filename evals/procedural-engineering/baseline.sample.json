@@ -1,0 +1,138 @@
+{
+  "note": "AUTHORED synthetic sample of the procedural-engineering baseline schema. Every identifier, time, path and hash is made up (hashes are sha256 of 'sample:<label>'); it records no real capture. validate_baseline.py checks a real capture against the same contract.",
+  "schemaVersion": 1,
+  "capturedAt": "2000-01-01T00:00:00Z",
+  "classification": "pre_implementation",
+  "repositories": {
+    "rhizePlugins": {
+      "baseSha": "5116b69037e1db47d3f33bc082ec6bcc385e660d",
+      "planCommit": "e8607a498993e908a5e2df0d15e1793c4b14474a"
+    },
+    "claudeRoutines": {
+      "baseSha": "cfee094d732d630558bcc26e1c5fb63bea9007ef"
+    },
+    "proceduralMemory": {
+      "baseSha": "52aa466f30af4d6bfc892a4c2ad342e549db560d"
+    }
+  },
+  "schedulers": [
+    {
+      "routineId": "daily-completed-summary",
+      "issueKey": "EXAMPLE-134",
+      "canonicalRegistry": "registry_a",
+      "schedulerTaskId": "sample-daily-summary",
+      "enabled": true,
+      "cronExpression": "0 12 * * *",
+      "lastRunAt": "2000-01-01T00:00:00Z",
+      "nextScheduledLocal": "2000-01-01T12:00:00+00:00",
+      "definitionPath": "/path/to/sample/scheduled/sample-daily-summary/SKILL.md",
+      "definitionSha256": "f89a4c7e05f200117ea6429f60c22b7b9691e485da5492f0bbad8237ae062c7e"
+    },
+    {
+      "routineId": "daily-completed-summary",
+      "issueKey": "EXAMPLE-134",
+      "canonicalRegistry": "registry_b_dormant_duplicate",
+      "schedulerTaskId": "sample-daily-summary-copy",
+      "enabled": false,
+      "cronExpression": "0 12 * * *",
+      "lastRunAt": "2000-01-02T00:00:00Z",
+      "nextScheduledLocal": "2000-01-02T12:00:00+00:00",
+      "definitionPath": "/path/to/sample/scheduled/sample-daily-summary-copy/SKILL.md",
+      "definitionSha256": "38ef2b9829a1fef7539333c8db97aed6646045dbec7f5c52336951834cbcc81d"
+    },
+    {
+      "routineId": "ai-stack-version-drift",
+      "issueKey": "EXAMPLE-136",
+      "canonicalRegistry": "registry_a",
+      "schedulerTaskId": "sample-version-drift",
+      "enabled": true,
+      "cronExpression": "0 9 * * 1",
+      "lastRunAt": "2000-01-03T00:00:00Z",
+      "nextScheduledLocal": "2000-01-03T12:00:00+00:00",
+      "definitionPath": "/path/to/sample/scheduled/sample-version-drift/SKILL.md",
+      "definitionSha256": "addd83b487984650551401a47a55a7e07b4fb4b495f4505a3feb7dfa4be50767"
+    },
+    {
+      "routineId": "weekly-skill-audit",
+      "issueKey": "EXAMPLE-137",
+      "canonicalRegistry": "registry_b",
+      "schedulerTaskId": "sample-skill-audit",
+      "enabled": true,
+      "cronExpression": "0 10 * * 6",
+      "lastRunAt": "2000-01-04T00:00:00Z",
+      "nextScheduledLocal": "2000-01-04T12:00:00+00:00",
+      "definitionPath": "/path/to/sample/scheduled/sample-skill-audit/SKILL.md",
+      "definitionSha256": "5d8e9a80aafaf2c7328e0c6c2aedcddec788b28f73bfc5beb7deb676cbd02778"
+    },
+    {
+      "routineId": "weekly-skill-audit",
+      "issueKey": "EXAMPLE-137",
+      "canonicalRegistry": "registry_a",
+      "schedulerTaskId": "sample-skill-audit-legacy",
+      "enabled": false,
+      "cronExpression": "0 10 * * 6",
+      "lastRunAt": "2000-01-05T00:00:00Z",
+      "nextScheduledLocal": "2000-01-05T12:00:00+00:00",
+      "definitionPath": "/path/to/sample/scheduled/sample-skill-audit-legacy/SKILL.md",
+      "definitionSha256": "abdfa91aa5b001fa9af47216a47c44dbd1c0f793c614577d27ef9cf4657b96eb"
+    }
+  ],
+  "components": {
+    "watchdog": {
+      "componentId": "sample/watchdog.py",
+      "releasedVersion": "0.0.1",
+      "sha256": "83c27b14883d6627a515808ca703fc41e359524e5d2cc902f55e5fc7231c54a6",
+      "evidencePath": "/path/to/sample/evidence/watchdog.json",
+      "evidenceSha256": "7d9195f72d24e0d8c678395f6600931a66a5d97b9afc31b7d0a596ab160bfa45"
+    },
+    "compiledContext": {
+      "configSha256": "bb4147fb98e5b9d3e207ee791f09caf91dd82e848abbecd5925c60475c38148c",
+      "armedRuns": 1,
+      "completedRuns": 0,
+      "liveHooksEnabled": false,
+      "runnerSha256": "84bbb4223e375c4c18c29f7507219bb56ad2e407adcfcfb5123841676b731e25",
+      "selectorSha256": "c94e69bf52de6e7644c9109d3c5ab648b34a06800434c81d0a90ba0f1c998601",
+      "finalizerSha256": "da09dab2a5e4c78f902cadb8a9b12cf11082336b3bff44de90439942c61edcfe",
+      "receiptSchemaSha256": "36b0d85f23c386c13077dca4ab74e13b373ec1709b64fa08f4762dacd989d369"
+    },
+    "matchedGraphCohort": {
+      "runnerVersion": "0.0.1",
+      "runnerDigest": "897c59bf1f00803d44ccb953c3378ff57d0fee198ceac3f0a44ae8a50f4befe0",
+      "graphDigest": "e60fffbf8f16bb6369cfbc373b383f135aa6e5430c32e032a762d6befb0394a5",
+      "controlAdapterDigest": "fa21a71f20212bff24a47448d0ec9b0a77be42e6397582f4f0d7b64a77de66b6",
+      "modelMapDigest": "4cfbf0df879bea5702874b794672bcd0c6db610c7d4a7e49dbde4682df5df2fd",
+      "inputFingerprint": "8cdd5d958d6f8cbf6ff7e683673977e4b88724fba7f98370c1e8192e3433882f",
+      "completedPairs": 0,
+      "plannedPairs": 5,
+      "authorizationStatus": "sample_requires_authorization"
+    }
+  },
+  "strictCohorts": {
+    "EXAMPLE-134": {
+      "observedRows": 2,
+      "naturalObservedRows": 1,
+      "strictComparable": 0,
+      "required": 3,
+      "legacyClassification": "non_comparable_legacy"
+    },
+    "EXAMPLE-136": {
+      "observedRows": 1,
+      "naturalObservedRows": 1,
+      "strictComparable": 0,
+      "required": 3,
+      "legacyClassification": "non_comparable_legacy"
+    },
+    "EXAMPLE-137": {
+      "observedRows": 0,
+      "naturalObservedRows": 0,
+      "strictComparable": 0,
+      "required": 3,
+      "legacyClassification": "none"
+    }
+  },
+  "decisions": {
+    "sampleCadence": "sample_registry_a_weekly",
+    "sampleOwner": "sample_registry_b_only",
+    "sampleFeature": "sample_disabled_pending_review"
+  }
+}

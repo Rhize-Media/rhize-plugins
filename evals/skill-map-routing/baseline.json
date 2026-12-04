@@ -1,22 +1,9 @@
 {
- "fires": [
-  {
-   "id": "ln-005",
-   "top": "skill:rhize-devflow/sanity-development"
-  },
-  {
-   "id": "ln-056",
-   "top": "skill:claude-plugins-official/vercel/vercel-functions"
-  },
-  {
-   "id": "ln-059",
-   "top": "skill:claude-plugins-official/vercel/env-vars"
-  }
- ],
+ "contract": 2,
+ "corpus_sha256": "f764b4a579cdae4f31f84b419f2baed5a6c1bd5bcdd52cd704476e3cf1eb95aa",
+ "expectation_misses": [],
+ "fires": [],
  "per_plugin": {
-  "3p:vercel": {
-   "long_negative_fires": 2
-  },
   "obsidian-second-brain": {
    "eval_negatives": {
     "false_trigger": 0,
@@ -133,12 +120,11 @@
     "silent": 12,
     "wrong": 0
    },
-   "long_negative_fires": 1,
    "probes": {
     "hit": 2,
     "n": 4,
-    "silent": 1,
-    "wrong": 1
+    "silent": 2,
+    "wrong": 0
    }
   },
   "rhize-outreach": {
@@ -188,8 +174,8 @@
    "eval_positives": {
     "hit": 2,
     "n": 12,
-    "silent": 9,
-    "wrong": 1
+    "silent": 10,
+    "wrong": 0
    },
    "probes": {
     "hit": 0,
@@ -1058,11 +1044,11 @@
   {
    "group": "eval",
    "id": "seo-aeo-geo/trigger-nextjs-sanity-seo",
-   "outcome": "wrong",
+   "outcome": "silent",
    "prompt": "review my Next.js + Sanity site for SEO best practices, check the metadata generation, sit",
    "should_trigger": true,
    "target": "skill:seo-aeo-geo/nextjs-sanity-seo",
-   "top": "skill:sanity-agent-toolkit/sanity/sanity-best-practices"
+   "top": null
   },
   {
    "group": "eval",
@@ -2408,734 +2394,154 @@
   {
    "group": "probe",
    "id": "probe-retired-17",
-   "outcome": "wrong",
+   "outcome": "silent",
    "prompt": "stale data in nextjs after supabase write",
    "should_trigger": true,
    "target": "skill:rhize-devflow/data-mutation-consistency",
-   "top": "skill:claude-plugins-official/vercel/nextjs"
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-001",
-   "outcome": "silent",
-   "prompt": "getting this on the Vercel build for the Acme Homes site, passes locally with pnpm build b",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-002",
-   "outcome": "silent",
-   "prompt": "jest is failing on CI but not on my machine, only the one test: FAIL src/lib/__tests__/lea",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-003",
-   "outcome": "silent",
-   "prompt": "Supabase edge function is throwing 500s intermittently, here's what the logs show: 2026-10",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-004",
-   "outcome": "silent",
-   "prompt": "Python script that pulls DataForSEO keyword volumes just started dying overnight. Nothing ",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-005",
-   "outcome": "fire",
-   "prompt": "Next.js hydration error showing up on only one page of the Acme Glass site and only in pro",
-   "should_trigger": false,
-   "target": null,
-   "top": "skill:rhize-devflow/sanity-development"
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-006",
-   "outcome": "silent",
-   "prompt": "vitest keeps timing out on the Twilio webhook handler tests since I added signature valida",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-007",
-   "outcome": "silent",
-   "prompt": "pnpm install is blowing up in the monorepo after I bumped sanity to v4: ERR_PNPM_PEER_DEP_",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-008",
-   "outcome": "silent",
-   "prompt": "can you help me reply to this. Derek at Acme Glass sent it this morning: \"Hey Sam, saw the",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-009",
-   "outcome": "silent",
-   "prompt": "Draft a status update to Renee at Acme Homes. Things done this week: launched the new Ceda",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-010",
-   "outcome": "silent",
-   "prompt": "Marisol from Riverbend Cleaning Co. emailed asking why the site isn't on page one yet when",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-011",
-   "outcome": "silent",
-   "prompt": "Write a firm but friendly note to a client who is 45 days late on an invoice for $3,600. I",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-012",
-   "outcome": "silent",
-   "prompt": "Wes Talbot texted me a long list of changes for the Harbor Bait Co. site and I need to tur",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-013",
-   "outcome": "silent",
-   "prompt": "I need to tell a prospect no. He runs a roofing company, wants a 12 page site and SEO for ",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-014",
-   "outcome": "silent",
-   "prompt": "Notes from the call with Kai this morning, turn them into a clean action list with owners:",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-015",
-   "outcome": "silent",
-   "prompt": "Here's my rough notes from the discovery call with the paving company owner, can you organ",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-016",
-   "outcome": "silent",
-   "prompt": "Wrote this up after the Northside Youth League board meeting, need it shorter and in a for",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-017",
-   "outcome": "silent",
-   "prompt": "ok brain dump, I'm trying to figure out my next 6 weeks. Retainers are covering rent and t",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-018",
-   "outcome": "silent",
-   "prompt": "thinking out loud about pricing. Current retainer clients pay between 1,200 and 3,500 a mo",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-019",
-   "outcome": "silent",
-   "prompt": "I need to decide whether to hire a junior dev or keep leaning on contractors. Pros of hiri",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-020",
-   "outcome": "silent",
-   "prompt": "Trying to plan Q1. Ideas: (1) raise prices, (2) build a client portal so people stop email",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-021",
-   "outcome": "silent",
-   "prompt": "review this route handler before I merge, it receives form submissions from the contact fo",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-022",
-   "outcome": "silent",
-   "prompt": "Can you look at this React component and tell me why it re-renders constantly? It's the fi",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-023",
-   "outcome": "silent",
-   "prompt": "Is this Sanity GROQ query going to be slow once we have a few hundred homes? It's for the ",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-024",
-   "outcome": "silent",
-   "prompt": "Quick sanity check on this Python function that sizes an options position. I want to risk ",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-025",
-   "outcome": "silent",
-   "prompt": "Review this middleware, I'm worried it's going to break the login redirect for the Northsi",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-026",
-   "outcome": "silent",
-   "prompt": "I have a Supabase table `registrations` (id, team_id, player_id, season, amount_due, amoun",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-027",
-   "outcome": "silent",
-   "prompt": "how do I write a Postgres query to find duplicate contacts in my leads table? duplicates b",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-028",
-   "outcome": "silent",
-   "prompt": "My Supabase RLS policy on `orders` isn't letting coaches see their own team's rows. The po",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-029",
-   "outcome": "silent",
-   "prompt": "Need a migration to add a `status` enum to the leads table with values new, contacted, quo",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-030",
-   "outcome": "silent",
-   "prompt": "What's the best way to get a rolling 30 day count of new leads per source in Postgres? I h",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-031",
-   "outcome": "silent",
-   "prompt": "Write 5 headline options and a short intro paragraph for the homepage of a commercial clea",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-032",
-   "outcome": "silent",
-   "prompt": "I need a Facebook ad for Acme Homes targeting first-time buyers in the Cedar Falls area. T",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-033",
-   "outcome": "silent",
-   "prompt": "Write the 'About' section for the new Harbor Bait Co. site. Wes started making soft plasti",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-034",
-   "outcome": "silent",
-   "prompt": "Give me a 5-email nurture sequence for people who requested a quote for a shower door repl",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-035",
-   "outcome": "silent",
-   "prompt": "Can you rewrite this LinkedIn post so it sounds less like me trying to sound smart? Draft:",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-036",
-   "outcome": "silent",
-   "prompt": "write a google ads responsive search ad for a glass company that does shower enclosures, I",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-037",
-   "outcome": "silent",
-   "prompt": "I run a weekly put credit spread on SPX, usually 10 delta short with a 25 wide wing. Over ",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-038",
-   "outcome": "silent",
-   "prompt": "Here's my script that pulls the option chain from Tradier and filters to 30-45 DTE with de",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-039",
-   "outcome": "silent",
-   "prompt": "explain how IV rank differs from IV percentile and which one I should use for deciding whe",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-040",
-   "outcome": "silent",
-   "prompt": "Help me write a position journal template for my options trades. I want to log: date opene",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-041",
-   "outcome": "silent",
-   "prompt": "I got assigned on a short put in my IRA yesterday, 200 shares of a stock at 48 that's now ",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-042",
-   "outcome": "silent",
-   "prompt": "Backtest question. I have 5 years of daily SPY bars and I want to test a simple rule: buy ",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-043",
-   "outcome": "silent",
-   "prompt": "Program design for a client: 41 year old woman, desk job, two kids, wants to lose about 20",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-044",
-   "outcome": "silent",
-   "prompt": "One of my online clients stalled on bench at 185 for six weeks. 5x5 linear progression, 3 ",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-045",
-   "outcome": "silent",
-   "prompt": "What are good macros for a 175 lb guy trying to lean out slowly while keeping lifting perf",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-046",
-   "outcome": "silent",
-   "prompt": "I'm building out the RepLog idea, basically a lifting log where the app never makes you ty",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-047",
-   "outcome": "silent",
-   "prompt": "My shoulder has been clicky and a little achy on overhead press for about three weeks, no ",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-048",
-   "outcome": "silent",
-   "prompt": "Help me set up a clean invoice template for retainer clients in QuickBooks. Line items I n",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-049",
-   "outcome": "silent",
-   "prompt": "I need to figure out what I owe for estimated taxes this quarter. Revenue this quarter was",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-050",
-   "outcome": "silent",
-   "prompt": "Draft a one-page contractor agreement for a freelance designer who'll do landing page mock",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-051",
-   "outcome": "silent",
-   "prompt": "Kai's contractor hours for October were 68 but I budgeted 55. Client work billable to reta",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-052",
-   "outcome": "silent",
-   "prompt": "Set up a monthly checklist for me to close the books. I use QuickBooks Online, have two bu",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-053",
-   "outcome": "silent",
-   "prompt": "In GoHighLevel I want a workflow that when a new lead comes in from the website form it te",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-054",
-   "outcome": "silent",
-   "prompt": "Twilio A2P 10DLC registration for a new client got rejected with error 30896 for the campa",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-055",
-   "outcome": "silent",
-   "prompt": "I'm trying to get call tracking numbers into GA4 so the phone calls show up as conversions",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-056",
-   "outcome": "fire",
-   "prompt": "Zapier-style question but I want to avoid Zapier: when a Stripe checkout completes I want ",
-   "should_trigger": false,
-   "target": null,
-   "top": "skill:claude-plugins-official/vercel/vercel-functions"
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-057",
-   "outcome": "silent",
-   "prompt": "What's the right way to do on-demand revalidation in Next.js app router when a Sanity docu",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-058",
-   "outcome": "silent",
-   "prompt": "I want to add a preview mode for editors in Sanity so Renee's team can see unpublished cha",
-   "should_trigger": false,
-   "target": null,
    "top": null
   },
   {
+   "expected": null,
    "group": "long_negative",
-   "id": "ln-059",
-   "outcome": "fire",
-   "prompt": "How do I set up a staging environment on Vercel for a client site that uses a separate Sup",
-   "should_trigger": false,
-   "target": null,
-   "top": "skill:claude-plugins-official/vercel/env-vars"
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-060",
-   "outcome": "silent",
-   "prompt": "Trying to decide between server actions and API routes for form submissions in a Next.js s",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-061",
-   "outcome": "silent",
-   "prompt": "Why is my Next.js Image component serving huge JPEGs for the hero on mobile? I set sizes=\"",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-062",
-   "outcome": "silent",
-   "prompt": "What's a good way to model service area pages in Sanity for a company with five branches t",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-063",
-   "outcome": "silent",
-   "prompt": "what's a good name for an internal tool that shows which clients have unanswered emails ol",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-064",
-   "outcome": "silent",
-   "prompt": "Settle a debate with Kai: is it 'Wi-Fi' or 'WiFi' in client-facing copy? He says it doesn'",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-065",
-   "outcome": "silent",
-   "prompt": "I have 20 minutes before my next call. Give me a good way to think about whether to raise ",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-066",
-   "outcome": "silent",
-   "prompt": "Random one: best way to keep a sourdough starter alive when I'm traveling for a week? Frid",
-   "should_trigger": false,
-   "target": null,
-   "top": null
-  },
-  {
-   "group": "long_negative",
-   "id": "ln-067",
+   "id": "ln-sample-01-email",
    "outcome": "silent",
-   "prompt": "Can you explain what a webhook is in a way I can say to a client who runs a glass shop? Th",
+   "prompt": "I need to write a short, friendly email to my neighbour letting them know that a parcel ad",
    "should_trigger": false,
    "target": null,
    "top": null
   },
   {
+   "expected": null,
    "group": "long_negative",
-   "id": "ln-068",
+   "id": "ln-sample-02-trip",
    "outcome": "silent",
-   "prompt": "Give me 10 interview questions for a junior developer who'd work mostly on Next.js client ",
+   "prompt": "Help me plan a relaxed three-day weekend trip by train to a mid-sized coastal town. I like",
    "should_trigger": false,
    "target": null,
    "top": null
   },
   {
+   "expected": null,
    "group": "long_negative",
-   "id": "ln-069",
+   "id": "ln-sample-03-recipe",
    "outcome": "silent",
-   "prompt": "I'm doing a talk for a local chamber of commerce about 'AI for small business' in 20 minut",
+   "prompt": "Can you give me a simple weeknight recipe for a vegetable soup that uses carrots, potatoes",
    "should_trigger": false,
    "target": null,
    "top": null
   },
   {
+   "expected": null,
    "group": "long_negative",
-   "id": "ln-070",
+   "id": "ln-sample-04-todo-bug",
    "outcome": "silent",
-   "prompt": "We're doing a company retreat (it's me, Kai and two contractors) in Cape Ellis in December",
+   "prompt": "In my small practice to-do list app, when I tick a task as done and then refresh the page,",
    "should_trigger": false,
    "target": null,
    "top": null
   },
   {
+   "expected": null,
    "group": "long_negative",
-   "id": "ln-071",
+   "id": "ln-sample-05-birthday",
    "outcome": "silent",
-   "prompt": "Reply to Owen Fairbanks. He wrote: \"We're getting quotes from two other SEO companies, one",
+   "prompt": "I am organising a small birthday picnic in a park for about ten adults and four young chil",
    "should_trigger": false,
    "target": null,
    "top": null
   },
   {
+   "expected": null,
    "group": "long_negative",
-   "id": "ln-072",
+   "id": "ln-sample-06-budget",
    "outcome": "silent",
-   "prompt": "Turn this voice memo transcript into a short summary and a to-do list: \"okay so after the ",
+   "prompt": "I would like a simple way to track my monthly household spending in a plain spreadsheet. S",
    "should_trigger": false,
    "target": null,
    "top": null
   },
   {
+   "expected": null,
    "group": "long_negative",
-   "id": "ln-073",
+   "id": "ln-sample-07-study",
    "outcome": "silent",
-   "prompt": "my head is full. things in flight: Acme Homes Matterport embeds, Pinecrest Windows redirec",
+   "prompt": "I am starting to learn basic conversational Spanish in my spare time, with about twenty mi",
    "should_trigger": false,
    "target": null,
    "top": null
   },
   {
+   "expected": null,
    "group": "long_negative",
-   "id": "ln-074",
+   "id": "ln-sample-08-garden",
    "outcome": "silent",
-   "prompt": "my local dev server keeps crashing after a few minutes with this and I have to restart it:",
+   "prompt": "My small balcony gets direct sun for only about three hours in the morning. I would like t",
    "should_trigger": false,
    "target": null,
    "top": null
   },
   {
+   "expected": null,
    "group": "long_negative",
-   "id": "ln-075",
+   "id": "ln-sample-09-meeting-notes",
    "outcome": "silent",
-   "prompt": "I need a one-off query for a client report: from our call tracking table calls(id, branch,",
+   "prompt": "Please turn these rough notes into a tidy summary I can send to the rest of our book club:",
    "should_trigger": false,
    "target": null,
    "top": null
   },
   {
+   "expected": null,
    "group": "long_negative",
-   "id": "ln-076",
+   "id": "ln-sample-10-fitness",
    "outcome": "silent",
-   "prompt": "Rewrite this Google Business Profile description for a glass company, it needs to be under",
+   "prompt": "I want to build a gentle morning stretching routine that takes about ten minutes and needs",
    "should_trigger": false,
    "target": null,
    "top": null
   },
   {
+   "expected": null,
    "group": "long_negative",
-   "id": "ln-077",
+   "id": "ln-sample-11-story",
    "outcome": "silent",
-   "prompt": "Write a Python function that takes my trade log CSV (columns: open_date, close_date, symbo",
+   "prompt": "Write the opening paragraph of a cosy short story for children aged about seven. It should",
    "should_trigger": false,
    "target": null,
    "top": null
   },
   {
+   "expected": null,
    "group": "long_negative",
-   "id": "ln-078",
+   "id": "ln-sample-12-moving",
    "outcome": "silent",
-   "prompt": "Build me a simple tracking sheet for coaching clients: weekly check-in form questions (sle",
+   "prompt": "I am moving into a new flat in six weeks and keep forgetting things. Please make me a week",
    "should_trigger": false,
    "target": null,
    "top": null
   },
   {
+   "expected": "skill:obsidian-second-brain/vault-templates",
    "group": "long_negative",
-   "id": "ln-079",
-   "outcome": "silent",
-   "prompt": "We had a billing mix-up: a client was charged twice on Stripe for the same month, once by ",
+   "id": "ln-sample-13-vault-template",
+   "outcome": "acceptable",
+   "prompt": "Create a meeting notes template for my Obsidian vault. It should have frontmatter properti",
    "should_trigger": false,
    "target": null,
-   "top": null
+   "top": "skill:obsidian-second-brain/vault-templates"
   },
   {
+   "expected": "skill:rhize-devflow/frontend-development",
    "group": "long_negative",
-   "id": "ln-080",
-   "outcome": "silent",
-   "prompt": "what do people mean when they say 'jobs to be done' and is it actually useful for a servic",
+   "id": "ln-sample-14-frontend-polish",
+   "outcome": "acceptable",
+   "prompt": "Help with frontend design and UI polish for our existing practice dashboard page. The card",
    "should_trigger": false,
    "target": null,
-   "top": null
+   "top": "skill:rhize-devflow/frontend-development"
   }
  ],
- "rows_sha": "8bdfd5009913e94d",
+ "rows_sha": "f764b4a579cdae4f",
  "schema": 1,
  "summary": {
   "eval_negatives": {
@@ -3148,21 +2554,23 @@
   "eval_positives": {
    "hit": 32,
    "n": 94,
-   "silent": 57,
-   "wrong": 5
+   "silent": 58,
+   "wrong": 4
   },
   "long_negatives": {
-   "acceptable": 0,
-   "fire_rate": 0.0375,
-   "fires": 3,
-   "n": 80,
-   "silent": 77
+   "acceptable": 2,
+   "expectation_misses": 0,
+   "expected_n": 14,
+   "fire_rate": 0.0,
+   "fires": 0,
+   "n": 14,
+   "silent": 12
   },
   "probes": {
    "hit": 9,
    "n": 17,
-   "silent": 5,
-   "wrong": 3
+   "silent": 6,
+   "wrong": 2
   }
  }
 }

@@ -1,5 +1,5 @@
 {
- "note": "Gates for score.py --check against baseline.json (this branch's measured routing, 2026-10-10). Absolute values were tightened from the routing-fix run; `baseline` means the same metric in baseline.json. History: baseline-pre-cleanup-0fd4619.json (before the Oct 10 tag work) and baseline-main-1ace47d.json (after the tag cleanup, before the routing fix).",
+ "note": "Public-suite gates for score.py --check against baseline.json. Only independently specified requirements measured on public inputs live here: no eval negative may trigger its own target or a skill in another plugin, every authored long-negative case must route exactly as its `expected` field says, and floors/ceilings on the authored eval and probe rows. `baseline` as a value means the same metric in baseline.json. Cutoffs tuned on a private corpus (for example a long-negative fire-rate ceiling) live in that private directory's thresholds.json, never here; see README.md.",
  "gates": [
   {
    "id": "eval_false_trigger",
@@ -14,10 +14,10 @@
    "value": 0
   },
   {
-   "id": "long_negative_fire_rate",
-   "metric": "summary.long_negatives.fire_rate",
-   "op": "<=",
-   "value": 0.0375
+   "id": "long_negative_expectations",
+   "metric": "summary.long_negatives.expectation_misses",
+   "op": "==",
+   "value": 0
   },
   {
    "id": "probe_wrong",

@@ -909,6 +909,7 @@ def test_harness_result_bound_to_another_candidate_is_a_mismatch(tmp_path, froze
 
 
 def test_run_harness_uses_the_documented_command(tmp_path, monkeypatch):
+    monkeypatch.delenv('RHIZE_ROUTING_PRIVATE_DIR', raising=False)
     seen = {}
 
     def fake_run(command, **kwargs):
@@ -922,6 +923,7 @@ def test_run_harness_uses_the_documented_command(tmp_path, monkeypatch):
     assert command[command.index('--checkout') + 1] == str(tmp_path / 'cand')
     assert command[command.index('--check') + 1].endswith('evals/skill-map-routing/baseline.json')
     assert '--out' in command and seen['kwargs']['cwd'] == str(rt.REPO)
+    assert '--private' not in command
     monkeypatch.setattr(rt.subprocess, 'run', lambda command, **kw: subprocess.CompletedProcess(command, 1, b'', b''))
     assert rt.run_harness(tmp_path / 'cand') == 'fail'
 
@@ -931,6 +933,21 @@ def test_run_harness_uses_the_documented_command(tmp_path, monkeypatch):
     monkeypatch.setattr(rt.subprocess, 'run', boom)
     assert rt.run_harness(tmp_path / 'cand') == 'unavailable'
     assert not list(Path(tempfile.gettempdir()).glob('rt-harness-*'))
+
+
+def test_run_harness_adds_the_private_suite_when_a_private_dir_is_configured(tmp_path, monkeypatch):
+    monkeypatch.setenv('RHIZE_ROUTING_PRIVATE_DIR', str(tmp_path / 'private'))
+    seen = {}
+
+    def fake_run(command, **kwargs):
+        seen['command'] = command
+        return subprocess.CompletedProcess(command, 0, b'', b'')
+
+    monkeypatch.setattr(rt.subprocess, 'run', fake_run)
+    assert rt.run_harness(tmp_path / 'cand') == 'pass'
+    command = seen['command']
+    assert command[command.index('--check') + 1].endswith('evals/skill-map-routing/baseline.json')
+    assert command[-1] == '--private'
 
 
 def test_run_harness_flag_checks_the_frozen_candidate_first(tmp_path, repos, arms):
