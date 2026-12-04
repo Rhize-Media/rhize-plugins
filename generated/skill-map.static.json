@@ -5750,8 +5750,8 @@
       "kind": "skill",
       "name": "delegate-to-teammate",
       "path": "rhize-ops/skills/delegate-to-teammate/SKILL.md",
-      "totalBytes": 71416,
-      "treeHash": "2160bcf62e733e147abbc12d3e855370f8adf16e5fa902c4dc65fe5ccc1b750b"
+      "totalBytes": 71471,
+      "treeHash": "2d4cf35c65490f588f74cb2bd86d1b6462be5ec8fa51858b269745b453d00f75"
     },
     {
       "contentHash": "2bb93ae608b1fbfc6e051b78ee1020a7aeddebbac05e5dddbd201d8908cd73a2",

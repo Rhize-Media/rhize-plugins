@@ -280,8 +280,14 @@ def canvas_update(data):
                    + ("\n\n" + body if body else ""))
         newest = next((sid for sid, value in mapping.items()
                        if re.match(r"## [^\n]*\[agenda:", (value or "").lstrip())), None)
-        operation = ({"edit_type": "prepend", "section_id": newest, "content": content} if newest
-                     else {"edit_type": "append", "content": content})
+        if newest:
+            operation = {"edit_type": "prepend", "section_id": newest, "content": content}
+        elif mapping:
+            # Slack rejects an append without a section, so anchor a first meeting to the last one.
+            last = max(mapping, key=lambda sid: text.rfind(mapping[sid]) if mapping[sid] else -1)
+            operation = {"edit_type": "append", "section_id": last, "content": content}
+        else:
+            operation = {"edit_type": "append", "content": content}
     return {"operations": [operation], "keys": [k for k, _ in pending], **result}
 
 

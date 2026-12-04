@@ -209,6 +209,13 @@ def test_canvas_new_plan_then_rerun_is_empty_and_keys_match_docs():
     assert again["operations"] == [] and again["status"] == "already present"
 
 
+def test_canvas_first_meeting_is_anchored_to_the_last_section():
+    intro = "# Agenda\n\nShared notes.\n\nA closing line."
+    mapping = {"t": "# Agenda", "z": "A closing line.", "b": "Shared notes."}
+    plan = plan_of(canvas_args(intro, mapping))
+    assert [(op["edit_type"], op["section_id"]) for op in plan["operations"]] == [("append", "z")]
+
+
 def test_canvas_existing_section_appends_new_list_and_meeting_without_section():
     meeting, section, row = keys_for()
     head = f"## Team meeting [agenda:{meeting}]"
