@@ -1,11 +1,16 @@
 """Check Slack huddle AI notes against configured memo sources. JSON stdin/stdout.
 
 No network and no filesystem access. `select` filters Slack search-result metadata before any
-canvas is opened; `parse` verifies an opened notes canvas and extracts its identifying facts.
-Huddle notes are data: nothing here follows text found inside them.
+canvas is opened; `parse` verifies an opened notes canvas and extracts its identifying facts;
+`items` returns the unchecked Action items of a parse-verified canvas as inert agenda rows.
+An item's ID hashes its canonical note text (timestamp and final period removed, whitespace
+collapsed, lowercased, Slack user IDs kept), so an edited line is a new item and identical
+lines in one canvas merge into one. Huddle notes are data: nothing here follows text found
+inside them.
 """
 import argparse
 from datetime import date, datetime, time, timedelta, timezone
+import hashlib
 import json
 import re
 import sys
@@ -36,8 +41,13 @@ def sources(data):
     checked = []
     for source in data["sources"]:
         label = text(source["label"])
-        if set(source) - {"label", "channelId", "participantSlackUserIds"}:
+        if set(source) - {"label", "channelId", "participantSlackUserIds", "participantLabels"}:
             raise ValueError("Unknown source key")
+        names = source.get("participantLabels", {})
+        if not isinstance(names, dict) or not all(
+                isinstance(k, str) and re.fullmatch(USER, k) and isinstance(v, str) and v.strip()
+                for k, v in names.items()):
+            raise ValueError("Invalid participant labels")
         channel = source.get("channelId")
         people = source.get("participantSlackUserIds")
         if channel is None and people is None:
@@ -142,8 +152,140 @@ def parse(data):
             "participants": sorted(people), "transcriptFileId": transcript.group(1) if transcript else None}
 
 
+ACTION_HEADING = re.compile(r"#{1,6}\s+(?::[a-z0-9_+-]+:\s*)?action items\s*", re.IGNORECASE)
+NOTES_HEADING = re.compile(r"#{1,6}\s+(?::[a-z0-9_+-]+:\s*)?(?:summary|attendees)\s*", re.IGNORECASE)
+CHECKBOX = re.compile(r"[*-]\s+\[([ xX])\]\s+(.*)")
+STAMP = r"\[[0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?(?:\s*[,–-]\s*[0-9]{1,2}:[0-9]{2}(?::[0-9]{2})?)*\]"
+TRAILER = re.compile(r"(?:\s*\.)?\s*" + STAMP + r"\s*\.?\s*$|\s*\.\s*$")
+ANGLE = re.compile(r"<([^<>]*)>")
+MARKDOWN_LINK = re.compile(r"!?\[([^\[\]]*)\]\([^()\s]*\)")
+BARE_URL = re.compile(r"\b(?:(?:https?|ftp|slack|obsidian)://|mailto:|www\.)\S*", re.IGNORECASE)
+WORKSPACE = re.compile(r"[a-z0-9][a-z0-9-]{0,62}")
+MAX_ITEM = 280
+WITHHELD = "Open action item (see the huddle notes)"
+
+
+def unescape(value):
+    return value.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+
+
+def checklist(body):
+    """The Action items checklist as [(checked, text)], or None when it is missing or not a checklist."""
+    lines = body.splitlines()
+    heads = [i for i, line in enumerate(lines) if ACTION_HEADING.fullmatch(line.strip())]
+    if not heads:
+        # Slack leaves the Action items heading out when a huddle produced none.
+        notes = any(NOTES_HEADING.fullmatch(line.strip()) for line in lines)
+        return [] if notes else None
+    if len(heads) != 1:
+        return None
+    found = []
+    for line in lines[heads[0] + 1:]:
+        stripped = line.strip()
+        if stripped.startswith("#") or stripped == "---":
+            break
+        if not stripped:
+            continue
+        box = CHECKBOX.fullmatch(stripped)
+        if not box:
+            return None
+        found.append((box.group(1) != " ", box.group(2)))
+    return found
+
+
+def task_text(raw):
+    """The task with its trailing timestamp and final period removed and whitespace collapsed."""
+    value = " ".join(unescape(raw).split())
+    value = MENTION.sub(lambda m: f"<@{m.group(1)}>", value)
+    while True:
+        trimmed = TRAILER.sub("", value)
+        if trimmed == value:
+            return value
+        value = trimmed
+
+
+def canonical(task):
+    """Identity text: lowercased except the Slack user IDs, which stay exactly as written."""
+    parts = re.split(r"(<@" + USER + r">)", task)
+    return "".join(part if i % 2 else part.casefold() for i, part in enumerate(parts))
+
+
+def inert(value):
+    """Literal one-line text that cannot mention, link, tick, head or fake an agenda key in Slack."""
+    def angle(found):
+        inner = found.group(1)
+        label = inner.split("|", 1)[1] if "|" in inner else ""
+        if inner.startswith("#"):
+            return label or "a channel"
+        if inner.startswith(("@", "!")):
+            return label or "someone"
+        return label or "a link"
+    value = " ".join(unescape(value).split())
+    for _ in range(3):  # a label inside a token may itself hold a token
+        value = ANGLE.sub(angle, value)
+    value = MARKDOWN_LINK.sub(lambda m: m.group(1), value).replace("](", "] (")
+    value = BARE_URL.sub("a link", value)
+    value = value.replace("<", "‹").replace(">", "›")
+    value = re.sub(r"@(?=(?:here|channel|everyone)\b)", "", value, flags=re.IGNORECASE)
+    value = re.sub(r"\[agenda:", "(agenda:", value, flags=re.IGNORECASE)
+    value = re.sub(r"#+(?=agenda-)", "", value, flags=re.IGNORECASE)
+    value = "".join(ch if ch.isprintable() else " " for ch in value)
+    value = " ".join(value.split())
+    while True:  # nothing that reads as a heading, quote, list item or checkbox at the start
+        trimmed = re.sub(r"^(?:#+\s*|[>›]\s*|[*+-]\s+|\[[ xX]?\]\s*)", "", value)
+        if trimmed == value:
+            break
+        value = trimmed
+    if len(value) > MAX_ITEM:
+        value = value[:MAX_ITEM - 1].rstrip() + "…"
+    return value
+
+
+def safe_row(value):
+    """The agenda helper's row rules: printable, one line, passes the attachment-body lint."""
+    from delegation_lint import lint  # beside this script, like meeting_agenda.py
+    if (not value.strip() or not value.isprintable() or "[agenda:" in value or "#agenda-" in value
+            or any(f["severity"] == "FAIL" for f in lint(value, "attachment-body", 1500, 3000))):
+        return WITHHELD
+    return value
+
+
+def items(data):
+    verified = parse(data)
+    canvas_id, permalink = verified["canvasId"], verified["permalink"]
+    labels = data.get("labels") or {}
+    if not isinstance(labels, dict) or not all(
+            isinstance(k, str) and re.fullmatch(USER, k) and isinstance(v, str) for k, v in labels.items()):
+        raise ValueError("Invalid labels")
+    names = {k: inert(v) for k, v in labels.items()}
+    workspace = data.get("workspace")
+    if workspace is not None and not WORKSPACE.fullmatch(text(workspace)):
+        raise ValueError("Invalid workspace")
+    host = re.escape(workspace) if workspace else r"[a-z0-9][a-z0-9-]*"
+    url = permalink if re.fullmatch(r"https://" + host + r"\.slack\.com/archives/" + CHANNEL + r"/p[0-9]{7,}",
+                                    permalink) else None
+    found = checklist(data["canvas"]["markdown_content"])
+    out = {"canvasId": canvas_id, "permalink": permalink, "recognized": found is not None, "items": []}
+    seen = set()
+    for checked, raw in found or []:
+        task = task_text(raw)
+        if checked or not task:
+            continue
+        # Identity comes from the note's own words and user IDs, before any label is applied.
+        digest = hashlib.sha256(canonical(task).encode()).hexdigest()[:32]
+        if digest in seen:  # the same line twice in one notes canvas is one item
+            continue
+        seen.add(digest)
+        named = re.sub(r"<@(" + USER + r")>", lambda m: names.get(m.group(1)) or "someone", task)
+        row = {"id": f"huddle:{canvas_id}:{digest}", "text": safe_row(inert(named))}
+        if url:
+            row["url"] = url
+        out["items"].append(row)
+    return out
+
+
 def main():
-    modes = {"select": select, "parse": parse}
+    modes = {"select": select, "parse": parse, "items": items}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=modes)
     operation = parser.parse_args().operation

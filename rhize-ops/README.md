@@ -73,7 +73,7 @@ Config-driven — recipient identity, tracker (Jira) IDs, Slack channel, and pro
 
 To review past delegations, the skill pages through Jira issue keys, summaries, and statuses, then fetches descriptions only for selected issues that need them. [Review past delegations](skills/delegate-to-teammate/references/past-delegations.md)
 
-Optionally associate a recipient with recurring meetings and a shared Google Doc or Slack Canvas in delegate setup. Setup asks where the meeting happens. A meeting held in a Slack huddle keeps its agenda in a Slack Canvas in the huddle's channel or DM, and nothing is attached to the Calendar event; a Google Doc agenda is for Google Meet meetings. One named account writes to a canvas agenda. `scripts/meeting_agenda.py` plans append-only canvas inserts (`canvas`), checks them after the write (`canvas-verify`) and holds a local per-canvas lock (`canvas-lock`). Choose which handoff items to discuss at the next meeting. An optional Jira section lists shared issues created or completed since the previous meeting. You can also ask to refresh the agenda on its own. Single-tab Docs work through the native API or a tab-aware connector. See [meeting agendas](skills/delegate-to-teammate/references/meeting-agenda.md).
+Optionally associate a recipient with recurring meetings and a shared Google Doc or Slack Canvas in delegate setup. Setup asks where the meeting happens. A meeting held in a Slack huddle keeps its agenda in a Slack Canvas in the huddle's channel or DM, and nothing is attached to the Calendar event; a Google Doc agenda is for Google Meet meetings. One named account writes to a canvas agenda. `scripts/meeting_agenda.py` plans append-only canvas inserts (`canvas`), checks them after the write (`canvas-verify`) and holds a local per-canvas lock (`canvas-lock`). Choose which handoff items to discuss at the next meeting. A refresh can also copy the unchecked action items from huddle notes made since the previous meeting into the Discussion section (`scripts/huddle_notes.py items`), each linking back to the huddle; ticking the box in the notes keeps an item off later agendas. An optional Jira section lists shared issues created or completed since the previous meeting. You can also ask to refresh the agenda on its own. Single-tab Docs work through the native API or a tab-aware connector. See [meeting agendas](skills/delegate-to-teammate/references/meeting-agenda.md).
 
 Each approved task also emits the strict [`rhize-delegation:v1` protocol](./skills/delegate-to-teammate/references/rhize-delegation-v1.md): one stable lowercase UUIDv4 is generated before external writes, then reused in the Jira description and that task's Slack thread reply. The reply starts with anchored Task, Due, Priority, and Jira fields and ends with the matching marker. If Jira is unavailable or its result cannot be confirmed, the reply says `*Jira:* needs_jira` and keeps the same ID. The shared multi-task root remains unmarked. This lets Rhize Tasks recognize a Jira-less delegation without treating arbitrary Slack messages as work, and later merge it automatically only when Jira carries the exact same ID.
 
@@ -106,12 +106,12 @@ huddle's "Huddle AI notes" canvas, lists the decisions in it as quoted lines, an
 a memo only for the items you pick. It reads only the huddle sources you configured: the optional
 top-level `memo` block in `~/.claude/rhize-ops/delegate.config.json` holds `huddleSources` (each a
 `label` plus a Slack `channelId`, an exact set of `participantSlackUserIds`, or both, in which case
-both must match) and `lookbackDays` (1 to 30, default 7). A recipient whose meeting agenda venue is
+both must match, with optional `participantLabels` naming each user ID for agenda rows) and `lookbackDays` (1 to 30, default 7). A recipient whose meeting agenda venue is
 `slack-huddle` is included automatically. `/rhize-ops:delegate-setup` writes the block. The
 stdlib helper `scripts/huddle_notes.py` does the checks without network or file access: `select`
 filters Slack search results by title, date and source before any canvas is opened, and `parse`
 confirms that an opened notes canvas belongs to a configured source and returns its canvas ID,
-permalink, people and transcript file ID. A memo made from a huddle records the canvas ID in
+permalink, people and transcript file ID; `items` returns its unchecked action items as inert agenda rows. A memo made from a huddle records the canvas ID in
 `source_huddle` and the quoted item with its timestamp in `source_item`.
 
 **Invoked as:** `/rhize-ops:decision-memo` or `/rhize-ops:memo [write|share|record|huddle]` in
