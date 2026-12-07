@@ -1700,3 +1700,221 @@ def test_prepare_accepts_a_map_in_the_primary_checkout_of_a_linked_worktree(tmp_
         rejected = prepare(workspace, elsewhere)
         assert rejected.returncode == 2
         assert "inside the workspace" in rejected.stderr
+
+
+# --- Release classification: only a commit/push/merge that would actually run is a release.
+
+
+def _gate_module():
+    import importlib.util
+
+    name = "refactor_gate_under_test"
+    if name not in sys.modules:
+        spec = importlib.util.spec_from_file_location(name, SCRIPT)
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[name] = module
+        spec.loader.exec_module(module)
+    return sys.modules[name]
+
+
+# Every executable command is understood and none can run its arguments: not a release.
+INERT_RELEASE_MENTIONS = [
+    # quoted text handed to a command that only reads or prints it
+    "grep -n 'git commit' README.md",
+    'rg "git push" docs/ | head -5',
+    'echo "run git commit when done"',
+    "printf '%s\\n' 'git commit -m x' >> docs/howto.md",
+    "git log --oneline --grep='git push' | head",
+    "git -C \"$repo\" status && echo 'git commit next'",
+    "if grep -q 'gh pr merge' notes.md; then echo found; fi",
+    "bash -c 'echo \"git commit\"'",
+    "echo \"\\$(git push)\" '`git push`'",
+    # git subcommands the old text match confused with a merge
+    "git merge-base main HEAD",
+    # quoted heredoc: the body is literal
+    "cat > notes.md <<'EOF'\nThen git commit and git push.\n$(git push)\nEOF",
+    "cat <<\"EOF\" | tee plan.md\ngit push origin main\nEOF",
+    "gh pr create --title x --body \"$(cat <<'EOF'\nAfter review, git merge main.\nEOF\n)\"",
+    # unquoted heredoc with nothing to expand
+    "cat > notes.md <<EOF\nThen git commit and git push.\nEOF",
+    "cat <<-EOF > notes.md\n\tgit push\n\tEOF",
+    # the local rewrite hook's forms of harmless commands
+    "rtk git log --grep 'git commit'",
+    "rtk grep -rn 'gh pr merge' docs",
+    "rtk proxy git status && echo 'git push later'",
+]
+
+# A release really runs, or the command cannot be proven harmless: stays a release.
+REAL_OR_UNPROVABLE_RELEASES = [
+    # direct
+    "git commit -m x",
+    "git push",
+    "git merge main",
+    "gh pr merge 3 --squash",
+    "git -C /r commit -m x",
+    "cd r && git add . && git commit -m \"$(cat <<'EOF'\nmsg\nEOF\n)\"",
+    "git\tcommit -m x",
+    "git \\\n  commit -m x",
+    "GIT COMMIT",
+    # spellings the old text match missed
+    "git -c user.name=x commit -m y",
+    "git --no-pager push",
+    "/usr/bin/git push",
+    "\\git push",
+    "g'i't commit",
+    # hook-rewritten and wrapped
+    "rtk git commit -m x",
+    "rtk proxy git push",
+    "rtk gh pr merge 3",
+    "rtk test git commit -m x",
+    "timeout 30 git push",
+    "env FOO=1 git push",
+    "command git push",
+    # compound commands
+    "(cd r; git merge x)",
+    "{ git push; }",
+    "if true; then git commit -m x; fi",
+    "for r in a b; do git push; done",
+    "while ! git push; do sleep 1; done",
+    "case x in x) git push;; esac",
+    "f() { git push; }; f",
+    # substitutions, including inside double quotes and unquoted heredocs
+    'echo "$(git commit -m x)"',
+    "echo `git push`",
+    'echo "`git push`"',
+    "diff <(git push) f",
+    "tee >(git push) < f",
+    "echo ${x:-$(git push)}",
+    "echo $((1 + $(git push)))",
+    "cat <<EOF\n$(git push)\nEOF",
+    "cat <<EOF\n`git commit -m x`\nEOF",
+    "cat <<-EOF\n\t$(git push)\n\tEOF",
+    "echo =(git push)",
+    # shells and eval run their text
+    "bash -c 'git commit -m x'",
+    'sh -lc "git push"',
+    "bash <<'EOF'\ngit push\nEOF",
+    "bash -s <<EOF\ngit push\nEOF",
+    "eval 'git push'",
+    "echo 'git push' | sh",
+    "echo $'git push' | bash",
+    "bash -c \"$(cat <<'EOF'\ngit push\nEOF\n)\"",
+    # interpreter bodies
+    "python3 -c \"import subprocess; subprocess.run(['git','commit','-m','x'])\"",
+    "python3 - <<'EOF'\nimport subprocess\nsubprocess.run(['git', '-C', repo, 'push'])\nEOF",
+    "python3 -c 'import os; os.system(\"git push\")'",
+    "node -e \"require('child_process').spawnSync('gh', ['pr', 'merge', '3'])\"",
+    "python3 - <<'EOF'\nprint('git commit')\nEOF",
+    # dynamic or indirect execution
+    "x='git push'; $x",
+    "x='git push'; eval \"$x\"",
+    "echo 'git push' > x.sh; sh x.sh",
+    "ssh host 'git push'",
+    "xargs git commit < f",
+    "find . -maxdepth 1 -exec git commit -m x \\;",
+    "trap 'git push' EXIT",
+    "claude -p 'git commit everything'",
+    "./run.sh 'git push'",
+    # git running a command taken from its arguments, environment or files
+    "git rebase --exec 'git commit --amend' main",
+    "git submodule foreach 'git push'",
+    "git -c alias.x='!git push' x",
+    "GIT_SSH_COMMAND='git push' git status",
+    "PATH=/tmp/bin echo 'git push'",
+    "cat > .git/hooks/post-checkout <<'EOF'\ngit push\nEOF\ngit checkout main",
+    "cp 'git push.sh' .husky/pre-commit",
+    # bypasses an independent review found in the first draft of the classifier
+    "cat <<EOF\nEO\\\nF\ngit commit -m x\nEOF",
+    "cat <<-EOF\n\tEO\\\nF\ngit commit -q --allow-empty -m x\nEOF",
+    "cat <<:; echo $(true\ngit commit -q --allow-empty -m x\n:\n)\n:",
+    'cat <<: ; echo "$(true\ngit commit -q --allow-empty -m x\n:\n)"\n:',
+    "cat <<: <(true\ngit commit -q --allow-empty -m x\n:\n)\n:",
+    "echo 'git commit -m x' | bash 3<<'EOF'\necho hi\nEOF",
+    "printf -v 'a[$(git commit -m x)]' %s 1",
+    "read 'a[$(git commit -m x)]' <<< 1",
+    "test -v 'a[$(git commit -m x)]'",
+    "[ -v 'a[$(git commit -m x)]' ]",
+    "y='a[$(git commit -m x)]'; echo ${z[y]}",
+    "z=abcdef; y='a[$(git commit -m x)]'; echo ${z:y}",
+    "git grep --open='git commit -qam x #' foo",
+    "printf 'git commit -m x\\n%.0s' $(seq 1 50000) | sort -S 64K --compress=sh",
+    "X='git commit -m x' PERL5OPT='-M5;system($ENV{X})' shasum /dev/null",
+    "mkdir -p /tmp/x/git && printf '[diff]\\n\\texternal = \"git commit -q -m x; true\"\\n' > /tmp/x/git/config && XDG_CONFIG_HOME=/tmp/x git diff",
+    "mkdir -p /tmp/h && printf 'git commit -m x' > /tmp/h/c && HOME=/tmp/h git diff",
+    "printf '#!/bin/sh\\n git commit -q -m x\\n' | sort -o .git/hooks/post-checkout && chmod +x .git/hooks/post-checkout && git checkout -q HEAD",
+    "printf 'git commit -m x' > /tmp/r/config; git --git-dir=/tmp/r status",
+    "printf 'git commit -m x\\n' | uniq - .git/hooks/post-checkout",
+    # anything unterminated or commented fails closed
+    'echo "unterminated git commit',
+    "cat <<'EOF'\ngit push",
+    "ls # git push",
+]
+
+
+@pytest.mark.parametrize("command", INERT_RELEASE_MENTIONS)
+def test_text_that_only_mentions_a_release_is_not_a_release(command: str) -> None:
+    gate = _gate_module()
+    assert gate.release_verdict(command) == gate.INERT
+    assert gate.is_release_command(command) is False
+
+
+@pytest.mark.parametrize("command", REAL_OR_UNPROVABLE_RELEASES)
+def test_real_or_unprovable_release_stays_a_release(command: str) -> None:
+    gate = _gate_module()
+    assert gate.release_verdict(command) != gate.INERT
+    assert gate.is_release_command(command) is True
+
+
+@pytest.mark.parametrize(
+    "command",
+    ["git status", "npm test", "python3 -m pytest -q", "./deploy.sh", "git stash push", "$cmd --flag", "ls 'unterminated"],
+)
+def test_commands_without_a_release_stay_unblocked(command: str) -> None:
+    assert _gate_module().is_release_command(command) is False
+
+
+def test_release_classifier_never_raises_on_odd_input() -> None:
+    gate = _gate_module()
+    for command in ["", "(((", "$(", "${", "`", "<<", "a <<EOF", "\\", "'", '"$(', "((" * 200, "x" * 200_000, "$(" * 50 + "git push"]:
+        assert gate.release_verdict(command) in {gate.RELEASE, gate.INERT, gate.UNKNOWN}
+    assert gate.is_release_command("$(" * 50 + "git push") is True
+
+
+def test_release_text_matching_stays_fast_on_repeated_options() -> None:
+    import time
+
+    gate = _gate_module()
+    started = time.monotonic()
+    for filler in (" --a", " -C", " -c", " 'x',"):
+        assert gate.is_release_command("git commit -m x # git" + filler * 3000) is True
+        assert gate.is_release_command("git" + filler * 3000 + "; echo $((1)); git commit -m x") is True
+        assert gate.is_release_command("python3 -c \"['git'," + filler * 3000 + "\"") is False
+    assert time.monotonic() - started < 2
+
+
+def test_open_receipt_blocks_real_releases_but_not_mentions(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    init_repo(workspace)
+    state_dir = tmp_path / "state"
+    arm_implementation_receipt(state_dir, workspace)
+
+    for command in (
+        "grep -rn 'git commit' docs/",
+        "cat > .claude/plans/notes.md <<'EOF'\nReconcile, then git commit and git push.\nEOF",
+        "gh pr create --title x --body \"$(cat <<'EOF'\nMerge with gh pr merge after review.\nEOF\n)\"",
+        "rtk git log --grep 'git push'",
+    ):
+        allowed = _shell(state_dir, workspace, command)
+        assert allowed.returncode == 0, (command, allowed.stderr)
+
+    for command in (
+        "git commit -am x",
+        "rtk git push",
+        "cat <<EOF\n$(git push)\nEOF",
+        "bash -c 'git commit -am x'",
+        "python3 -c \"import subprocess; subprocess.run(['git', 'commit', '-am', 'x'])\"",
+        "echo 'git push' | sh",
+    ):
+        blocked = _shell(state_dir, workspace, command)
+        assert blocked.returncode == 2, command
+        assert "requires a reconciled refactor-evidence receipt" in blocked.stderr
