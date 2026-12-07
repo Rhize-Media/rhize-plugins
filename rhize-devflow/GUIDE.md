@@ -317,7 +317,9 @@ documented emergency operator bypass remains separate.
 It allows the plan to be written, then blocks source edits until the command's `prepare` step has
 validated the persisted map, queried every existing healthy CodeGraph index (or recorded the
 fallback), and read any component registry. After source changes begin, commit/push/merge and
-normal completion stay blocked until reconciliation confirms the diff matches the map — see the
+normal completion stay blocked until reconciliation confirms the diff matches the map — the gate
+parses each shell command and blocks only a commit, push, or merge that would actually run, so a
+command that merely mentions one in quoted text or a heredoc document passes; see the
 [README](./README.md#doctor-evidence-and-refactor-gate-clis) for the exact verdict names. The
 receipt is shared between Claude and Codex. New receipts keep only the prompt hash, activation
 policy/fixed reason code/task kind, exact available source identity, active handler-invocation counts, and append-only phase

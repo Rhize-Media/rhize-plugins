@@ -4,7 +4,7 @@
 
 ### Added
 
-- _2026-12-04_ version bump — 0.5.1 → 0.5.2 (patch); marketplace 2.134.8 → 2.134.9.
+- _2026-12-07_ version bump — 0.5.1 → 0.5.2 (patch); marketplace 2.134.9 → 2.134.10.
 - Document every user-data folder in a "Where your data lives" section (README + GUIDE: path, override variable, contents, creating command, safe to delete) and declare the missing folders in `setup/manifest.json` artifacts. No runtime behavior changes.
 - _2026-12-04_ version bump — 0.5.0 → 0.5.1 (patch); marketplace 2.133.5 → 2.133.6.
 - Removed private names and identifiers from docs.

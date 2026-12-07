@@ -6,7 +6,7 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
-- _2026-12-04_ version bump — 1.10.0 → 1.10.1 (patch); marketplace 2.134.6 → 2.134.7.
+- _2026-12-07_ version bump — 1.10.0 → 1.10.1 (patch); marketplace 2.134.7 → 2.134.8.
 - Document every user-data folder in a "Where your data lives" section (README + GUIDE: path, override variable, contents, creating command, safe to delete). No runtime behavior changes.
 - Add reviewed multi-source, multi-page compilation with source-excerpt bundles, all-page preflight, recoverable batch apply, human-edit protection, dependency-aware purge and observation-only inspect. Preserve v1 proposals/manifests; render native Properties and source links. Reconcile approved-root qmd instructions and indexing boundaries.
 - _2026-11-09_ version bump — 1.9.0 → 1.10.0 (minor); marketplace 2.117.3 → 2.118.0.
