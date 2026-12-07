@@ -74,6 +74,18 @@
   },
   "artifacts": [
     {
+      "id": "wave-loan-reconciliation-evidence",
+      "path": "<project>/work/wave-loan-reconciliation/",
+      "kind": "directory",
+      "purpose": "Private monthly payment queue, pending-save checkpoints, provider readbacks and evidence hashes; reuse an existing private evidence folder when present.",
+      "viewer": "Inspect the private audit register locally; redact financial data and identifiers before sharing.",
+      "lifetime": "persistent",
+      "confidentiality": "personal",
+      "source": "derived",
+      "tracked": "ignored",
+      "optional": true
+    },
+    {
       "id": "parallel-agent-optimization-receipts",
       "path": "<home>/.rhize/parallel-agent-optimization/",
       "kind": "directory",

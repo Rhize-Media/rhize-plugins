@@ -2,6 +2,13 @@
 
 ## Verified facts
 
+- 2026-12-07 Wave loan reconciliation skill candidate (rhize-ops 0.41.0, rhize-core 1.1.4): the 2026-10-23
+  skill was re-applied onto main unchanged, with the published-skill count 76 -> 77, an eval entry
+  (one positive, two near-miss negatives, three quality contracts) and a provenance entry. The four
+  distributable files hold synthetic examples only. Source checks do not prove live browser behaviour
+  in Wave; no live run was made for this candidate. The branch is stacked on the native Node evidence
+  branch, so it merges after that one.
+
 - 2026-12-07 native Node test evidence candidate (rhize-devflow 2.36.0): the unreleased 2026-11-17
   work was re-applied onto main. `node_test` invocations and optional `snapshot_files` scope are covered
   by unit tests on the host Node (pass, empty, early exit, skip, todo, fail, cancel, syntax error) and by

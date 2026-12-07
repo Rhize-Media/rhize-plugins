@@ -182,6 +182,44 @@
       ]
     },
     {
+      "id": "wave-loan-reconciliation",
+      "source": "rhize-ops/skills/wave-loan-reconciliation/SKILL.md",
+      "include_patterns": [
+        "(?:split|reconcile|resume)\\b.{0,80}\\bloan\\b.{0,80}\\bwave\\b",
+        "\\bwave\\b.{0,80}\\b(?:loan payments?|payment split)\\b"
+      ],
+      "positive_cases": [
+        "wave-loan-split-positive"
+      ],
+      "negative_cases": [
+        "wave-invoice-near-miss",
+        "payout-reconcile-near-miss"
+      ],
+      "quality_contracts": [
+        {
+          "id": "checkpoint-before-save",
+          "patterns": [
+            "`SAVE_PENDING` checkpoint",
+            "Save once."
+          ]
+        },
+        {
+          "id": "no-inferred-retry",
+          "patterns": [
+            "A slow readback is not a failed save",
+            "Never infer failure or retry from a timeout"
+          ]
+        },
+        {
+          "id": "no-invented-allocations",
+          "patterns": [
+            "never binary floats",
+            "Never post an opening-balance plug"
+          ]
+        }
+      ]
+    },
+    {
       "id": "decision-memo",
       "source": "rhize-ops/skills/decision-memo/SKILL.md",
       "include_patterns": [
@@ -308,6 +346,9 @@
     {"id": "premortem-team-positive", "prompt": "Stress-test this team process before we replace weekly meetings with async updates.", "expected": ["decision-premortem"]},
     {"id": "premortem-incident-near-miss", "prompt": "Write the incident postmortem for yesterday’s failed database migration.", "expected": []},
     {"id": "premortem-code-near-miss", "prompt": "Review this price calculation function for a rounding bug.", "expected": []},
+    {"id": "wave-loan-split-positive", "prompt": "Split this month's loan payment in Wave into principal and interest from the lender statement.", "expected": ["wave-loan-reconciliation"]},
+    {"id": "wave-invoice-near-miss", "prompt": "Create a new invoice in Wave for the October retainer.", "expected": []},
+    {"id": "payout-reconcile-near-miss", "prompt": "Reconcile this month's Stripe payouts against the bank statement.", "expected": []},
     {"id": "ghl-import-positive", "prompt": "Import this CSV of leads into GoHighLevel and make a Smart List from it.", "expected": ["ghl-csv-import"]},
     {"id": "ghl-import-mapping-positive", "prompt": "Clean this spreadsheet and map the columns to GHL fields and tags before upload.", "expected": ["ghl-csv-import"]},
     {"id": "ghl-workflow-near-miss", "prompt": "Build a GoHighLevel workflow that texts every new lead within five minutes.", "expected": []},

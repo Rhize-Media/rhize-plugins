@@ -1417,6 +1417,12 @@
       "type": "contains"
     },
     {
+      "from": "plugin:rhize-ops",
+      "source": "marketplace",
+      "to": "skill:rhize-ops/wave-loan-reconciliation",
+      "type": "contains"
+    },
+    {
       "from": "plugin:rhize-outreach",
       "source": "marketplace",
       "to": "command:rhize-outreach/businesses",
@@ -3125,6 +3131,24 @@
       "from": "skill:rhize-ops/skill-dashboard",
       "source": "frontmatter",
       "to": "tag:topic/visualization",
+      "type": "topic-tag"
+    },
+    {
+      "from": "skill:rhize-ops/wave-loan-reconciliation",
+      "source": "frontmatter",
+      "to": "tag:topic/automation",
+      "type": "topic-tag"
+    },
+    {
+      "from": "skill:rhize-ops/wave-loan-reconciliation",
+      "source": "frontmatter",
+      "to": "tag:topic/data-consistency",
+      "type": "topic-tag"
+    },
+    {
+      "from": "skill:rhize-ops/wave-loan-reconciliation",
+      "source": "frontmatter",
+      "to": "tag:topic/evidence",
       "type": "topic-tag"
     },
     {
@@ -5785,6 +5809,17 @@
       "path": "rhize-ops/skills/skill-dashboard/SKILL.md",
       "totalBytes": 5327,
       "treeHash": "0dadd93a96650d68e5ee15bc82fc6ec186fdd4db8829ff9ae7a6bae0460fe964"
+    },
+    {
+      "contentHash": "05df54021cb7154cdde25e3c355a41a9c168263bceb77db97a175fe6552f10a6",
+      "description": "This skill should be used when the user asks to \"split a loan payment in Wave\", \"reconcile monthly loan payments\", or \"resume a Wave payment split\". Matches lender evidence to existing bank withdrawals, verifies principal and interest postings, and retains unsupported allocations as holds.",
+      "fileCount": 4,
+      "id": "skill:rhize-ops/wave-loan-reconciliation",
+      "kind": "skill",
+      "name": "wave-loan-reconciliation",
+      "path": "rhize-ops/skills/wave-loan-reconciliation/SKILL.md",
+      "totalBytes": 17879,
+      "treeHash": "9b5b6f6eea6fb3cbdcbf167798ff29ed264061d05fc1488a48878e63cddf896a"
     },
     {
       "contentHash": "d99ad120e43a130e31496524074021a24664709e848fe401600ba4ab21c0b1c2",
