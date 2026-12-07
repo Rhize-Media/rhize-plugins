@@ -15,7 +15,7 @@ dependency installed, host test command run, or provider called. `/review` remai
 - **Structural**: cites an architecture invariant and should use AST/schema/graph evidence.
 
 The complete verdict vocabulary is defined in `schemas/test-evidence-v1.schema.json`. A stale or
-unknown packet is rejected. Legacy runner1.1.0 execution claims remain rejected. Runner1.2.0
+unknown packet is rejected. Legacy runner1.1.0/1.2.0 execution claims remain rejected. Runner1.3.0
 supports `oracle_supported`, `artifact_contract` or `killed` only with a matching private execution
 receipt, clean source binding, passing baseline and restored final rerun, and verified cleanup.
 `killed` specifically requires the fixed Python harness's assertion-failure classification (exit10),
@@ -70,6 +70,24 @@ Packet output and lease paths must live outside the target repository. Packets b
 checkout's initial and final fingerprints; a changed or incomplete binding is not accepted as
 regression evidence.
 
+## Native Node and scoped snapshots
+
+Use `test_invocation: {"source":"node_test","name":"tests/example.test.mjs"}` for one exact
+`.js`, `.mjs` or `.cjs` file listed in `test_files`. The trusted file-based `node:test` driver
+requires a successful file summary and aggregate summary with actual passing tests. Empty files,
+exit-zero without completion, skipped/TODO/cancelled tests, syntax errors and failures remain
+unsupported. Node failures do not qualify as killed mutants. Use a trusted Node 22+ local image.
+
+Optional `snapshot_files` is a nonempty list of canonical tracked regular file paths. It must
+include every test/production contract file and every existing ancestor `package.json` of every
+selected file. This preserves Node module scopes. Include all helper imports, fixtures and other
+runtime inputs; missing dependencies must fail the test. Explicit credential paths, duplicates,
+symlinks and untracked paths are rejected. The default remains the full filtered tracked snapshot.
+Only explicitly selected files enter a scoped snapshot; unrelated links are not traversed.
+Packets bind the selected paths and hashes into the private receipt. The test oracle must review
+whether this dependency closure faithfully exercises the claim. Git metadata is never mounted;
+tests needing historical fixtures must carry immutable, provenance-labelled fixture data.
+
 ## Explicit Python invocation
 
 Use the existing run spec with `test_invocation: {"source":"python_unittest","name":"tests/test_calc.py"}`
@@ -79,7 +97,7 @@ Dependency discovery, image selection and the regression oracle remain the revie
 
 Provider-free live acceptance is explicit: `python3 evals/test-evidence/run_acceptance.py --image
 sha256:FULL_LOCAL_PYTHON_IMAGE_ID` from the repository root. An optional `--node-image` checks the
-package-script lane too. It tests known-defect mutation, blocked network/host reads/writes/ambient
+package-script and native Node lanes, including false-pass controls. It tests known-defect mutation, blocked network/host reads/writes/ambient
 credentials, timeout with a forked child, source preservation and removal of every container.
 This disposable fixture acceptance is separate from the normal test suite and real task benefit.
 

@@ -5699,15 +5699,15 @@
       "treeHash": "2ff430378e54f84b8142778350a9d55f2265c4780749f81326b8d2c325ac3287"
     },
     {
-      "contentHash": "3008ff4e3cee82d198cd3101abaf2c959400556dc28f0b9071214bd4543ecabd",
+      "contentHash": "b673376199a79f94ef2c9f8b7f889abd71e91cd1c70699d51da04e52b36564c8",
       "description": "Classify changed regression tests as behavior, artifact, or structural contracts and produce or validate fail-closed, state-bound evidence metadata, with opt-in local Docker execution or an explicit unavailable status. Use before review when tests changed, a change claims regression coverage, or someone asks whether a test actually protects behavior. Do not route data/cache mutation consistency requests here.",
       "fileCount": 2,
       "id": "skill:rhize-devflow/test-evidence",
       "kind": "skill",
       "name": "test-evidence",
       "path": "rhize-devflow/skills/test-evidence/SKILL.md",
-      "totalBytes": 3119,
-      "treeHash": "9cb18ed6ede99c6b405df2b9eb30ad84f73dc9fa24cba751d44fddd1e32d2d4f"
+      "totalBytes": 3339,
+      "treeHash": "2b873b52c898e200a2f3cb08735ddbd695f0c7ba14934faf6b444adb4660f8e6"
     },
     {
       "contentHash": "f7c3d6fdb3844939ca8db526dce4b4c4f24534aa63c2a8970d9e325641a746c6",

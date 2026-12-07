@@ -286,3 +286,75 @@ def test_host_client_still_bounds_slow_startup(tmp_path, monkeypatch):
         sandbox.client(timeout=.5)
     assert len(processes) == 1 and processes[0].poll() is not None
     assert not started.exists()
+
+
+def test_native_node_invocation_and_scoped_packet_are_bound(tmp_path):
+    repo = repository(tmp_path)
+    raw = spec(repo, mutation=None, test_invocation={"source": "node_test", "name": "test.js"},
+               snapshot_files=["test.js", "calc.js", "package.json"])
+    test_evidence.validate_spec(raw, repo)
+    packet = test_evidence.run_evidence(repo, raw, tmp_path / "packet.json", tmp_path / "leases")
+    assert [row["path"] for row in packet["snapshot_files"]] == ["test.js", "calc.js", "package.json"]
+    assert test_evidence.validate_packet(packet, repo)["review_verdict"] == "unsupported"
+    packet["snapshot_files"].pop()
+    with pytest.raises(test_evidence.EvidenceError, match="every contract file"):
+        test_evidence.validate_packet(packet, repo)
+    for paths in (["test.js", "calc.js"], ["test.js"], ["test.js", "calc.js", "calc.js"], [], ["./test.js", "calc.js"]):
+        with pytest.raises(test_evidence.EvidenceError):
+            test_evidence.validate_spec({**raw, "snapshot_files": paths}, repo)
+    with pytest.raises(test_evidence.EvidenceError, match="canonical supported"):
+        test_evidence.validate_spec({**raw, "test_invocation": {"source": "node_test", "name": "package.json"}}, repo)
+
+
+def test_scoped_snapshot_requires_tracked_safe_files_and_ignores_unselected_links(tmp_path):
+    repo = repository(tmp_path)
+    (repo / 'unrelated-link').symlink_to('calc.js')
+    (repo / '.env.secret').write_text('fixture-only')
+    git(repo, 'add', '.')
+    git(repo, 'commit', '-qm', 'unrelated symlink')
+    adapter = test_evidence.sandbox_adapter()
+    destination = tmp_path / 'selected'
+    destination.mkdir()
+    adapter.snapshot(repo, destination, test_evidence.run_git, ['calc.js', 'test.js'])
+    assert sorted(path.name for path in destination.iterdir()) == ['calc.js', 'test.js']
+    for paths, reason in ((['unrelated-link'], 'nonregular'), (['missing.js'], 'not tracked'), (['.env.secret'], 'excluded')):
+        with pytest.raises(adapter.SandboxUnavailable, match=reason):
+            adapter.snapshot(repo, destination, test_evidence.run_git, paths)
+    with pytest.raises(adapter.SandboxUnavailable, match='nonregular'):
+        adapter.snapshot(repo, tmp_path / 'full', test_evidence.run_git)
+
+
+@pytest.mark.parametrize('source,expected', [
+    ("const {test}=require('node:test'); test('runs',()=>{});", 0),
+    ("", 20),
+    ("process.exit(0);", 20),
+    ("const {test}=require('node:test'); test.skip('skip',()=>{});", 20),
+    ("const {test}=require('node:test'); test.todo('todo');", 20),
+    ("const {test}=require('node:test'); test('fail',()=>{throw new Error('failure')});", 20),
+    ("const {test}=require('node:test'); test('cancel',{timeout:100},()=>new Promise(()=>{}));", 20),
+    ("this is invalid JavaScript!", 20),
+])
+def test_native_node_driver_requires_completed_real_tests(tmp_path, source, expected):
+    import os
+    import shutil
+    import subprocess
+    node = os.environ.get('RHIZE_TEST_NODE') or shutil.which('node')
+    assert node, 'Native Node runner tests require Node 22 or later'
+    driver = tmp_path / 'driver.mjs'
+    driver.write_text(test_evidence.sandbox_adapter().NODE_RUNNER)
+    target = tmp_path / 'case.cjs'
+    target.write_text(source)
+    result = subprocess.run([node, str(driver), str(target)], capture_output=True, timeout=15)
+    assert result.returncode == expected, result.stderr.decode()
+
+
+def test_snapshot_preserves_nested_package_scope(tmp_path):
+    repo = repository(tmp_path)
+    (repo / 'nested').mkdir()
+    (repo / 'nested/package.json').write_text('{"type":"module"}')
+    (repo / 'nested/helper.js').write_text('export const value = 1;')
+    paths = ['test.js', 'calc.js', 'package.json', 'nested/helper.js']
+    with pytest.raises(test_evidence.EvidenceError, match='every contract file'):
+        test_evidence.snapshot_paths(repo, paths, {'test.js', 'calc.js'})
+    paths.append('nested/package.json')
+    assert test_evidence.snapshot_paths(repo, paths, {'test.js', 'calc.js'}) == paths
