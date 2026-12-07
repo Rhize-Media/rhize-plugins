@@ -6,6 +6,8 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-07_ version bump — 0.10.1 → 0.10.2 (patch); marketplace 2.134.5 → 2.134.6.
+- Document every user-data folder in a "Where your data lives" section (README + GUIDE: path, override variable, contents, creating command, safe to delete) and declare the missing folders in `setup/manifest.json` artifacts. No runtime behavior changes.
 - _2026-12-04_ version bump — 0.10.0 → 0.10.1 (patch); marketplace 2.133.3 → 2.133.4.
 - Removed private names and identifiers from docs.
 - _2026-10-23_ Add graph-workflow-builder: build-only validation, named finished criteria, bounded atomic dynamic expansion, worktree-isolated native subscription execution, checked integration, recovery/telemetry guidance and cross-domain outcome oracles. Require the matching runtime command surface; source qualification is separate from artifact activation and task-benefit evidence.

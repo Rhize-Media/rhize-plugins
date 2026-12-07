@@ -45,6 +45,20 @@ pending, and every checked-in benchmark contract says so explicitly.
 
 Local Laya graph-relevance and Dev Flow checkpoint smoke tests exercise opt-in shadow contracts only. Their scores are not human-adjudicated relevance labels or paired accepted-task outcomes; the frozen typed-decision research corpus and controlled Arm A/B trials remain the benefit gates.
 
+## Where your data lives
+
+Suites write run results inside the checkout (`evals/results/` and `<plugin>/evals/results/` are gitignored; the private routing suite writes to its private directory instead). Data built
+from your own sessions never goes in the repo; it lives under your home directory:
+
+| Path | Override | Contents | Created by | Safe to delete? |
+| --- | --- | --- | --- | --- |
+| `~/.local/share/rhize/evals/skill-map-routing/` | `RHIZE_ROUTING_PRIVATE_DIR` (or `--private-dir DIR`) | Your private routing corpus, thresholds, baseline and results | `python3 evals/skill-map-routing/private_corpus.py init`, then `export RHIZE_ROUTING_PRIVATE_DIR=~/.local/share/rhize/evals/skill-map-routing` | Yes; rebuild with `init` |
+| `~/.rhize/evals/` | `--state-root DIR` | Evaluation enrollment config, signing key and receipts | `/rhize-core:setup` ([rhize-core](../rhize-core/README.md#where-your-data-lives)) | Receipts yes; keep `hmac.key` |
+| `~/.local/share/rhize/typed-decisions/` | `RHIZE_TYPED_DECISIONS_ROOT` (`--root`, `--db` per script) | Typed-decision records the typed-decision suite reads | [rhize-context-manager](../rhize-context-manager/README.md#where-your-data-lives) | Yes; loses history |
+
+See [skill-map-routing](skill-map-routing/README.md) for the full private-corpus workflow and the
+[cross-plugin index](../START-HERE.md#where-your-data-lives) for every other location.
+
 ## Prerequisites
 
 - `claude` CLI installed and authenticated

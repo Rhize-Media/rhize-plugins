@@ -43,6 +43,15 @@ in an untracked directory outside any git repo, by convention
 the environment variable `RHIZE_ROUTING_PRIVATE_DIR` (or `--private-dir DIR`). Nothing from it is
 ever committed, and the private suite writes only into that directory.
 
+| Path | Override | Contents | Created by | Safe to delete? |
+| --- | --- | --- | --- | --- |
+| `~/.local/share/rhize/evals/skill-map-routing/` (default) | `RHIZE_ROUTING_PRIVATE_DIR`, or `--private-dir DIR` / `init --dir DIR` | `long_negatives.json`, `thresholds.json`, optional `third_party_snapshot.json`, `baseline.json`, `results/` | `python3 evals/skill-map-routing/private_corpus.py init` | Yes; the private suite then cannot run until you rebuild it |
+
+`init` uses that default when neither `--dir` nor the variable is set, but `run.py` only runs
+the private suite when the variable (or `--private-dir`) names the directory, so export it after
+`init`. The path is under your home directory and independent of the checkout, so every
+worktree and both hosts use the same corpus.
+
 Build it:
 
 ```bash

@@ -40,6 +40,17 @@ point-in-time record.
 
 ### Added
 
+- _2026-12-07_ version bump — **rhize-tasks** 0.5.1 → 0.5.2 (patch); marketplace 2.134.11 → 2.134.12.
+- _2026-12-07_ version bump — **rhize-outreach** 0.4.3 → 0.4.4 (patch); marketplace 2.134.10 → 2.134.11.
+- _2026-12-07_ version bump — **rhize-ad-research** 0.5.1 → 0.5.2 (patch); marketplace 2.134.9 → 2.134.10.
+- _2026-12-07_ version bump — **perplexity-research** 0.2.1 → 0.2.2 (patch); marketplace 2.134.8 → 2.134.9.
+- _2026-12-07_ version bump — **obsidian-second-brain** 1.10.0 → 1.10.1 (patch); marketplace 2.134.7 → 2.134.8.
+- _2026-12-07_ version bump — **project-launcher** 1.15.4 → 1.15.5 (patch); marketplace 2.134.6 → 2.134.7.
+- _2026-12-07_ version bump — **procedural-memory** 0.10.1 → 0.10.2 (patch); marketplace 2.134.5 → 2.134.6.
+- _2026-12-07_ version bump — **rhize-context-manager** 0.53.1 → 0.53.2 (patch); marketplace 2.134.4 → 2.134.5.
+- _2026-12-07_ version bump — **rhize-ops** 0.40.0 → 0.40.1 (patch); marketplace 2.134.3 → 2.134.4.
+- _2026-12-07_ version bump — **rhize-devflow** 2.35.3 → 2.35.4 (patch); marketplace 2.134.2 → 2.134.3.
+- _2026-12-07_ version bump — **rhize-core** 1.1.2 → 1.1.3 (patch); marketplace 2.134.1 → 2.134.2.
 - _2026-12-07_ version bump — **rhize-devflow** 2.35.2 → 2.35.3 (patch); marketplace 2.134.0 → 2.134.1.
 - _2026-12-04_ version bump — **rhize-ops** 0.39.2 → 0.40.0 (minor); marketplace 2.133.11 → 2.134.0.
 - _2026-12-04_ version bump — **rhize-outreach** 0.4.2 → 0.4.3 (patch); marketplace 2.133.10 → 2.133.11.

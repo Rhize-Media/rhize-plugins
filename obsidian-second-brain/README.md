@@ -24,6 +24,15 @@ same canonical skills from `.codex-plugin/plugin.json` and each skill's `agents/
 After an install or update, start a fresh Claude Code or Codex session before verifying discovery;
 an already-running host may retain the previous plugin snapshot.
 
+## Where your data lives
+
+This plugin writes only inside your vault. The vault is resolved by `hooks/scripts/vault_resolve.py`: `OBSIDIAN_VAULT_PATH` (`:`-separated), else vaults registered in Obsidian's config, else the legacy iCloud vault. Set `OBSIDIAN_VAULT_PATH` for one deterministic answer in both hosts. Full list across plugins: the [cross-plugin index](../START-HERE.md#where-your-data-lives); machine-readable: the [setup-artifacts inventory](../rhize-core/docs/setup-artifacts.md).
+
+| Path | Override | Contents | Created by | Safe to delete? |
+| --- | --- | --- | --- | --- |
+| `<vault>/_vault-setup-log.md` | `OBSIDIAN_VAULT_PATH` | Setup log | `/obsidian-second-brain:vault-setup` | Yes |
+| `<vault>/.rhize/compiled-knowledge/` | `OBSIDIAN_VAULT_PATH` | Evidence-bound compiled knowledge | `/obsidian-second-brain:vault-compile` | Yes; regenerated |
+
 ## Knowledge Workflows
 
 The core of this plugin. These skills and commands turn your vault into an active thinking tool, not just a file store.

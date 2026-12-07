@@ -139,7 +139,7 @@ action you run explicitly by typing `/plugin-name:command-name`.
 | Plugin instructions for Claude | The actual instructions a skill or command executes | The plugin's maintainer | Skills: `<plugin>/skills/*/SKILL.md` (triggered automatically by what you ask). Commands: `<plugin>/commands/*.md` (run by typing `/plugin:command`) | Yes | [Documentation Hierarchy](./README.md#documentation-hierarchy) |
 | Hooks | Small scripts the harness runs automatically before or after a tool call — e.g. to block a risky edit or log an event | The plugin's maintainer (auto-wired hooks); you, via the setup wizard (optional/opt-in hooks) | Declared in `<plugin>/hooks/hooks.json` (auto-wired) or `<plugin>/setup/manifest.json` (opt-in); optional guardrail hooks get wired into your project's `.claude/settings.json` by `/rhize-ops:rhize-setup` | The declarations are yes; what gets wired into *your* project's `.claude/settings.json` is your project's own file | [rhize-ops README § Setup manifest schema](./rhize-core/README.md#setup-manifest-schema) |
 | Private/local files | Content specific to one installer or tenant that should never be hardcoded into a shared skill | You, usually via a setup wizard | Durable personal config: `~/.claude/<plugin>/...`. Disposable repo-local reference material: `.claude/*.local.md` inside a project | No — both paths are gitignored | [README § Progressive disclosure](./README.md#progressive-disclosure) |
-| Derived state | Generated artifacts a plugin reads or writes at runtime — caches, receipts, indexes | The plugin itself, automatically | `~/.rhize/`, `~/.claude/context-manager/`, `~/.skill-forge/`, `~/Library/Application Support/Rhize Tasks/` | No | — |
+| Derived state | Generated artifacts a plugin reads or writes at runtime — caches, receipts, indexes | The plugin itself, automatically | `~/.rhize/`, `~/.local/share/rhize/`, `~/.claude/context-manager/`, `~/.skill-forge/`, `~/Library/Application Support/Rhize Tasks/` | No | [§5 Where your data lives](#where-your-data-lives) |
 
 ## 5. Setting up
 
@@ -166,6 +166,28 @@ action you run explicitly by typing `/plugin-name:command-name`.
 manifest, and [`rhize-core/docs/setup-artifacts.md`](./rhize-core/docs/setup-artifacts.md) is the
 rendered list — path, purpose, how to view it, how long it lives, how sensitive it is, and whether
 it is tracked in Git.
+
+### Where your data lives
+
+Every folder a plugin creates from your own use has one default under your home directory (or
+inside your project or vault), the same for Claude Code and Codex on one machine. Nothing is
+created at install time. Each plugin's README has the full table (path, override variable,
+contents, creating command, safe to delete); this is the index.
+
+| Root | Used by | Override | Details |
+| --- | --- | --- | --- |
+| `~/.rhize/` | rhize-core (`evals/`, `setup/runs/`), rhize-devflow (`test-evidence/`), rhize-ops (`agent-bridge*/`, `parallel-agent-optimization/`, `skill-monitor/`), procedural-memory (`procedural-memory/runs/`), rhize-context-manager (`decision-previews/`) | per folder | [core](./rhize-core/README.md#where-your-data-lives) · [devflow](./rhize-devflow/README.md#where-your-data-lives) · [ops](./rhize-ops/README.md#where-your-data-lives) · [procedural-memory](./procedural-memory/README.md#where-your-data-lives) |
+| `~/.local/share/rhize/` | rhize-context-manager (`typed-decisions/`, `workflow-selection/`, `skill-router/`, `skill-advice-study-v2/`, `context-manager/`), rhize-devflow (`plugin-updates/`, `plugin-update-safety/`), procedural-memory (`functionize/`), rhize-ad-research (`ad-research/`), evals (`evals/skill-map-routing/`) | per folder; some honor `XDG_DATA_HOME` | [context-manager](./rhize-context-manager/README.md#where-your-data-lives) · [devflow](./rhize-devflow/README.md#where-your-data-lives) · [evals](./evals/README.md#where-your-data-lives) |
+| `~/.claude/<plugin>/`, `~/.claude/context-manager/` | rhize-context-manager, rhize-devflow (`refactor-gate/`), rhize-ops, procedural-memory | per folder | the plugin's README |
+| `~/.cache/rhize-plan-viewer/` | project-launcher | `RHIZE_PLAN_VIEWER_HOME` | [project-launcher](./project-launcher/README.md#where-your-data-lives) |
+| `~/.config/` and `~/.local/share/perplexity-research/` | perplexity-research | `config.json` fields | [perplexity-research](./perplexity-research/README.md#where-your-data-lives) |
+| `~/Library/Application Support/Rhize …/` (macOS) | rhize-ad-research, rhize-outreach, rhize-tasks | none | [ad-research](./rhize-ad-research/README.md#where-your-data-lives) · [outreach](./rhize-outreach/README.md#where-your-data-lives) · [tasks](./rhize-tasks/README.md#where-your-data-lives) |
+| `<vault>/` | obsidian-second-brain | `OBSIDIAN_VAULT_PATH` | [obsidian-second-brain](./obsidian-second-brain/README.md#where-your-data-lives) |
+| `<project>/` | project-launcher, rhize-cowork, rhize-devflow, rhize-core | the project you run in | [setup artifacts](./rhize-core/docs/setup-artifacts.md) |
+
+seo-aeo-geo stores nothing. Set an override variable the same way for both hosts (for example in
+`~/.zshenv`), or leave it unset. Data derived from your sessions can hold prompt or client text:
+keep it private and out of Git.
 
 ## 6. Rolling back
 

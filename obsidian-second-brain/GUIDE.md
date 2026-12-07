@@ -10,6 +10,17 @@ The plugin contains two types of components, skills and commands (invoked explic
 slash prefix, e.g. `/vault-search`) — see [START-HERE.md's glossary](../START-HERE.md#7-glossary)
 if those terms are new to you.
 
+## Where your data lives
+
+Everything this plugin writes stays in your vault.
+
+| Folder | What's in it | Safe to delete? |
+| --- | --- | --- |
+| `<vault>/.rhize/compiled-knowledge/` | Compiled knowledge | Yes; rebuilt |
+| `<vault>/_vault-setup-log.md` | Setup log | Yes |
+
+With more than one vault, set `OBSIDIAN_VAULT_PATH` so both hosts pick the same one. Override variables and the commands that create each folder: [README](README.md#where-your-data-lives).
+
 ## Prerequisites
 
 Before using this plugin, make sure the following are set up:

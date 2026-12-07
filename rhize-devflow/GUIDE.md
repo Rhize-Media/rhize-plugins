@@ -51,6 +51,18 @@ the active browser tool's own skill for platform API reference. Commands (invoke
 `/rhize-devflow:check`) usually combine several skills and real tool calls (git, build commands,
 browser automation, subagents).
 
+## Where your data lives
+
+Dev Flow keeps its working records in your home folder so every project and both hosts find the same state.
+
+| Folder | What's in it | Safe to delete? |
+| --- | --- | --- |
+| `~/.claude/rhize-devflow/refactor-gate/` | Impact-map gate state | Yes, between tasks |
+| `~/.rhize/test-evidence/` | Test evidence packets and receipts | Yes |
+| `~/.local/share/rhize/plugin-updates/` | Automatic update helper and its status | Only after uninstalling the helper |
+
+Override variables and the commands that create each folder: [README](README.md#where-your-data-lives).
+
 ## Getting Started
 
 For installed Rhize updates, the coordinator installs the [automatic per-host helper](docs/plugin-update-safety.md)

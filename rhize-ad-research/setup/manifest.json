@@ -40,6 +40,18 @@
       "source": "derived",
       "tracked": "outside-repo",
       "optional": false
+    },
+    {
+      "id": "collector-image-receipts",
+      "path": "<home>/.local/share/rhize/ad-research/images/",
+      "kind": "directory",
+      "purpose": "Digest receipts for the locally built public collector image.",
+      "viewer": "ls ~/.local/share/rhize/ad-research/images/",
+      "lifetime": "persistent",
+      "confidentiality": "none",
+      "source": "derived",
+      "tracked": "outside-repo",
+      "optional": true
     }
   ],
   "evaluations": {

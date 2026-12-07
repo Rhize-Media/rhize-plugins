@@ -19,6 +19,17 @@ Ask for JSON/CSV exports. Review detailing and coating separately; source links,
 
 Your acceptance checklist: authenticate each host, retrieve one bounded sample in each, compare captured IDs/titles with the tool result, restart/resume without re-querying, export, then inspect the same run from the other host. Verify non-search Meta tools are blocked without making an external mutation. The maintainer's successful host probes do not prove your permissions or Mac setup. No automatic schedules, media copying, creative production or campaign launch are included.
 
+## Where your data lives
+
+Research state lives in your Mac's Application Support folder and your chosen workspace.
+
+| Folder | What's in it | Safe to delete? |
+| --- | --- | --- |
+| `~/Library/Application Support/Rhize Ad Research/` | Registry and locks | Only to reset |
+| your workspace | Exports | Your decision |
+
+Override variables and the commands that create each folder: [README](README.md#where-your-data-lives).
+
 ## Public research beyond ads
 
 Run `/rhize-ad-research:brief` or `$rhize-research-brief` and state your question. Ask for a cited brief plus limitations and JSON/CSV. This uses your host's existing public tools and does not require Meta access unless you also collect ads. The [research guide](docs/research-brief.md) gives the shared schema and your acceptance checklist. Full upstream Agent Reach/browser-session reuse stays excluded; no cookies or login tokens should be supplied.
