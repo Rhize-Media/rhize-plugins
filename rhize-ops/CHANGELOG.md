@@ -11,6 +11,7 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-09_ version bump — 0.41.0 → 0.42.0 (minor); marketplace 2.136.1 → 2.137.0.
 - _2026-12-07_ version bump — 0.40.1 → 0.41.0 (minor); marketplace 2.135.0 → 2.136.0.
 - Add the `wave-loan-reconciliation` skill: a procedure for splitting existing Wave bank withdrawals into principal and interest from lender evidence. It persists a checkpoint before each save, reopens the saved transaction and its transfer counterpart to verify it, resumes safely after an interruption, and holds allocations the evidence does not support. Instructions and synthetic references only; no script, credential or accounting data. Its private evidence folder is listed under "Where your data lives".
 - _2026-12-07_ version bump — 0.40.0 → 0.40.1 (patch); marketplace 2.134.3 → 2.134.4.
