@@ -228,6 +228,20 @@ def canvas_text(value):
     return value
 
 
+CANVAS_SPECIAL = re.compile(r"([\\\[\]*_`~])")
+
+
+def canvas_literal(value):
+    """Checked external text, escaped so a Slack canvas shows it literally and it cannot format.
+
+    Slack honours a backslash before each of these characters and stores the bare character, so a
+    read-back returns the original text. Row identity is the marker key alone, so a row written
+    before this escaping, or a reworded one, still matches. Only text is escaped: heading markup,
+    the row's leading dash and the marker link are written by this helper and stay as they are.
+    """
+    return CANVAS_SPECIAL.sub(r"\\\1", canvas_text(value))
+
+
 SECTION_ORDER = ("discussion", "jira")
 
 
@@ -278,13 +292,12 @@ def canvas_update(data):
         return found[0]
 
     def row_line(key, row):
-        value = canvas_text(row["text"])
+        value = canvas_literal(row["text"])
         url = row.get("url")
         if url:
             if not re.fullmatch(r"https://[^\s<>()\[\]]+", url) or "#agenda-" in url:
                 raise ValueError("Invalid task URL")
-            label = value.replace("\\", "\\\\").replace("[", "\\[").replace("]", "\\]")
-            return f"- [{label}]({url}) {marker(home, key)}"
+            return f"- [{value}]({url}) {marker(home, key)}"
         return f"- {value} {marker(home, key)}"
 
     planned = []
@@ -319,7 +332,7 @@ def canvas_update(data):
         if has_section:
             operations.append({"edit_type": "append", "section_id": locate(section), "content": body})
         else:
-            heading = f"### {canvas_text(item['sectionLabel'])} {marker(home, section)}"
+            heading = f"### {canvas_literal(item['sectionLabel'])} {marker(home, section)}"
             fresh.append(heading + ("\n\n" + body if body else ""))
     if fresh:
         # New sections travel together under the meeting heading, Discussion before Jira.
@@ -327,7 +340,7 @@ def canvas_update(data):
         if has_meeting:
             operations.append({"edit_type": "append", "section_id": locate(meeting), "content": content})
         else:
-            content = f"## {canvas_text(data['meetingLabel'])} {marker(home, meeting)}\n\n" + content
+            content = f"## {canvas_literal(data['meetingLabel'])} {marker(home, meeting)}\n\n" + content
             newest = next((sid for sid, value in mapping.items()
                            if re.match(r"## [^\n]*(\[agenda:|#agenda-[0-9a-f]{32}\))", (value or "").lstrip())),
                           None)
