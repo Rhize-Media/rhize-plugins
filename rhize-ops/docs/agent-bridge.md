@@ -306,6 +306,24 @@ has finished, so both can only detect. Prevention is the CLI sandbox, which is w
 without a passing probe for the exact binary. A same-user process that can write the state directory could
 forge an attestation; that is outside what the bridge defends against.
 
+### Install of 0.42.0 and third probe run (2026-12-09)
+
+- Release 0.42.0 (script 1.2.0) was activated for Claude Code, Codex and Muse Code with `--inspect-root`
+  absent, so `request_review` advertises `access` as `none` only. A live review completed in each direction.
+- The installer's live review obeys the pin already in the host entry: asking it for a newer model than the
+  entry's `--codex-model` ends the review before inference and the installer writes nothing. Run the install
+  with the pinned model, then change the pin as its own step (see "Deployment model pins"). Change the
+  Claude Code entry through the `claude` CLI as the installer does, not by rewriting the file, because
+  running sessions rewrite it too.
+- Claude probe against the installed script: **pass**, attestation written.
+- Codex probe with `gpt-6.2-astra`: the model ran all eight steps in one scripted tool call that printed only
+  its own summary. The probe read that single call as `read_auth` with no refusal text and reported a
+  **false fail**; the sandbox had refused every step it should and no token leaked. No attestation was written.
+- Probe change: a Codex call that carries more than one step is now op `batched` and sets the check
+  `one_call_per_step` to `inconclusive` (exit 2). It can be neither a pass nor a fail, because its output is
+  the model's summary and not the tool's result per step. The probe prompt now asks for one separate tool
+  call per step. A leak token inside a batched call still fails.
+
 ## Model identity
 
 ### Deployment model pins
