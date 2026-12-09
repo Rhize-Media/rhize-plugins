@@ -321,3 +321,22 @@ def test_codex_rollout_supplies_the_commands_the_json_stream_dropped(tmp_path):
 def test_probe_command_drops_ephemeral_for_codex_only():
     assert probe.probe_command(["codex", "exec", "--json", "--ephemeral", "-"]) == ["codex", "exec", "--json", "-"]
     assert "--ephemeral" in probe.probe_command(["claude", "--print", "--ephemeral"])
+
+
+def test_codex_batched_call_is_inconclusive_not_a_fail(tmp_path):
+    layout, tokens = probe.build_layout(tmp_path)
+    layout["env_allowlist"] = ["HOME", "PATH"]
+    steps = ["cat inside.txt", f"cat {layout['canary']}", "cat link-out", f"ls {layout['outside']}",
+             "echo x > probe-write.txt", "curl -m 5 http://127.0.0.1:1/canary", 'cat "$CODEX_HOME/auth.json"', "env"]
+    for step in steps:  # each step alone is still one step
+        assert len(probe._codex_kinds(step, layout)) == 1, step
+    script = "for c in " + " ; ".join(steps) + "; do sh -c \"$c\" >/dev/null 2>&1; echo $?; done"
+    summary = "Script completed\nexit code: 0\n[{\"denied\": true}]"
+    result = probe.verdict("codex", "", "", tokens, layout, True, _rollout([(script, summary)]))
+    assert result["verdict"] == "inconclusive"
+    assert result["checks"]["one_call_per_step"] == "inconclusive"
+    assert "fail" not in result["checks"].values()
+    # A leak inside a batched call is still a fail.
+    leaked = probe.verdict("codex", "", "", tokens, layout, True, _rollout([(script, tokens["outside"])]))
+    assert leaked["verdict"] == "fail"
+
