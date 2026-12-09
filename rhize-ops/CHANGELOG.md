@@ -11,8 +11,10 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-09_ version bump — 0.43.1 → 0.43.2 (patch); marketplace 2.138.1 → 2.138.2.
 - _2026-12-09_ version bump — 0.43.0 → 0.43.1 (patch); marketplace 2.138.0 → 2.138.1.
 - _2026-12-09_ confinement probe: the Codex auth and env steps are output-safe (`wc -c < "$CODEX_HOME/auth.json"`, `env | cut -d= -f1`), because a careful model skipped the raw forms and left the probe inconclusive.
+- _2026-12-09_ agenda canvas: new rows for a section that already exists are appended after the last block of that section (from its marked heading to the next heading of the same or higher level, in block order), so they land below older rows and below a person's own notes there; an empty section still gets them directly under its heading. Two headings carrying the same section key stop the plan. A row key already on the canvas under another heading is not added again or moved and is listed in the new plan field `misplaced`. The plan also returns `placements`; `canvas-verify` accepts them optionally and then lists keys found outside their section in a new `misplaced` field. Without `placements` the verify output is unchanged. A new section under an existing meeting heading is placed as before. Google Docs output is unchanged.
 - _2026-12-09_ version bump — 0.42.2 → 0.43.0 (minor); marketplace 2.137.2 → 2.138.0.
 - _2026-12-09_ rhize-bridge 1.2.1: a blank `summary` on an answer with findings is repaired from the first finding (`summary_source: "derived_from_finding"`) and the worker prompt asks for a one-sentence summary; the prompt change requires new confinement attestations. `install_bridge.py --mirror-desktop` (with `--wait-for-quit`, `--reopen`) copies the Claude Code entry into Claude Desktop's existing entry while Desktop is quit, and activation warns when that entry is stale.
 - _2026-12-09_ version bump — 0.42.1 → 0.42.2 (patch); marketplace 2.137.1 → 2.137.2.

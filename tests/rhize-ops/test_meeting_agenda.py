@@ -174,18 +174,24 @@ def canvas_run(operation, data, env=None):
 
 
 def apply(args, plan):
-    """Apply a plan the way Slack does: each operation becomes a new section."""
-    mapping = dict(args["canvas"]["section_id_mapping"])
-    items = list(mapping.items())
+    """Apply a plan the way Slack does, keeping every existing block id and text unchanged.
+
+    Each paragraph of an operation becomes its own new block, so a heading and the list under it are
+    separate blocks. An append (insert_after) puts the new blocks directly after the anchor block, an
+    append with no section at the end, and a prepend directly before the anchor.
+    """
+    items = list(args["canvas"]["section_id_mapping"].items())
     for number, op in enumerate(plan["operations"]):
-        new = (f"s-new-{len(items)}-{number}", op["content"])
+        new = [(f"s-new-{len(items)}-{number}-{part}", value)
+               for part, value in enumerate(op["content"].split("\n\n"))]
         ids = [k for k, _ in items]
         if "section_id" not in op:
-            items.append(new)
+            at = len(items)
         elif op["edit_type"] == "append":
-            items.insert(ids.index(op["section_id"]) + 1, new)
+            at = ids.index(op["section_id"]) + 1
         else:
-            items.insert(ids.index(op["section_id"]), new)
+            at = ids.index(op["section_id"])
+        items[at:at] = new
     mapping = dict(items)
     return dict(args, canvas={"canvas_id": "F1", "markdown_content": "\n\n".join(mapping.values()),
                               "section_id_mapping": mapping})
@@ -242,7 +248,7 @@ def test_canvas_existing_section_appends_new_list_and_meeting_without_section():
                              {"id": "other", "text": "Read [draft]", "url": "https://example.org/x"}])
     plan = plan_of(args)
     other = keys_for(row="other")[2]
-    assert plan["operations"] == [{"edit_type": "append", "section_id": "s2", "content":
+    assert plan["operations"] == [{"edit_type": "append", "section_id": "s3", "content":
                                    f"- [Read \\[draft\\]](https://example.org/x) {dot(other)}"}]
     jira = plan_of(canvas_args(head, {"s1": head}, group="jira", sectionLabel="Jira", rows=[]))
     jira_section = keys_for(group="jira")[1]
@@ -278,7 +284,7 @@ def test_canvas_hidden_keys_anchor_count_and_mix_with_legacy_tags():
                        rows=[{"id": "task", "text": "📅 Decide"}, {"id": "new", "text": "Next"}])
     plan = plan_of(args)
     new = keys_for(row="new")[2]
-    assert plan["operations"] == [{"edit_type": "append", "section_id": "s2", "content": f"- Next {dot(new)}"}]
+    assert plan["operations"] == [{"edit_type": "append", "section_id": "s3", "content": f"- Next {dot(new)}"}]
     assert plan["conflicts"] == []
     both = dict(mapping, s4=f"- copy [agenda:{row}]")
     mixed = plan_of(canvas_args("\n\n".join(both.values()), both))
@@ -429,7 +435,7 @@ def test_canvas_sections_existing_manual_discussion_gets_rows_appended():
     drow = keys_for(row="huddle:F1:abc")[2]
     jsect, jrow = keys_for(group="jira", row="55-Created")[1:]
     assert plan["keys"] == [drow, jrow]
-    assert plan["operations"][0] == {"edit_type": "append", "section_id": "s2",
+    assert plan["operations"][0] == {"edit_type": "append", "section_id": "s3",
                                      "content": f"- Check pricing {dot(drow)}"}
     assert plan["operations"][1]["section_id"] == "s1"
     assert plan["operations"][1]["content"].startswith(f"### Jira {dot(jsect)}")
@@ -605,9 +611,294 @@ def test_canvas_old_unescaped_row_is_recognised_by_key_not_duplicated():
     plan = plan_of(args)
     new = keys_for(row="new")[2]
     assert plan["keys"] == [new] and plan["conflicts"] == []
-    assert plan["operations"] == [{"edit_type": "append", "section_id": "s2",
+    assert plan["operations"] == [{"edit_type": "append", "section_id": "s3",
                                    "content": f"- Ship \\_it\\_ {dot(new)}"}]
     after = read_back_canvas(apply(args, plan))
     assert run("canvas-verify", canvasId="F1", keys=[row, new], canvas=after["canvas"]) == {
         "verified": [row, new], "duplicated": [], "missing": []}
     assert plan_of(after)["operations"] == []
+
+
+# Appends to an existing section anchor on the section's last block, so new rows land below older ones.
+def section_canvas(*blocks, **changes):
+    mapping = {f"s{n}": value for n, value in enumerate(blocks, 1)}
+    return canvas_args("\n\n".join(mapping.values()), mapping, **changes)
+
+
+def row_order(args, keys):
+    """Each key's position in the canvas's block order."""
+    values = list(args["canvas"]["section_id_mapping"].values())
+    return [next(i for i, v in enumerate(values) if f"#agenda-{k})" in v) for k in keys]
+
+
+def test_canvas_append_anchors_on_last_list_block_and_keeps_older_rows_first():
+    meeting, section, old = keys_for()
+    jsect = keys_for(group="jira")[1]
+    args = section_canvas(f"## Team meeting {dot(meeting)}", f"### Discussion {dot(section)}",
+                          f"* 📅 Decide {dot(old)}", f"### Jira {dot(jsect)}",
+                          rows=[{"id": "task", "text": "📅 Decide"}, {"id": "second", "text": "Second"}])
+    plan = plan_of(args)
+    second = keys_for(row="second")[2]
+    assert [(op["edit_type"], op["section_id"]) for op in plan["operations"]] == [("append", "s3")]
+    assert plan["misplaced"] == [] and plan["placements"] == {second: section}
+    after = apply(args, plan)
+    third_args = dict(after, rows=args["rows"] + [{"id": "third", "text": "Third"}])
+    third_plan = plan_of(third_args)
+    third = keys_for(row="third")[2]
+    final = apply(third_args, third_plan)
+    order = row_order(final, [old, second, third])
+    assert order == sorted(order) and len(set(order)) == 3
+    text = final["canvas"]["markdown_content"]
+    assert all(section_of(text, k) == "Discussion" for k in (old, second, third))
+    assert text.index(f"#agenda-{third})") < text.index("### Jira")
+    verify = run("canvas-verify", canvasId="F1", keys=[second, third], canvas=final["canvas"],
+                 placements={**plan["placements"], **third_plan["placements"]})
+    assert verify == {"verified": [second, third], "duplicated": [], "missing": [], "misplaced": []}
+    assert plan_of(dict(final, rows=third_args["rows"]))["operations"] == []
+
+
+def test_canvas_append_anchors_after_a_persons_unmarked_bullets():
+    meeting, section, old = keys_for()
+    args = section_canvas(f"## Team meeting {dot(meeting)}", f"### Discussion {dot(section)}",
+                          f"* 📅 Decide {dot(old)}", "* my own note, no marker",
+                          "A loose line someone typed.",
+                          f"## Earlier meeting {dot('0' * 32)}",
+                          rows=[{"id": "task", "text": "📅 Decide"}, {"id": "new", "text": "Next"}])
+    plan = plan_of(args)
+    assert [op["section_id"] for op in plan["operations"]] == ["s5"]
+    new = keys_for(row="new")[2]
+    order = row_order(apply(args, plan), [old, new])
+    assert order[0] < order[1]
+
+
+def test_canvas_adjacent_list_blocks_are_one_section():
+    meeting, section, old = keys_for()
+    other = keys_for(row="other")[2]
+    blocks = (f"## Team meeting {dot(meeting)}", f"### Discussion {dot(section)}",
+              f"* 📅 Decide {dot(old)}", f"* Other {dot(other)}")
+    rows = [{"id": "task", "text": "📅 Decide"}, {"id": "other", "text": "Other"}]
+    again = plan_of(section_canvas(*blocks, rows=rows))
+    assert again["operations"] == [] and again["misplaced"] == [] and again["status"] == "already present"
+    plan = plan_of(section_canvas(*blocks, rows=rows + [{"id": "new", "text": "New"}]))
+    assert [op["section_id"] for op in plan["operations"]] == ["s4"] and plan["misplaced"] == []
+
+
+@pytest.mark.parametrize("closing", [f"### Jira {dot('1' * 32)}", f"## Earlier meeting {dot('0' * 32)}", None])
+def test_canvas_empty_section_anchors_on_its_heading(closing):
+    meeting, section, _ = keys_for()
+    blocks = [f"## Team meeting {dot(meeting)}", f"### Discussion {dot(section)}"] + ([closing] if closing else [])
+    plan = plan_of(section_canvas(*blocks))
+    assert [(op["edit_type"], op["section_id"]) for op in plan["operations"]] == [("append", "s2")]
+
+
+def test_canvas_duplicate_marked_section_headings_are_refused():
+    meeting, section, old = keys_for()
+    for blocks in ([f"## Team meeting {dot(meeting)}", f"### Discussion {dot(section)}", f"* x {dot(old)}",
+                    f"### Discussion again {dot(section)}"],
+                   [f"## Team meeting {dot(meeting)}", f"### Discussion {dot(section)}",
+                    f"## Other meeting {dot('0' * 32)}", f"### Discussion {dot(section)}"]):
+        result = canvas_run("canvas", section_canvas(*blocks, rows=[{"id": "new", "text": "New"}]))
+        assert result.returncode == 2 and not result.stdout
+
+
+def test_canvas_key_under_another_heading_is_flagged_not_added_or_moved():
+    meeting, section, old = keys_for()
+    jsect = keys_for(group="jira")[1]
+    rows = [{"id": "task", "text": "📅 Decide"}, {"id": "new", "text": "New"}]
+    new = keys_for(row="new")[2]
+    args = section_canvas(f"## Team meeting {dot(meeting)}", f"### Discussion {dot(section)}",
+                          f"### Jira {dot(jsect)}", f"* 📅 Decide {dot(old)}", rows=rows)
+    plan = plan_of(args)
+    assert plan["misplaced"] == [{"key": old, "group": "discussion"}]
+    assert plan["keys"] == [new] and plan["conflicts"] == []
+    assert plan["operations"] == [{"edit_type": "append", "section_id": "s2", "content": f"- New {dot(new)}"}]
+    after = apply(args, plan)
+    text = after["canvas"]["markdown_content"]
+    assert text.count(f"#agenda-{old})") == 1 and section_of(text, old) == "Jira"
+    assert section_of(text, new) == "Discussion"
+    # With no Discussion section yet, a row already under Jira is still not copied into the new one.
+    absent = section_canvas(f"## Team meeting {dot(meeting)}", f"### Jira {dot(jsect)}",
+                            f"* 📅 Decide {dot(old)}", rows=rows)
+    fresh = plan_of(absent)
+    assert fresh["misplaced"] == [{"key": old, "group": "discussion"}] and fresh["keys"] == [new]
+    assert f"#agenda-{old})" not in fresh["operations"][0]["content"]
+
+
+def test_canvas_verify_reports_misplaced_only_with_placements():
+    meeting, section, old = keys_for()
+    jsect = keys_for(group="jira")[1]
+    new = keys_for(row="new")[2]
+    blocks = {"s1": f"## Team meeting {dot(meeting)}", "s2": f"### Discussion {dot(section)}",
+              "s3": f"* Old {dot(old)}", "s4": f"### Jira {dot(jsect)}", "s5": f"* New {dot(new)}"}
+    canvas = {"canvas_id": "F1", "markdown_content": "\n\n".join(blocks.values()), "section_id_mapping": blocks}
+    gone = "c" * 32
+    plain = run("canvas-verify", canvasId="F1", canvas=canvas, keys=[old, new, gone])
+    assert plain == {"verified": [old, new], "duplicated": [], "missing": [gone]}
+    placed = run("canvas-verify", canvasId="F1", canvas=canvas, keys=[old, new, gone],
+                 placements={old: section, new: section, gone: section})
+    assert placed == {"verified": [old], "duplicated": [], "missing": [gone], "misplaced": [new]}
+    assert run("canvas-verify", canvasId="F1", canvas=canvas, keys=[new], placements={new: jsect})["misplaced"] == []
+    # A key whose expected heading is gone or duplicated cannot be confirmed in place.
+    nohead = dict(canvas, section_id_mapping={k: v for k, v in blocks.items() if k != "s2"})
+    assert run("canvas-verify", canvasId="F1", canvas=nohead, keys=[old],
+               placements={old: section})["misplaced"] == [old]
+    twice = dict(canvas, section_id_mapping=dict(blocks, s6=f"### Discussion {dot(section)}"))
+    assert run("canvas-verify", canvasId="F1", canvas=twice, keys=[old],
+               placements={old: section})["misplaced"] == [old]
+    for bad in ({old: "x"}, {}, [old]):
+        result = canvas_run("canvas-verify", {"canvasId": "F1", "canvas": canvas, "keys": [old], "placements": bad})
+        assert result.returncode == 2 and not result.stdout
+
+
+# Block order comes from position in the markdown, never from the mapping's key order: a read saved
+# as JSON by an agent may come back with its keys in any order.
+def reordered(args, order):
+    """The same canvas with its mapping keys in another order (markdown unchanged)."""
+    mapping = args["canvas"]["section_id_mapping"]
+    return dict(args, canvas=dict(args["canvas"], section_id_mapping={sid: mapping[sid] for sid in order}))
+
+
+def plan_shape(plan):
+    return {k: plan[k] for k in ("operations", "keys", "misplaced", "placements", "conflicts", "warnings")}
+
+
+def test_canvas_shuffled_mapping_gives_the_same_plan_as_the_ordered_one():
+    meeting, section, old = keys_for()
+    jsect = keys_for(group="jira")[1]
+    args = section_canvas("# Agenda", f"## Team meeting {dot(meeting)}", f"### Discussion {dot(section)}",
+                          f"* 📅 Decide {dot(old)}", "* my own note, no marker", f"### Jira {dot(jsect)}",
+                          f"## Earlier meeting {dot('0' * 32)}", "* older row",
+                          rows=[{"id": "task", "text": "📅 Decide"}, {"id": "new", "text": "Next"}])
+    ordered = plan_of(args)
+    assert [op["section_id"] for op in ordered["operations"]] == ["s5"] and ordered["misplaced"] == []
+    ids = list(args["canvas"]["section_id_mapping"])
+    for order in (ids[::-1], ids[3:] + ids[:3], ["s5", "s1", "s8", "s3", "s6", "s2", "s7", "s4"]):
+        assert plan_shape(plan_of(reordered(args, order))) == plan_shape(ordered)
+    final = apply(args, ordered)
+    new = keys_for(row="new")[2]
+    shuffled = reordered(final, list(final["canvas"]["section_id_mapping"])[::-1])
+    assert run("canvas-verify", canvasId="F1", keys=[new], canvas=shuffled["canvas"],
+               placements=ordered["placements"]) == {"verified": [new], "duplicated": [], "missing": [],
+                                                     "misplaced": []}
+    # A new meeting goes above the topmost marked meeting by position, whatever the key order.
+    two = section_canvas("# Agenda", f"## Later meeting {dot('2' * 32)}", "* a row",
+                         f"## Earlier meeting {dot('0' * 32)}", "* another row")
+    top = plan_of(two)
+    assert [(op["edit_type"], op["section_id"]) for op in top["operations"]] == [("prepend", "s2")]
+    for order in (["s5", "s4", "s3", "s2", "s1"], ["s4", "s1", "s2", "s3", "s5"]):
+        assert plan_shape(plan_of(reordered(two, order))) == plan_shape(top)
+
+
+def test_canvas_block_missing_from_the_markdown_fails_closed():
+    meeting, section, old = keys_for()
+    args = section_canvas(f"## Team meeting {dot(meeting)}", f"### Discussion {dot(section)}",
+                          f"* 📅 Decide {dot(old)}", rows=[{"id": "task", "text": "📅 Decide"}, {"id": "n", "text": "N"}])
+    mapping = args["canvas"]["section_id_mapping"]
+    for ghost in ({"s1": mapping["s1"], "s2": mapping["s2"], "g": "* not in the markdown", "s3": mapping["s3"]},
+                  {"s3": mapping["s3"], "g": "* not in the markdown", "s1": mapping["s1"], "s2": mapping["s2"]},
+                  # An empty block cannot be placed once the order has to be rebuilt.
+                  {"s1": mapping["s1"], "s2": mapping["s2"], "s3": mapping["s3"], "e": "", "s0": mapping["s1"]}):
+        broken = dict(args, canvas=dict(args["canvas"], section_id_mapping=ghost))
+        result = canvas_run("canvas", broken)
+        assert result.returncode == 2 and not result.stdout
+    # Verify cannot confirm the place of a key whose section cannot be bounded.
+    broken = dict(args["canvas"], section_id_mapping={"g": "* not in the markdown", **mapping})
+    assert run("canvas-verify", canvasId="F1", canvas=broken, keys=[old],
+               placements={old: section})["misplaced"] == [old]
+
+
+def test_canvas_repeated_identical_block_text():
+    meeting, section, old = keys_for()
+    rows = [{"id": "task", "text": "📅 Decide"}, {"id": "new", "text": "Next"}]
+    earlier = f"## Earlier meeting {dot('0' * 32)}"
+    # In mapping order, two identical notes keep their places: the second one ends the section.
+    args = section_canvas(f"## Team meeting {dot(meeting)}", f"### Discussion {dot(section)}",
+                          f"* 📅 Decide {dot(old)}", "* note", "* note", earlier, "* note", rows=rows)
+    assert [op["section_id"] for op in plan_of(args)["operations"]] == ["s5"]
+    # Reordered with a repeated text at the section's end, which id holds that place is a guess: stop.
+    for order in (["s7", "s6", "s5", "s4", "s3", "s2", "s1"], ["s1", "s2", "s3", "s7", "s4", "s5", "s6"]):
+        result = canvas_run("canvas", reordered(args, order))
+        assert result.returncode == 2 and not result.stdout
+    # A repeat elsewhere does not matter: the plan is the ordered one, deterministically.
+    args = section_canvas(f"## Team meeting {dot(meeting)}", f"### Discussion {dot(section)}", "* note",
+                          f"* 📅 Decide {dot(old)}", earlier, "* note", "* note", rows=rows)
+    ordered = plan_of(args)
+    assert [op["section_id"] for op in ordered["operations"]] == ["s4"]
+    for order in (["s7", "s6", "s5", "s4", "s3", "s2", "s1"], ["s6", "s3", "s1", "s7", "s4", "s2", "s5"]):
+        assert plan_shape(plan_of(reordered(args, order))) == plan_shape(ordered)
+
+
+def real_read(*blocks):
+    """A read in the live connector's shape: every block (heading, paragraph, and each contiguous list
+    as one block of newline-joined `* ` items) has its own `temp:C:` id."""
+    mapping = {f"temp:C:EXA{n:027d}": value for n, value in enumerate(blocks, 1)}
+    return mapping, "\n\n".join(mapping.values())
+
+
+def test_canvas_real_read_shape_with_adjacent_list_blocks():
+    meeting, section, r1 = keys_for(row="r1")
+    r2, r3, new = (keys_for(row=r)[2] for r in ("r2", "r3", "new"))
+    jsect = keys_for(group="jira")[1]
+    mapping, markdown = real_read(
+        "# Team agenda",
+        "Shared notes for the example team.",
+        f"## Team meeting {dot(meeting)}",
+        f"### Discussion {dot(section)}",
+        f"* [Review the example rollout](https://example.slack.com/archives/C0EXAMPLE/p1) {dot(r1)}\n"
+        f"* Pick a demo date {dot(r2)}",
+        f"* Draft the example FAQ {dot(r3)}\n* a person's own bullet",
+        f"### Jira {dot(jsect)}",
+        f"* [EX-1 Example ticket](https://example.org/browse/EX-1) {dot('3' * 32)}",
+        f"## Earlier meeting {dot('0' * 32)}",
+        f"### Discussion {dot('1' * 32)}",
+        f"* An older example row {dot('4' * 32)}")
+    rows = [{"id": "r1", "text": "Review the example rollout", "url": "https://example.slack.com/archives/C0EXAMPLE/p1"},
+            {"id": "r2", "text": "Pick a demo date"}, {"id": "r3", "text": "Draft the example FAQ"}]
+    args = canvas_args(markdown, mapping, rows=rows)
+    assert plan_of(args)["operations"] == [] and plan_of(args)["misplaced"] == []
+    args = canvas_args(markdown, mapping, rows=rows + [{"id": "new", "text": "Example follow-up"}])
+    plan = plan_of(args)
+    second_list = list(mapping)[5]
+    assert plan["operations"] == [{"edit_type": "append", "section_id": second_list,
+                                   "content": f"- Example follow-up {dot(new)}"}]
+    assert plan["misplaced"] == [] and plan["placements"] == {new: section}
+    for order in (list(mapping)[::-1], list(mapping)[4:] + list(mapping)[:4]):
+        assert plan_shape(plan_of(reordered(args, order))) == plan_shape(plan)
+    final = apply(args, plan)
+    order = row_order(final, [r1, r3, new])
+    assert order == sorted(order) and final["canvas"]["markdown_content"].index(f"#agenda-{new})") < \
+        final["canvas"]["markdown_content"].index("### Jira")
+    assert run("canvas-verify", canvasId="F1", keys=[new], canvas=final["canvas"],
+               placements=plan["placements"])["verified"] == [new]
+    assert plan_of(final)["operations"] == []
+
+
+def test_canvas_headings_only_mapping_makes_the_section_look_empty():
+    # Pinned: a read that maps only headings (as the meeting-notes fixture does) shows no rows inside a
+    # section, so new rows anchor on the heading, as before 0.43.1, and rows that exist in the markdown
+    # but in no mapped block are reported misplaced (never re-added, never moved).
+    meeting, section, old = keys_for()
+    jsect = keys_for(group="jira")[1]
+    new = keys_for(row="new")[2]
+    head, sect, jira = f"## Team meeting {dot(meeting)}", f"### Discussion {dot(section)}", f"### Jira {dot(jsect)}"
+    markdown = "\n\n".join((head, sect, f"* 📅 Decide {dot(old)}", jira))
+    args = canvas_args(markdown, {"h1": head, "h2": sect, "h3": jira},
+                       rows=[{"id": "task", "text": "📅 Decide"}, {"id": "new", "text": "Next"}])
+    plan = plan_of(args)
+    assert plan["operations"] == [{"edit_type": "append", "section_id": "h2", "content": f"- Next {dot(new)}"}]
+    assert plan["misplaced"] == [{"key": old, "group": "discussion"}] and plan["keys"] == [new]
+    assert plan_shape(plan_of(reordered(args, ["h3", "h1", "h2"]))) == plan_shape(plan)
+
+
+def test_canvas_verify_requires_a_placement_for_every_key():
+    meeting, section, old = keys_for()
+    new = keys_for(row="new")[2]
+    blocks = {"s1": f"## Team meeting {dot(meeting)}", "s2": f"### Discussion {dot(section)}",
+              "s3": f"* Old {dot(old)}\n* New {dot(new)}"}
+    canvas = {"canvas_id": "F1", "markdown_content": "\n\n".join(blocks.values()), "section_id_mapping": blocks}
+    for keys in ([old, new], [old, "c" * 32]):
+        result = canvas_run("canvas-verify", {"canvasId": "F1", "canvas": canvas, "keys": keys,
+                                              "placements": {old: section}})
+        assert result.returncode == 2 and not result.stdout and "ValueError" in result.stderr
+    assert run("canvas-verify", canvasId="F1", canvas=canvas, keys=[old, new],
+               placements={old: section, new: section})["verified"] == [old, new]

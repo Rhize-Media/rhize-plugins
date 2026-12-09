@@ -42,3 +42,6 @@ Discovery used `grep -rn` with the query above (CodeGraph CLI is not available i
 
 ## Implementation order
 - Probe, tests, docs, bump.
+
+## Merged from main, not edited by this change
+- `rhize-ops/scripts/meeting_agenda.py`, `rhize-ops/skills/delegate-to-teammate/references/meeting-agenda.md`, `tests/rhize-ops/test_meeting_agenda.py`, `rhize-ops/README.md`, `rhize-ops/GUIDE.md`, `generated/skill-map.static.json` arrive through the merge of origin/main (PR 112) and are untouched here.

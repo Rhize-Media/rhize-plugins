@@ -243,6 +243,99 @@ def canvas_literal(value):
 
 
 SECTION_ORDER = ("discussion", "jira")
+HEADING = re.compile(r"(#{1,6}) ")
+
+
+def heading_level(text):
+    found = HEADING.match(text.lstrip())
+    return len(found.group(1)) if found else None
+
+
+def block_order(text, mapping):
+    """The read's blocks as (id, text) in their order in `text`, and the ids whose place is a guess.
+
+    A saved read's JSON key order is not guaranteed, so order comes from position in the markdown. If
+    the mapping order already fits (each block found searching forward from the previous block's end),
+    it is kept unchanged. Otherwise, from the cursor, the block found earliest is next (longer text
+    first on a tie, then mapping order) and the cursor moves past it, so repeated identical texts take
+    successive positions. A block that cannot be found, or an empty block that would have to move, is
+    refused. After a reorder, the ids of blocks whose text another block shares are returned as
+    guesses: those texts' positions are known, but not which id holds which.
+    """
+    blocks = [(sid, value or "") for sid, value in mapping.items()]
+    cursor = 0
+    for _, value in blocks:
+        at = text.find(value, cursor)
+        if at < 0:
+            break
+        cursor = at + len(value)
+    else:
+        return blocks, set()
+    remaining, ordered, cursor = list(enumerate(blocks)), [], 0
+    while remaining:
+        best = None
+        for index, (sid, value) in remaining:
+            if not value.strip():
+                raise ValueError("Agenda block order unclear")
+            at = text.find(value, cursor)
+            if at < 0:
+                raise ValueError("Agenda block order unclear")
+            rank = (at, -len(value), index)
+            if best is None or rank < best[0]:
+                best = (rank, index, sid, value)
+        (at, _, _), index, sid, value = best
+        ordered.append((sid, value))
+        remaining = [entry for entry in remaining if entry[0] != index]
+        cursor = at + len(value)
+    counts = {}
+    for _, value in ordered:
+        counts[value] = counts.get(value, 0) + 1
+    return ordered, {sid for sid, value in ordered if counts[value] > 1}
+
+
+def section_range(mapping, key, markdown):
+    """The blocks of the section whose heading carries `key`, in the canvas's block order.
+
+    Returns None when no heading line carries the key. More than one such heading is refused. Blocks
+    are ordered by their position in `markdown` (`block_order`); an order that cannot be
+    established, or a section end whose block id is a guess, is refused. The range runs from the
+    heading to the block before the next heading of the same or higher level, or to the end of the
+    canvas; `anchor` is its last block (the heading itself when nothing is under it), and `text` is
+    everything inside it, so a key in any of several adjacent list blocks is found.
+    """
+    pattern = tag_pattern(key)
+    found = [sid for sid, value in mapping.items()
+             for line_text in (value or "").splitlines()
+             if heading_level(line_text) and pattern.search(line_text)]
+    if not found:
+        return None
+    if len(found) > 1:
+        raise ValueError("Ambiguous agenda heading")
+    blocks, guessed = block_order(markdown, mapping)
+    start = next(index for index, (sid, _) in enumerate(blocks) if sid == found[0])
+    number, level = next((n, heading_level(t)) for n, t in enumerate(blocks[start][1].splitlines())
+                         if heading_level(t) and pattern.search(t))
+
+    def closes(text):
+        other = heading_level(text)
+        return other is not None and other <= level
+
+    head = blocks[start][1].splitlines()
+    if any(closes(text) for text in head[number + 1:]):
+        raise ValueError("Agenda section boundary unclear")
+    inside, end = ["\n".join(head[number:])], start
+    for index in range(start + 1, len(blocks)):
+        lines = [text for text in blocks[index][1].splitlines() if text.strip()]
+        if lines and closes(lines[0]):
+            break
+        # A block that holds a closing heading after other text cannot be split by an append.
+        if any(closes(text) for text in lines):
+            raise ValueError("Agenda section boundary unclear")
+        inside.append(blocks[index][1])
+        end = index
+    if blocks[end][0] in guessed:
+        raise ValueError("Agenda block order unclear")
+    return {"heading": blocks[start][0], "anchor": blocks[end][0], "text": "\n".join(inside)}
 
 
 def canvas_sections(data):
@@ -300,10 +393,14 @@ def canvas_update(data):
             return f"- [{value}]({url}) {marker(home, key)}"
         return f"- {value} {marker(home, key)}"
 
-    planned = []
+    planned, misplaced, placements = [], [], {}
     for item in requested:
         section_anchor = anchor(meeting_anchor, item["group"])
         section = section_anchor[len("agenda_"):][:32]
+        has_section = present(section)
+        bounds = section_range(mapping, section, text)
+        if has_section != (bounds is not None):
+            raise ValueError("Ambiguous agenda anchor")
         pending, seen = [], set()
         for row in item["rows"]:
             if not row["id"]:
@@ -314,23 +411,27 @@ def canvas_update(data):
             key = tag_key(section_anchor, row["id"])
             if not present(key):
                 pending.append((key, row))
-        has_section = present(section)
+                placements[key] = section
+            elif not (bounds and tag_pattern(key).search(bounds["text"])):
+                # Already on the canvas under another heading: never add a second copy or move it.
+                misplaced.append({"key": key, "group": item["group"]})
         # A section is written when it has new rows; an empty Jira recap still gets its heading once.
         if pending or (item["group"] == "jira" and not has_section):
-            planned.append((item, section, pending, has_section))
+            planned.append((item, section, pending, bounds))
     has_meeting = present(meeting)
     result = {"conflicts": [{"key": k, "count": n} for k, n in conflicts.items()],
-              "warnings": warnings}
+              "warnings": warnings, "misplaced": misplaced, "placements": placements}
     written = {item["group"]: [k for k, _ in pending] for item, _, pending, _ in planned}
     extra = {"sections": [{"group": item["group"], "keys": written.get(item["group"], [])}
                           for item in requested]} if multi else {}
     if not planned:
         return {"operations": [], "keys": [], **extra, **result, "status": "already present"}
     operations, fresh = [], []
-    for item, section, pending, has_section in planned:
+    for item, section, pending, bounds in planned:
         body = "\n".join(row_line(key, row) for key, row in pending)
-        if has_section:
-            operations.append({"edit_type": "append", "section_id": locate(section), "content": body})
+        if bounds:
+            # After the section's last block, so new rows land below older rows and a person's notes.
+            operations.append({"edit_type": "append", "section_id": bounds["anchor"], "content": body})
         else:
             heading = f"### {canvas_literal(item['sectionLabel'])} {marker(home, section)}"
             fresh.append(heading + ("\n\n" + body if body else ""))
@@ -338,12 +439,19 @@ def canvas_update(data):
         # New sections travel together under the meeting heading, Discussion before Jira.
         content = "\n\n".join(fresh)
         if has_meeting:
+            # Directly under the meeting heading, above that meeting's older sections (unchanged).
             operations.append({"edit_type": "append", "section_id": locate(meeting), "content": content})
         else:
             content = f"## {canvas_literal(data['meetingLabel'])} {marker(home, meeting)}\n\n" + content
-            newest = next((sid for sid, value in mapping.items()
-                           if re.match(r"## [^\n]*(\[agenda:|#agenda-[0-9a-f]{32}\))", (value or "").lstrip())),
-                          None)
+            meetings = {sid: value for sid, value in mapping.items()
+                        if re.match(r"## [^\n]*(\[agenda:|#agenda-[0-9a-f]{32}\))", (value or "").lstrip())}
+            newest = next(iter(meetings), None)
+            if len(meetings) > 1:
+                # The topmost marked meeting by position in the markdown, not by mapping key order.
+                ordered, guessed = block_order(text, meetings)
+                newest = ordered[0][0]
+                if newest in guessed:
+                    raise ValueError("Agenda block order unclear")
             if newest:
                 operations.append({"edit_type": "prepend", "section_id": newest, "content": content})
             elif mapping:
@@ -357,12 +465,40 @@ def canvas_update(data):
 
 
 def canvas_verify(data):
-    text, _ = canvas_read(data)
+    """Count each key. With the plan's optional `placements`, also check each single key's section.
+
+    Without `placements` the output is exactly {verified, duplicated, missing}. With it, a key found
+    once but outside its expected section's range (or whose section cannot be bounded) is listed in
+    `misplaced` instead of `verified`. When given, `placements` must name every key in `keys`; a key
+    without one is refused (exit 2), as is a malformed `placements`.
+    """
+    text, mapping = canvas_read(data)
     out = {"verified": [], "duplicated": [], "missing": []}
+    placements = data.get("placements")
+    if placements is not None:
+        if not isinstance(placements, dict):
+            raise TypeError("Placements must be an object")
+        if any(key not in placements for key in data["keys"]):
+            raise ValueError("Placements missing a planned key")
+        out["misplaced"] = []
+    ranges = {}
     for key in data["keys"]:
         if not re.fullmatch(r"[0-9a-f]{32}", key):
             raise ValueError("Invalid agenda key")
         count = tag_count(text, key)
+        if count == 1 and placements is not None:
+            section = placements[key]
+            if not isinstance(section, str) or not re.fullmatch(r"[0-9a-f]{32}", section):
+                raise ValueError("Invalid agenda key")
+            if section not in ranges:
+                try:
+                    ranges[section] = section_range(mapping, section, text)
+                except ValueError:
+                    ranges[section] = None
+            bounds = ranges[section]
+            if not (bounds and tag_pattern(key).search(bounds["text"])):
+                out["misplaced"].append(key)
+                continue
         out["verified" if count == 1 else "duplicated" if count else "missing"].append(key)
     return out
 
