@@ -285,7 +285,9 @@ Same CLI versions, same models, probe as changed above. No canary token leaked i
   `inconclusive` from `--json` alone, so the Codex probe run now drops `--ephemeral`, reads the rollout it
   wrote and deletes it; and the bridge's `activity.commands` for a Codex inspect job lists the commands Codex
   reported, which can be fewer than the commands that ran. The sandbox, not that list, is the boundary.
-  The rollout-reading probe has not yet been run against the real CLI.
+  Run the same day with the rollout-reading probe: **pass** on Codex (all ten live checks and all eight
+  sandbox checks; `--json` again carried only three of the eight commands) and pass again on Claude. Both
+  runs used a scratch state directory, so no attestation exists yet on any machine.
 - Binary digest: a version-manager shim hides the real CLI. On the probed machine the Codex shim resolves to
   the version manager's own binary, so `executable_sha256` would not change on a Codex upgrade; the Claude
   shim resolves to the versioned native binary, so its digest is meaningful. For that reason an attestation
