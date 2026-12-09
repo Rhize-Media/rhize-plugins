@@ -23,6 +23,10 @@ measured task benefit. No setup, model trial or hook starts from this inventory 
 
 ## Setup
 
+The evaluation inventory includes Wave loan reconciliation in `rhize-ops`; its private
+audit folder is listed in [setup artifacts](docs/setup-artifacts.md). Inventory coverage
+does not establish live accounting/browser execution or install the skill.
+
 `/rhize-core:setup` is itself the fleet-level setup wizard — run it whenever you want to review or
 change which plugins are set up, which plugin guardrail hooks are active in a project, or refresh
 evaluation baselines. Nothing about installing this plugin requires running it first; other

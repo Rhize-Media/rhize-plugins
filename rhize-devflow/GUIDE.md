@@ -409,7 +409,7 @@ merge, deploy, migration, or external-write authority. A verified no-op is a suc
 run-spec boundary. Run it before `/review`, never from inside review.
 
 The command classifies each claim and digest-binds its invocation. An explicitly selected local
-Docker image enables an isolated package-script oracle or exact-file Python test before review.
+Docker image enables an isolated package-script oracle or exact-file Python/Node test before review.
 Only the Python harness classifies assertion failures for mutation evidence.
 Dirty/protected/stale inputs, unavailable isolation, setup errors,
 empty suites or unverified cleanup cannot support a regression claim. No host execution,
@@ -688,3 +688,7 @@ performance traces and approved visual plans do not establish rendered-product o
 frontend follow-up uses native skill discovery; CLI PATH checks do not prove enabled skills or
 hook execution. See `evals/rhize-devflow/frontend_cases.json` in the source repository for the
 manual cross-host case matrix; source contracts and native observations are separate evidence.
+
+Native Node evidence uses an exact `node_test` file and a trusted test-summary driver. Optional
+`snapshot_files` binds an explicit tracked dependency closure, including ancestor package metadata;
+empty/skipped/incomplete tests remain unsupported. See [the evidence contract](docs/test-evidence.md).

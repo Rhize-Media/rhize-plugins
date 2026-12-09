@@ -1811,6 +1811,31 @@
           "weight": 2
         }
       ],
+      "skill:rhize-ops/wave-loan-reconciliation": [
+        {
+          "kind": "name",
+          "label": "wave-loan-reconciliation",
+          "weight": 1
+        },
+        {
+          "facet": "topic",
+          "kind": "tag",
+          "label": "automation",
+          "weight": 2
+        },
+        {
+          "facet": "topic",
+          "kind": "tag",
+          "label": "data-consistency",
+          "weight": 2
+        },
+        {
+          "facet": "topic",
+          "kind": "tag",
+          "label": "evidence",
+          "weight": 2
+        }
+      ],
       "skill:rhize-outreach/reconcile-outreach-delivery": [
         {
           "kind": "name",

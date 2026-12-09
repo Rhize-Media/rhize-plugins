@@ -4,7 +4,9 @@ This guide explains what the rhize-ops plugin does and how to get the most out o
 
 ## What This Plugin Does
 
-rhize-ops covers five everyday ops jobs:
+rhize-ops covers six everyday ops jobs:
+
+- **Reconciling Wave loan payments** — split supported existing withdrawals and verify both ledger sides while retaining unresolved allocations.
 
 - **Testing a decision before committing** — turn plausible failures into a revised plan, stop conditions and measurable warning signals.
 
@@ -42,8 +44,31 @@ Ops keeps your delegation settings and run records in your home folder.
 | `~/.claude/rhize-ops/` | Delegation config and agenda locks | Config: rerun setup after deleting |
 | `~/.rhize/agent-bridge/` | Cross-model job records | Yes, when no job is pending |
 | `~/.rhize/parallel-agent-optimization/` | Parallel-work receipts | Yes |
+| `<project>/work/wave-loan-reconciliation/` | Private loan-payment audit register and checkpoints | No; it records applied edits |
 
 Override variables and the commands that create each folder: [README](README.md#where-your-data-lives).
+
+## Wave loan payments
+
+Use `rhize-ops:wave-loan-reconciliation` (Codex: `$wave-loan-reconciliation`) after
+installing the release and verifying discovery in a fresh session. Provide the month,
+exact accounts and private lender/bank evidence location. Start with a review:
+
+> "Reconcile this month's existing Wave loan payments from these private statements.
+> Prepare supported splits and holds for review before editing."
+
+Once the scoped edits are authorized, the skill edits existing withdrawals, verifies the
+first saved split and its principal counterpart, then proceeds sequentially. It saves a
+pending checkpoint before every Save; an interruption requires inspecting the original
+exact ID before any retry. It never fills missing individual allocations from annual
+totals or plugs a balance difference. Partial supported completion remains useful even
+when historical reconciliation is open.
+
+Copy the [audit template](skills/wave-loan-reconciliation/references/audit-template.md)
+into the private project, keeping evidence and live IDs out of the plugin. Gmail evidence
+uses Gmail MCP. The [recovery reference](skills/wave-loan-reconciliation/references/browser-recovery.md)
+describes observed browser limitations; it does not guarantee access. No accounting writes,
+deletions, lender messages or tax-file changes are authorized by loading the skill.
 
 ## Decision pre-mortem
 

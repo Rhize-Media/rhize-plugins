@@ -34,7 +34,9 @@ unapproved script names. It must never mutate or restore the user's live checkou
 Default execution remains unavailable. Explicit `--sandbox-image` with an existing full local
 Docker image ID opts into the isolated adapter described in the contract; never pull an image or
 install dependencies automatically. Use only trusted local Docker/image inputs. Python invocations
-name an exact declared `.py` test file; no shell text is accepted. The adapter never runs host tests,
+name an exact declared `.py` test file; `node_test` names one `.js`/`.mjs`/`.cjs` file. Optional
+`snapshot_files` must preserve contract inputs and all ancestor package manifests. Native Node
+requires real completed tests, and cannot establish killed mutants. No shell text is accepted. The adapter never runs host tests,
 inherits candidate credentials, permits network, or mounts a writable host tree. Supported claims
 require observed baseline/mutant/restored results and a private source-bound receipt. A declared
 oracle alone is insufficient. Legacy execution claims remain unsupported; `cleanup_failed` returns `FAIL_REQUIRES_HUMAN`.

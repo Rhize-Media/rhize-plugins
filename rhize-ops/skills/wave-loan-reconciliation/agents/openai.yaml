@@ -1,0 +1,4 @@
+interface:
+  display_name: "Wave Loan Reconciliation"
+  short_description: "Verify monthly loan splits and resume safely."
+  default_prompt: "Use $wave-loan-reconciliation to reconcile this month's existing Wave loan payments from lender evidence and report unsupported rows as holds."

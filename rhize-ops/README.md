@@ -1,6 +1,6 @@
 # rhize-ops
 
-Rhize Media's **operations** plugin — decision reviews, internal delegation, hand-offs, and team-workflow automation. Distinct from `rhize-devflow` (which is about *building* software); `rhize-ops` is about *running the team*.
+Rhize Media's **operations** plugin — decision reviews, internal delegation, hand-offs, loan-payment reconciliation, and team-workflow automation. Distinct from `rhize-devflow` (which is about *building* software); `rhize-ops` is about *running the team*.
 
 ## Graph workflow evaluation coverage
 
@@ -23,7 +23,7 @@ evaluation baselines) moved to the `rhize-core` plugin's `/rhize-core:setup` —
 
 Claude Code loads the thin commands plus canonical skills from `.claude-plugin/plugin.json`.
 Codex loads the same skill bodies from `.codex-plugin/plugin.json`; skills with Codex-specific
-interface metadata also ship a `skills/<skill>/agents/openai.yaml` (`decision-premortem`, `parallel-agent-optimization`, `cross-model-handoff`, `ghl-csv-import` and `decision-memo`).
+interface metadata also ship a `skills/<skill>/agents/openai.yaml` (`decision-premortem`, `parallel-agent-optimization`, `cross-model-handoff`, `ghl-csv-import`, `decision-memo` and `wave-loan-reconciliation`).
 After installing or updating either host, start a fresh session before checking discovery so a
 previously cached plugin snapshot is not mistaken for the release.
 
@@ -40,6 +40,7 @@ Every default is under your home directory, so Claude Code and Codex on the same
 | `~/.claude/rhize-ops/locks/` | `RHIZE_AGENDA_LOCK_DIR` | Short-lived meeting-agenda locks | `scripts/meeting_agenda.py` | Yes, when no run is active |
 | `~/.local/share/rhize/typed-decisions/routing/` | `--receipt-root` (CLI only; `RHIZE_TYPED_DECISIONS_ROOT` does not move it) | Typed routing receipts (shared root owned by rhize-context-manager) | `scripts/typed_routing.py` | Yes |
 | `~/.rhize/skill-monitor/` | `RHIZE_SKILL_MONITOR_HOME` | Data of the separate rhize-skill-monitor tool | that tool (`/rhize-ops:skill-dashboard` renders it) | Yes; regenerated |
+| `<project>/work/wave-loan-reconciliation/` | none (the private project is chosen by the user) | Private payment queue, pending-save checkpoints, provider readbacks and evidence hashes; the one entry here that is not under the home directory | the `wave-loan-reconciliation` skill, from its audit template | No; it is the record of applied edits. Keep it outside Git or ignored |
 
 The skill-monitor **checkout** is found through `RHIZE_SKILL_MONITOR_ROOT` (see `scripts/skill_monitor_root.sh`). If that checkout has its own `data/` folder, the tool uses it instead of `~/.rhize/skill-monitor/`; set `RHIZE_SKILL_MONITOR_HOME` to pin one location.
 
@@ -55,6 +56,7 @@ The skill-monitor **checkout** is found through `RHIZE_SKILL_MONITOR_ROOT` (see 
 | `ghl-csv-import` | Convert a CSV, spreadsheet or contact list into GoHighLevel (GHL, HighLevel, LeadConnector) contact-import format and guide a safe import. | automation, python, workflow-patterns |
 | `parallel-agent-optimization` | Required whenever parallel or multi-agent work is mentioned, discussed, proposed, planned, reviewed, benchmarked, optimized, or employed—in… | automation, evidence, observability, testing, workflow-patterns |
 | `skill-dashboard` | Render the live skill-monitor audit dashboard. | observability, visualization |
+| `wave-loan-reconciliation` | This skill should be used when the user asks to "split a loan payment in Wave", "reconcile monthly loan payments", or "resume a Wave paymen… | automation, data-consistency, evidence |
 <!-- SKILL-MAP:END -->
 
 ### `decision-premortem`
@@ -255,6 +257,21 @@ Muse Code 1.4.15 cannot be confined as a no-tools worker; see the
 [confinement probe](docs/agent-bridge.md#muse-worker-confinement-probe-2026-11-11-not-confined).
 Codex workers run in a bridge-owned `CODEX_HOME` that holds only an `auth.json` symlink, so they load
 no user skills or global `AGENTS.md` ([details](docs/agent-bridge.md#codex-worker-ambient-context-probe-2026-11-11-skills-and-global-agentsmd-reach-workers)).
+
+### `wave-loan-reconciliation`
+
+Matches lender evidence to existing bank withdrawals, applies authorized principal/interest
+splits through supported Wave controls, and verifies exact saved IDs, transfer counterparts
+and ledger/lender totals. Includes a private audit template and bounded browser recovery
+guidance. Unsupported allocations and historical differences remain held. No runtime helper,
+credentials or accounting data are bundled; execution needs authorized evidence and available
+Wave controls. Email collection uses Gmail MCP, never browser email.
+
+**Invoked as:** `rhize-ops:wave-loan-reconciliation` in Claude Code, or
+`$wave-loan-reconciliation` in Codex after a release is installed and discovery is verified.
+See the [skill](skills/wave-loan-reconciliation/SKILL.md) and
+[guide](GUIDE.md#wave-loan-payments). Source validation does not prove live browser behavior
+or activate a new skill in an already running session.
 
 ## Commands
 

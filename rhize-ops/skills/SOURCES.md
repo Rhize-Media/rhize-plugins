@@ -65,3 +65,12 @@ One entry per external-skill ingestion decision.
 - **Changed:** output no longer defaults to a Word or Google document; those are for outside readers or on request.
 - **Review:** Independent Codex reviews on rhize-bridge jobs `abf72d2b` and `e2b75c53` (requested model `gpt-6.2-astra`, served model unattested). The first rejected unguarded automatic canvas inserts; the agreed design is a single designated canvas writer with append-only inserts.
 - **Graph relation:** provenance-only
+
+## wave-loan-reconciliation — 2026-12-07
+- **Source:** Original Rhize procedure, written on 2026-10-23 from an internal bookkeeping run. No upstream skill, repository or third-party text.
+- **Verb:** CREATE (original work).
+- **Target:** rhize-ops:wave-loan-reconciliation
+- **Gap:** Upstream accounting skills cover reconciliation in general terms. None gives a procedure for splitting an existing Wave bank withdrawal into principal and interest from lender evidence with a checkpoint before Save, readback of the saved transaction and its transfer counterpart, and holds for unsupported allocations.
+- **Contents:** instructions and two references only. Examples and identifiers are synthetic. No script, credential or accounting data.
+- **Vendor references:** Wave's public help and API pages are linked for re-checking at run time; nothing is copied from them.
+- **Graph relation:** provenance-only

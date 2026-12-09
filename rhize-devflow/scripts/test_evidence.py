@@ -19,7 +19,7 @@ from typing import Any
 
 SCHEMA_VERSION = "rhize-test-evidence-v1"
 RUN_SPEC_VERSION = "rhize-test-evidence-run-v1"
-RUNNER_VERSION = "1.2.0"
+RUNNER_VERSION = "1.3.0"
 VERDICTS = {
     "oracle_supported", "killed", "survived_mutation", "oracle_missing", "artifact_contract",
     "not_applicable", "mutation_unavailable", "mutation_unavailable_dirty_state", "stale_packet",
@@ -163,17 +163,41 @@ def invocation_text(repo: Path, invocation: dict) -> str:
         raise EvidenceError("test invocation source must be a string")
     if invocation["source"] == "package_script":
         return package_script(repo, invocation["name"])
-    if invocation["source"] not in {"python_unittest", "python_pytest"}:
-        raise EvidenceError("test invocation must come from package_script or a declared Python test file")
-    target = resolve_file(repo, invocation["name"], "Python test")
-    if target.suffix != ".py" or repository_relative(repo, target) != invocation["name"] or any(c in invocation["name"] for c in '*?[]:'):
-        raise EvidenceError("Python invocation must name a canonical .py test file")
+    if invocation["source"] not in {"python_unittest", "python_pytest", "node_test"}:
+        raise EvidenceError("test invocation must come from package_script or a declared Python/Node test file")
+    target = resolve_file(repo, invocation["name"], "test invocation")
+    suffixes = {".js", ".mjs", ".cjs"} if invocation["source"] == "node_test" else {".py"}
+    if target.suffix not in suffixes or repository_relative(repo, target) != invocation["name"] or any(c in invocation["name"] for c in '*?[]:'):
+        raise EvidenceError("test invocation must name a canonical supported test file")
     return json.dumps({key: invocation[key] for key in ("source", "name")}, sort_keys=True) + "\n" + file_digest(target)
+
+
+def snapshot_paths(repo: Path, paths: Any, required: set[str]) -> list[str]:
+    if not isinstance(paths, list) or not paths or len(paths) > 10000:
+        raise EvidenceError("snapshot_files must be a nonempty bounded array")
+    canonical = []
+    required = set(required)
+    adapter = sandbox_adapter()
+    for value in paths:
+        path = resolve_file(repo, value, "snapshot_files")
+        if repository_relative(repo, path) != value or adapter.excluded_path(Path(value)):
+            raise EvidenceError("snapshot_files requires canonical noncredential paths")
+        canonical.append(value)
+        # Package scopes affect module loading for helpers as well as the selected test.
+        for parent in (path.parent, *path.parent.parents):
+            manifest = parent / "package.json"
+            if manifest.exists() or manifest.is_symlink():
+                required.add(repository_relative(repo, manifest))
+            if parent == repo.resolve():
+                break
+    if len(set(canonical)) != len(canonical) or not required.issubset(canonical):
+        raise EvidenceError("snapshot_files must be unique and include every contract file")
+    return canonical
 
 
 def validate_spec(raw: Any, repo: Path) -> dict[str, Any]:
     keys = {"schema_version", "base_sha", "contract_class", "invariant", "test_files", "production_files", "oracle", "mutation", "test_invocation", "timeout_seconds"}
-    spec = exact(raw, keys, "run spec")
+    spec = exact(raw, keys | ({"snapshot_files"} if isinstance(raw, dict) and "snapshot_files" in raw else set()), "run spec")
     if (
         spec["schema_version"] != RUN_SPEC_VERSION
         or not isinstance(spec["contract_class"], str)
@@ -202,7 +226,7 @@ def validate_spec(raw: Any, repo: Path) -> dict[str, Any]:
     invocation = exact(spec["test_invocation"], {"source", "name"}, "test_invocation")
     invocation_text(repo, invocation)
     if invocation["source"] != "package_script" and invocation["name"] not in spec["test_files"]:
-        raise EvidenceError("Python invocation must be listed in test_files")
+        raise EvidenceError("file invocation must be listed in test_files")
     if isinstance(spec["timeout_seconds"], bool) or not isinstance(spec["timeout_seconds"], int) or not 1 <= spec["timeout_seconds"] <= 1800:
         raise EvidenceError("timeout_seconds must be 1..1800")
     if not isinstance(spec["base_sha"], str) or run_git(repo, "rev-parse", "--verify", spec["base_sha"]).returncode:
@@ -211,6 +235,11 @@ def validate_spec(raw: Any, repo: Path) -> dict[str, Any]:
         raise EvidenceError("base_sha must be an ancestor of HEAD")
     file_records(repo, spec["test_files"], "test_files")
     file_records(repo, spec["production_files"], "production_files")
+    if "snapshot_files" in spec:
+        required = {record["path"] for group in ("test_files", "production_files") for record in file_records(repo, spec[group], group)}
+        if invocation["source"] == "package_script":
+            required.add("package.json")
+        snapshot_paths(repo, spec["snapshot_files"], required)
     mutation = spec["mutation"]
     if mutation is not None:
         if spec["contract_class"] != "behavior":
@@ -249,6 +278,7 @@ def base_packet(
     oracle = spec["oracle"]
     mutation = spec["mutation"]
     return {
+        **({"snapshot_files": file_records(repo, spec["snapshot_files"], "snapshot_files")} if "snapshot_files" in spec else {}),
         "schema_version": SCHEMA_VERSION,
         "runner_version": RUNNER_VERSION,
         "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
@@ -402,10 +432,10 @@ def run_evidence(repo: Path, spec: dict[str, Any], output: Path, lease_root: Pat
 
 def validate_packet(raw: Any, repo: Path) -> dict[str, Any]:
     top = {"schema_version", "runner_version", "generated_at", "repository", "contract", "mutation", "invocation", "lifecycle", "verdict", "baseline_test_exit_code", "mutation_test_exit_code", "final_test_exit_code", "cleanup"}
-    packet = exact(raw, top | ({"sandbox"} if isinstance(raw, dict) and "sandbox" in raw else set()), "packet")
+    packet = exact(raw, top | ({key for key in ("sandbox", "snapshot_files") if key in raw} if isinstance(raw, dict) else set()), "packet")
     if (
         packet["schema_version"] != SCHEMA_VERSION
-        or packet["runner_version"] not in {"1.1.0", RUNNER_VERSION}
+        or packet["runner_version"] not in {"1.1.0", "1.2.0", RUNNER_VERSION}
         or not isinstance(packet["verdict"], str)
         or packet["verdict"] not in VERDICTS
     ):
@@ -490,9 +520,24 @@ def validate_packet(raw: Any, repo: Path) -> dict[str, Any]:
     ):
         raise EvidenceError("invalid packet invocation")
     if invocation["source"] != "package_script" and invocation["name"] not in bound_paths["test_files"]:
-        raise EvidenceError("Python invocation must be listed in test_files")
+        raise EvidenceError("file invocation must be listed in test_files")
     if digest_text(invocation_text(repo, invocation)) != invocation["script_digest"]:
         raise EvidenceError("packet test invocation has drifted")
+    if "snapshot_files" in packet:
+        if not isinstance(packet["snapshot_files"], list):
+            raise EvidenceError("snapshot_files must be an array")
+        paths = []
+        for record in packet["snapshot_files"]:
+            exact(record, {"path", "sha256"}, "snapshot_files record")
+            if not is_hex_digest(record["sha256"], 64):
+                raise EvidenceError("snapshot_files digest must be sha256")
+            paths.append(record["path"])
+            if file_digest(resolve_file(repo, record["path"], "snapshot_files")) != record["sha256"]:
+                stale = True
+        required = bound_paths["test_files"] | bound_paths["production_files"]
+        if invocation["source"] == "package_script":
+            required.add("package.json")
+        snapshot_paths(repo, paths, required)
     lifecycle = exact(packet["lifecycle"], {"clean_before", "isolated", "lease_acquired", "clean_after", "final_clean_rerun"}, "lifecycle")
     if any(not isinstance(lifecycle[key], bool) for key in lifecycle):
         raise EvidenceError("lifecycle values must be booleans")
