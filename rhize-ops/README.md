@@ -27,6 +27,22 @@ interface metadata also ship a `skills/<skill>/agents/openai.yaml` (`decision-pr
 After installing or updating either host, start a fresh session before checking discovery so a
 previously cached plugin snapshot is not mistaken for the release.
 
+## Where your data lives
+
+Every default is under your home directory, so Claude Code and Codex on the same machine use the same folders; nothing depends on the current directory. Nothing is created at install time. Full list across plugins: the [cross-plugin index](../START-HERE.md#where-your-data-lives); machine-readable: the [setup-artifacts inventory](../rhize-core/docs/setup-artifacts.md).
+
+| Path | Override | Contents | Created by | Safe to delete? |
+| --- | --- | --- | --- | --- |
+| `~/.claude/rhize-ops/delegate.config.json` | none | Delegation targets and Jira base URL (redact before sharing) | `/rhize-ops:delegate-setup` | Yes; rerun setup |
+| `~/.rhize/agent-bridge/` | `--state-dir` (CLI only) | Cross-model bridge jobs and artifacts (may hold code and prompts) | `rhize-bridge` MCP tools | Yes, when no job is pending |
+| `~/.rhize/agent-bridge-releases/` | none | Installed bridge releases and install receipt | `scripts/install_bridge.py` | No while a host points at it |
+| `~/.rhize/parallel-agent-optimization/` | none | Parallel-agent metrics receipts | `/rhize-ops:parallel-optimize` | Yes; loses history |
+| `~/.claude/rhize-ops/locks/` | `RHIZE_AGENDA_LOCK_DIR` | Short-lived meeting-agenda locks | `scripts/meeting_agenda.py` | Yes, when no run is active |
+| `~/.local/share/rhize/typed-decisions/routing/` | `--receipt-root` (CLI only; `RHIZE_TYPED_DECISIONS_ROOT` does not move it) | Typed routing receipts (shared root owned by rhize-context-manager) | `scripts/typed_routing.py` | Yes |
+| `~/.rhize/skill-monitor/` | `RHIZE_SKILL_MONITOR_HOME` | Data of the separate rhize-skill-monitor tool | that tool (`/rhize-ops:skill-dashboard` renders it) | Yes; regenerated |
+
+The skill-monitor **checkout** is found through `RHIZE_SKILL_MONITOR_ROOT` (see `scripts/skill_monitor_root.sh`). If that checkout has its own `data/` folder, the tool uses it instead of `~/.rhize/skill-monitor/`; set `RHIZE_SKILL_MONITOR_HOME` to pin one location.
+
 ## Skills
 
 <!-- SKILL-MAP:BEGIN -->

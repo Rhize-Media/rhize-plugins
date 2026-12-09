@@ -132,6 +132,18 @@
       "source": "derived",
       "tracked": "outside-repo",
       "optional": true
+    },
+    {
+      "id": "meeting-agenda-locks",
+      "path": "<home>/.claude/rhize-ops/locks/",
+      "kind": "directory",
+      "purpose": "Short-lived locks that stop two meeting-agenda runs editing the same note. Override: RHIZE_AGENDA_LOCK_DIR.",
+      "viewer": "ls ~/.claude/rhize-ops/locks/",
+      "lifetime": "per-run",
+      "confidentiality": "none",
+      "source": "derived",
+      "tracked": "outside-repo",
+      "optional": true
     }
   ],
   "evaluations": {

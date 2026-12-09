@@ -148,10 +148,6 @@ READ_ONLY_REQUEST = re.compile(
     r"\bno\s+(?:source\s+)?edits\b)",
     re.IGNORECASE,
 )
-RELEASE_COMMAND = re.compile(
-    r"(?:\bgit(?:\s+-C\s+\S+)?\s+(?:commit|push|merge)\b|\bgh\s+pr\s+merge\b)",
-    re.IGNORECASE,
-)
 # A bare path token stops at shell metacharacters so e.g. `-C /repo&&echo hi` does not
 # swallow the operator into the path; a quoted path may contain anything.
 _PATH_TOKEN = r"\"([^\"]+)\"|'([^']+)'|([^\s&;|()<>]+)"
@@ -1630,6 +1626,587 @@ def release_targets_only_exempt_changes(hint: Path) -> bool | None:
     )
 
 
+class ShellUnsupported(Exception):
+    """The command uses a shell form the release classifier does not model."""
+
+
+class _Word:
+    """One shell word. `text` is its value with quoting removed and expansions left out;
+    `fixed` is False when the shell could turn it into something else (an expansion, a
+    substitution, a glob or a brace list); `plain` means no quoting or expansion at all."""
+
+    __slots__ = ("text", "raw", "fixed", "plain")
+
+    def __init__(self, text: str, raw: str, fixed: bool, plain: bool) -> None:
+        self.text, self.raw, self.fixed, self.plain = text, raw, fixed, plain
+
+
+class _Command:
+    """One simple command: its words, output-redirect targets and stdin sources."""
+
+    __slots__ = ("words", "writes", "heredocs", "other_stdin")
+
+    def __init__(self) -> None:
+        self.words: list[_Word] = []
+        self.writes: list[_Word] = []
+        self.heredocs: list[tuple[str, bool, bool]] = []  # body, quoted delimiter, expands
+        self.other_stdin = False
+
+
+_WORD_END = " \t\n;&|()<>"
+_REDIRECTS = ("&>>", "&>", "<<<", "<<-", "<<", "<>", "<&", ">>", ">&", ">|", "<", ">")
+_CONTROL_OPERATORS = {";", "&", "&&", "||", "|", "|&"}
+_PARAMETER = re.compile(r"\$(?:[A-Za-z_]\w*|[0-9@*#?$!-])")
+# `${name}`, `${#name}` and the default/trim/replace forms whose word holds no expansion.
+_PLAIN_PARAMETER = re.compile(r"#?(?:[A-Za-z_]\w*|[0-9@*])(?:(?::?[-+=?]|##?|%%?|//?)[^$`'\"{}\\()\[\]]*)?")
+_MAX_SHELL_DEPTH = 6
+
+
+class _ShellParser:
+    """Reads a command string the way a POSIX-style shell would, far enough to list every
+    simple command that would run: top level, subshells, `$(…)`, backticks, process
+    substitutions, and substitutions inside double quotes and unquoted heredoc bodies.
+
+    It never guesses. Anything it does not model (functions, `case`, arithmetic, nested
+    parameter expansions, unterminated quotes or heredocs, zsh-only syntax) raises
+    ShellUnsupported, and the caller falls back to the plain text match.
+    """
+
+    def __init__(self, text: str, commands: list[_Command], depth: int = 0) -> None:
+        if depth > _MAX_SHELL_DEPTH:
+            raise ShellUnsupported("nesting too deep")
+        self.s = text
+        self.i = 0
+        self.commands = commands
+        self.depth = depth
+        self.pending: list[tuple[_Command, str, bool, bool]] = []
+
+    def parse(self) -> None:
+        self._list(None)
+
+    def _child(self, text: str) -> "_ShellParser":
+        return _ShellParser(text, self.commands, self.depth + 1)
+
+    def _finish(self, command: _Command) -> None:
+        if command.words or command.writes or command.heredocs or command.other_stdin:
+            self.commands.append(command)
+
+    def _skip_blanks(self) -> None:
+        s = self.s
+        while self.i < len(s):
+            if s[self.i] in " \t\r":
+                self.i += 1
+            elif s.startswith("\\\n", self.i):
+                self.i += 2
+            else:
+                break
+
+    def _list(self, closer: str | None) -> None:
+        s = self.s
+        if closer and self.pending:
+            # The shell reads that heredoc only after the line holding the closing parenthesis.
+            raise ShellUnsupported("substitution or subshell while a heredoc is pending")
+        command = _Command()
+        while True:
+            self._skip_blanks()
+            if self.i >= len(s):
+                if closer or self.pending:
+                    raise ShellUnsupported("unterminated construct")
+                self._finish(command)
+                return
+            char = s[self.i]
+            if char == "\n":
+                self.i += 1
+                self._finish(command)
+                command = _Command()
+                self._heredoc_bodies()
+            elif char == "#":
+                end = s.find("\n", self.i)
+                end = len(s) if end < 0 else end
+                if RELEASE_TEXT.search(s[self.i : end]):
+                    # A shell with comments switched off would run this text.
+                    raise ShellUnsupported("release text in a comment")
+                self.i = end
+            elif char == ")":
+                if closer != ")" or self.pending:
+                    raise ShellUnsupported("unbalanced parenthesis")
+                self.i += 1
+                self._finish(command)
+                return
+            elif char == "(":
+                if command.words or s.startswith("((", self.i):
+                    raise ShellUnsupported("function, array or arithmetic")
+                self.i += 1
+                self._list(")")
+            elif char in ";&|" and not s.startswith("&>", self.i):
+                start = self.i
+                while self.i < len(s) and s[self.i] in ";&|":
+                    self.i += 1
+                if s[start : self.i] not in _CONTROL_OPERATORS:
+                    raise ShellUnsupported("operator")
+                self._finish(command)
+                command = _Command()
+            elif char in "<>&" and not s.startswith(("<(", ">("), self.i):
+                self._redirect(command)
+            else:
+                word = self._word()
+                if word.plain and word.text.isdigit() and self.i < len(s) and s[self.i] in "<>":
+                    self._redirect(command, int(word.text))  # `3<<EOF`, `2>file`
+                    continue
+                command.words.append(word)
+
+    def _redirect(self, command: _Command, descriptor: int | None = None) -> None:
+        s = self.s
+        operator = next(op for op in _REDIRECTS if s.startswith(op, self.i))
+        self.i += len(operator)
+        self._skip_blanks()
+        if self.i >= len(s) or (s[self.i] in _WORD_END and not s.startswith(("<(", ">("), self.i)):
+            raise ShellUnsupported("redirect without a target")
+        target = self._word()
+        if operator in {"<<", "<<-"}:
+            if not target.fixed:
+                raise ShellUnsupported("dynamic heredoc delimiter")
+            self.pending.append((command, target.text, not target.plain, operator == "<<-"))
+            if descriptor not in {None, 0}:
+                command.other_stdin = True  # the heredoc is not what the command reads as stdin
+        elif operator in {"<<<", "<", "<>", "<&"}:
+            command.other_stdin = True
+        elif not (operator in {">&", "&>"} and target.plain and (target.text.isdigit() or target.text == "-")):
+            command.writes.append(target)
+
+    def _heredoc_bodies(self) -> None:
+        s = self.s
+        pending, self.pending = self.pending, []
+        for command, delimiter, quoted, strip_tabs in pending:
+            lines: list[str] = []
+            while True:
+                if self.i >= len(s):
+                    raise ShellUnsupported("unterminated heredoc")
+                end = s.find("\n", self.i)
+                end = len(s) if end < 0 else end
+                line = s[self.i : end]
+                self.i = min(end + 1, len(s))
+                if (line.lstrip("\t") if strip_tabs else line) == delimiter:
+                    break
+                if not quoted and line.endswith("\\"):
+                    # The shell joins a continued line before it looks for the delimiter.
+                    raise ShellUnsupported("line continuation in a heredoc body")
+                lines.append(line)
+            body = "\n".join(lines)
+            expands = False
+            if not quoted:
+                # The shell expands an unquoted body before the command reads it.
+                child = self._child(body)
+                _, expands = child._expanding_text(None)
+                expands = expands or "\\" in body
+            command.heredocs.append((body, quoted, expands))
+
+    def _word(self) -> _Word:
+        s = self.s
+        start = self.i
+        text: list[str] = []
+        fixed = plain = True
+        while self.i < len(s):
+            char = s[self.i]
+            if char in _WORD_END:
+                if char in "<>" and self.i == start and s.startswith("(", self.i + 1):
+                    self.i += 2
+                    self._list(")")  # process substitution
+                    fixed = plain = False
+                    continue
+                break
+            if char == "\\":
+                if self.i + 1 >= len(s):
+                    raise ShellUnsupported("trailing backslash")
+                if s[self.i + 1] != "\n":
+                    text.append(s[self.i + 1])
+                    plain = False
+                self.i += 2
+            elif char == "'":
+                end = s.find("'", self.i + 1)
+                if end < 0:
+                    raise ShellUnsupported("unterminated quote")
+                text.append(s[self.i + 1 : end])
+                self.i = end + 1
+                plain = False
+            elif char == '"':
+                self.i += 1
+                inner, dynamic = self._expanding_text('"')
+                text.append(inner)
+                fixed = fixed and not dynamic
+                plain = False
+            elif char == "$" and s.startswith("'", self.i + 1):
+                self.i += 2  # $'…': escape sequences are not decoded, so the value is unknown
+                while self.i < len(s) and s[self.i] != "'":
+                    self.i += 2 if s[self.i] == "\\" else 1
+                if self.i >= len(s):
+                    raise ShellUnsupported("unterminated quote")
+                self.i += 1
+                fixed = plain = False
+            elif char == "$" and s.startswith('"', self.i + 1):
+                self.i += 1
+            elif char == "$":
+                if self._expansion():
+                    fixed = False
+                else:
+                    text.append("$")
+                plain = False
+            elif char == "`":
+                self._backtick()
+                fixed = plain = False
+            else:
+                if self.i == start and char in "~=":
+                    fixed = False  # tilde and zsh `=command` expansion
+                elif char in "*?":
+                    fixed = False
+                elif char in "[{" and not (
+                    self.i == start and (self.i + 1 >= len(s) or s[self.i + 1] in _WORD_END)
+                ):
+                    fixed = False  # glob class or brace list, not a lone `[` or `{`
+                text.append(char)
+                self.i += 1
+        if self.i == start:
+            raise ShellUnsupported("empty word")
+        return _Word("".join(text), s[start : self.i], fixed, plain and fixed)
+
+    def _expanding_text(self, end: str | None) -> tuple[str, bool]:
+        """Scan double-quoted text (end='"') or an unquoted heredoc body (end=None)."""
+        s = self.s
+        text: list[str] = []
+        dynamic = False
+        escapable = '$`"\\' if end else "$`\\"
+        while self.i < len(s):
+            char = s[self.i]
+            if char == end:
+                self.i += 1
+                return "".join(text), dynamic
+            if char == "\\" and self.i + 1 < len(s):
+                following = s[self.i + 1]
+                if following in escapable:
+                    text.append(following)
+                elif following != "\n":
+                    text.append(char + following)
+                self.i += 2
+            elif char == "$":
+                if self._expansion():
+                    dynamic = True
+                else:
+                    text.append("$")
+            elif char == "`":
+                self._backtick()
+                dynamic = True
+            else:
+                text.append(char)
+                self.i += 1
+        if end:
+            raise ShellUnsupported("unterminated quote")
+        return "".join(text), dynamic
+
+    def _expansion(self) -> bool:
+        """Consume the `$…` at the cursor. False means it was a literal dollar sign."""
+        s = self.s
+        if s.startswith("$((", self.i) or s.startswith("$[", self.i):
+            raise ShellUnsupported("arithmetic")
+        if s.startswith("$(", self.i):
+            self.i += 2
+            self._list(")")
+            return True
+        if s.startswith("${", self.i):
+            end = s.find("}", self.i + 2)
+            if end < 0 or not _PLAIN_PARAMETER.fullmatch(s, self.i + 2, end):
+                # Subscripts and `${name:offset}` are evaluated as arithmetic, which can run
+                # a substitution stored in another variable.
+                raise ShellUnsupported("parameter expansion")
+            self.i = end + 1
+            return True
+        match = _PARAMETER.match(s, self.i)
+        self.i = match.end() if match else self.i + 1
+        return bool(match)
+
+    def _backtick(self) -> None:
+        s = self.s
+        end = s.find("`", self.i + 1)
+        if end < 0 or "\\" in s[self.i + 1 : end]:
+            raise ShellUnsupported("backtick substitution")
+        self._child(s[self.i + 1 : end]).parse()
+        self.i = end + 1
+
+
+# Fallback text match for a command the classifier cannot fully account for; git global
+# options may sit between `git` and the verb.
+RELEASE_TEXT = re.compile(
+    r"(?:\bgit(?:\s+(?:-[Cc]\s+[^-\s]\S*|-[\w-]+(?:=\S+)?))*\s+(?:commit|push|merge)\b|\bgh\s+pr\s+merge\b)",
+    re.IGNORECASE,
+)
+# The argv-list spelling an interpreter body uses: ["git", "-C", repo, "commit"].
+RELEASE_ARGV_LIST = re.compile(
+    r"""(['"])(?:git|gh)\1[\s,\[\]()]+(?:(?:(['"])[^'"\n]*\2|[\w.]+)[\s,\[\]()]+){0,8}?(['"])(?:commit|push|merge)\3""",
+    re.IGNORECASE,
+)
+RELEASE_VERBS = {"commit", "push", "merge"}
+SHELL_KEYWORD_PREFIXES = {"if", "then", "elif", "else", "do", "while", "until", "!", "{", "time"}
+SHELL_KEYWORD_CLOSERS = {"fi", "done", "}"}
+ASSIGNMENT_NAME = re.compile(r"^([A-Za-z_]\w*)\+?=")
+# Assignments that cannot change what a later command runs: lowercase shell variables and a
+# few display settings. `PATH`, `HOME`, `XDG_*`, `GIT_*`, `PERL5OPT`, `*PAGER` and every
+# other exported-style name are treated as able to.
+HARMLESS_ASSIGNMENT = re.compile(r"^(?:[a-z_][a-z0-9_]*|LC_ALL|LANG|TZ|NO_COLOR|FORCE_COLOR|CI|TERM|COLUMNS)$")
+SHELL_NAMES = {"sh", "bash", "zsh", "dash", "ksh"}
+# Commands that only read, print or move data: nothing in their arguments, stdin or
+# redirects is run as a command. Interpreters, `sed`, `awk`, `find`, `xargs`, `ssh`,
+# `trap`, `source`, `alias` and anything unlisted are deliberately absent.
+DATA_ONLY_COMMANDS = {
+    "echo", "printf", "cat", "tee", "grep", "egrep", "fgrep", "rg", "head", "tail", "wc", "sort",
+    "uniq", "cut", "tr", "nl", "jq", "ls", "pwd", "cd", "pushd", "popd", "mkdir", "touch", "true",
+    "false", ":", "date", "sleep", "basename", "dirname", "realpath", "readlink", "stat", "file",
+    "du", "df", "diff", "cmp", "comm", "which", "type", "cp", "mv", "rm", "ln", "chmod", "column",
+    "fold", "seq", "md5", "sha256sum", "base64", "tree",
+}
+# `read`, `test`, `[`, `wait` and `printf -v` are absent on purpose: bash evaluates an array
+# subscript in their variable-name argument as arithmetic, which runs a `$(…)` inside it.
+FILE_WRITERS = {"tee", "cp", "mv", "ln"}
+# Arguments that make a data-only command run a program or write a file. Long options may be
+# abbreviated, so a long flag is matched by prefix in both directions (see `_flag_denied`).
+DATA_ONLY_DENIED_FLAGS = {
+    "rg": ("--pre", "--hostname-bin"),
+    "sort": ("--compress-program", "--output", "--files0-from"),
+    "printf": ("-v",),
+}
+DATA_ONLY_DENIED_PATTERN = {"sort": re.compile(r"^-[^-]*[oT]")}
+DATA_ONLY_MAX_POSITIONAL = {"uniq": 1}  # `uniq IN OUT` writes OUT
+# Git subcommands that never run a command taken from their own arguments. Network verbs,
+# `config`, `rebase`, `bisect`, `submodule`, `filter-branch` and aliases are not listed.
+GIT_INERT_SUBCOMMANDS = {
+    "status", "log", "show", "diff", "add", "grep", "rev-parse", "ls-files", "blame", "branch",
+    "tag", "describe", "cat-file", "merge-base", "rev-list", "shortlog", "reflog", "show-ref",
+    "for-each-ref", "ls-tree", "diff-tree", "name-rev", "check-ignore", "stash", "checkout",
+    "switch", "restore", "reset", "mv", "rm", "worktree", "cherry", "count-objects", "version",
+}
+GIT_VALUE_OPTIONS = {"-C", "--git-dir", "--work-tree", "--namespace", "--super-prefix"}
+GIT_UNSAFE_OPTIONS = ("-c", "--config-env", "--exec-path")
+GIT_DENIED_FLAGS = ("--exec", "--upload-pack", "--receive-pack", "--open-files-in-pager", "-O", "--output")
+GH_INERT_SUBCOMMANDS = {
+    ("pr", "create"), ("pr", "comment"), ("pr", "edit"), ("pr", "view"), ("pr", "list"),
+    ("pr", "status"), ("pr", "checks"), ("pr", "diff"), ("pr", "review"), ("pr", "ready"),
+    ("issue", "create"), ("issue", "comment"), ("issue", "edit"), ("issue", "view"),
+    ("issue", "list"), ("run", "view"), ("run", "list"), ("repo", "view"),
+}
+# `rtk <tool>` (the local rewrite hook) runs the tool itself only for these; `rtk proxy` runs anything.
+RTK_PASSTHROUGH = {"git", "gh", "grep", "ls", "wc", "diff"}
+RELEASE, INERT, UNKNOWN = "release", "inert", "unknown"
+
+
+def _write_target_is_inert(word: _Word) -> bool:
+    """A fixed path that Git would not later run or read as configuration."""
+    if not word.fixed:
+        return False
+    parts = [part.lower() for part in PurePosixPath(word.text).parts]
+    return not any(part in {".git", ".gitconfig", ".husky"} or "hook" in part for part in parts)
+
+
+def _flag_denied(text: str, denied: tuple[str, ...]) -> bool:
+    name = text.split("=", 1)[0]
+    if not name.startswith("-") or name == "--":
+        return False
+    return any(
+        name.startswith(flag) or (flag.startswith("--") and len(name) > 2 and flag.startswith(name))
+        for flag in denied
+    )
+
+
+def _combine(verdicts: list[str]) -> str:
+    if RELEASE in verdicts:
+        return RELEASE
+    return UNKNOWN if UNKNOWN in verdicts else INERT
+
+
+def _classify_script(text: str, depth: int, effects: set[str]) -> str:
+    commands: list[_Command] = []
+    try:
+        _ShellParser(text, commands, depth).parse()
+    except ShellUnsupported:
+        return UNKNOWN
+    return _combine([_classify_command(command, depth, effects) for command in commands])
+
+
+def _classify_git(args: list[_Word]) -> str:
+    unsafe = False
+    index = 0
+    while index < len(args):
+        word = args[index]
+        if not word.fixed:
+            return UNKNOWN
+        if not word.text.startswith("-"):
+            break
+        if word.text.startswith(GIT_UNSAFE_OPTIONS):
+            unsafe = True
+        # `-C "$repo"` is the one place a dynamic value is expected and harmless.
+        index += 2 if word.text in GIT_VALUE_OPTIONS or word.text == "-c" else 1
+    if index >= len(args):
+        return UNKNOWN if unsafe or index > len(args) else INERT
+    if not args[index].fixed:
+        return UNKNOWN
+    subcommand = args[index].text.lower()
+    if subcommand in RELEASE_VERBS:
+        return RELEASE
+    if unsafe or args[index].text not in GIT_INERT_SUBCOMMANDS:
+        return UNKNOWN
+    if any(_flag_denied(word.text, GIT_DENIED_FLAGS) for word in args[index + 1 :]):
+        return UNKNOWN
+    return INERT
+
+
+def _classify_gh(args: list[_Word]) -> str:
+    index = 0
+    while index < len(args) and args[index].fixed and args[index].text.startswith("-"):
+        index += 1 if "=" in args[index].text else 2
+    pair = args[index : index + 2]
+    if len(pair) < 2 or not all(word.fixed for word in pair):
+        return UNKNOWN
+    names = (pair[0].text.lower(), pair[1].text.lower())
+    if names == ("pr", "merge"):
+        return RELEASE
+    return INERT if (pair[0].text, pair[1].text) in GH_INERT_SUBCOMMANDS else UNKNOWN
+
+
+def _classify_shell(command: _Command, args: list[_Word], depth: int, effects: set[str]) -> str:
+    for index, word in enumerate(args):
+        if not word.fixed:
+            return UNKNOWN
+        if re.fullmatch(r"-[a-zA-Z]*c[a-zA-Z]*", word.text):
+            body = args[index + 1] if index + 1 < len(args) else None
+            return _classify_script(body.text, depth + 1, effects) if body and body.fixed else UNKNOWN
+        if not re.fullmatch(r"-[eluxvs]+", word.text):
+            return UNKNOWN  # a script file or an option this does not model
+    if len(command.heredocs) != 1 or command.other_stdin:
+        return UNKNOWN  # reads a pipe, a file or a terminal
+    body, _quoted, expands = command.heredocs[0]
+    return UNKNOWN if expands else _classify_script(body, depth + 1, effects)
+
+
+def _classify_command(command: _Command, depth: int, effects: set[str]) -> str:
+    """Classify one simple command: a release, provably not one, or not provable."""
+    words = list(command.words)
+    if any(target.text != "/dev/null" for target in command.writes):
+        effects.add("write")
+    while words and words[0].plain and words[0].text in SHELL_KEYWORD_PREFIXES:
+        words.pop(0)
+    verdicts = [INERT if _write_target_is_inert(target) else UNKNOWN for target in command.writes]
+    if words and words[0].plain:
+        keyword = words[0].text
+        if keyword in SHELL_KEYWORD_CLOSERS and len(words) == 1:
+            return _combine(verdicts)
+        if keyword == "for" and len(words) >= 2 and words[1].plain and (
+            len(words) == 2 or (words[2].plain and words[2].text == "in")
+        ):
+            return _combine(verdicts)
+        if keyword in SHELL_KEYWORD_CLOSERS | {"for", "case", "esac", "in", "function", "select", "coproc", "[["}:
+            return UNKNOWN
+    for _ in range(8):  # assignments and wrappers in front of the real command
+        while words and ASSIGNMENT_NAME.match(words[0].raw):
+            if not HARMLESS_ASSIGNMENT.match(ASSIGNMENT_NAME.match(words[0].raw).group(1)):
+                return UNKNOWN
+            words.pop(0)
+        if not words:
+            return _combine(verdicts)
+        if not words[0].fixed:
+            return UNKNOWN
+        name = PurePosixPath(words[0].text).name
+        following = words[1] if len(words) > 1 else None
+        if name == "rtk":
+            if following is None or not following.fixed:
+                return UNKNOWN
+            if following.text == "proxy":
+                del words[:2]
+            elif following.text in RTK_PASSTHROUGH:
+                del words[:1]
+            else:
+                return UNKNOWN
+        elif name in {"command", "builtin", "exec", "nohup", "env"}:
+            if following is not None and following.fixed and following.text.startswith("-"):
+                return _combine(verdicts) if name == "command" and following.text in {"-v", "-V"} else UNKNOWN
+            del words[:1]
+        elif name == "timeout":
+            if following is None or not following.fixed or following.text.startswith("-") or len(words) < 3:
+                return UNKNOWN
+            del words[:2]
+        else:
+            break
+    else:
+        return UNKNOWN
+    args = words[1:]
+    lowered = name.lower()
+    if name in FILE_WRITERS:
+        effects.add("write")
+    if lowered == "git":
+        effects.add("git")
+        verdicts.append(_classify_git(args))
+    elif lowered == "gh":
+        effects.add("git")
+        verdicts.append(_classify_gh(args))
+    elif name in SHELL_NAMES:
+        verdicts.append(_classify_shell(command, args, depth, effects))
+    elif name == "eval":
+        fixed = all(word.fixed for word in args)
+        script = " ".join(word.text for word in args)
+        verdicts.append(_classify_script(script, depth + 1, effects) if fixed else UNKNOWN)
+    elif name in DATA_ONLY_COMMANDS:
+        denied = DATA_ONLY_DENIED_FLAGS.get(name, ())
+        pattern = DATA_ONLY_DENIED_PATTERN.get(name)
+        positional = [
+            word for word in args if not (word.fixed and word.text.startswith("-") and word.text != "-")
+        ]
+        if (denied or pattern) and any(
+            not word.fixed or _flag_denied(word.text, denied) or (pattern and pattern.match(word.text))
+            for word in args
+        ):
+            verdicts.append(UNKNOWN)
+        elif len(positional) > DATA_ONLY_MAX_POSITIONAL.get(name, len(positional)):
+            verdicts.append(UNKNOWN)
+        elif name in FILE_WRITERS and not all(
+            _write_target_is_inert(word) for word in args if not (word.fixed and word.text.startswith("-"))
+        ):
+            verdicts.append(UNKNOWN)
+        else:
+            verdicts.append(INERT)
+    else:
+        verdicts.append(UNKNOWN)  # interpreters, scripts, package runners, anything unlisted
+    return _combine(verdicts)
+
+
+def release_verdict(command: str) -> str:
+    """`release` when a commit/push/merge would run, `inert` when every command that would
+    run is accounted for and none is one, `unknown` otherwise."""
+    if len(command) > 100_000:
+        return UNKNOWN  # same bound as shell_write_candidates; the hook has 5 s
+    effects: set[str] = set()
+    try:
+        verdict = _classify_script(command, 0, effects)
+    except RecursionError:
+        return UNKNOWN
+    if verdict == INERT and {"write", "git"} <= effects:
+        # A script that both writes a file and runs git or gh is never proven harmless: the
+        # file could be a hook, a config or a crafted repository the later command loads.
+        return UNKNOWN
+    return verdict
+
+
+def is_release_command(command: str) -> bool:
+    """Whether the gate must treat a shell command as a commit, push or merge.
+
+    The command is parsed into the simple commands that would actually execute. Text that
+    only mentions a release (a commit message, a grep pattern, a document written through a
+    heredoc) is ignored only when every executable command is understood and none can run
+    its arguments. Anything dynamic or unmodelled fails closed to the text match.
+    """
+    verdict = release_verdict(command)
+    if verdict == RELEASE:
+        return True
+    if verdict == INERT:
+        return False
+    return bool(RELEASE_TEXT.search(command) or RELEASE_ARGV_LIST.search(command))
+
+
 def payload_command(payload: dict[str, Any]) -> str:
     tool_input = payload.get("tool_input") or {}
     if isinstance(tool_input, dict):
@@ -1647,7 +2224,7 @@ def hook_command() -> int:
         return 0
     command = payload_command(payload)
     cwd = payload_workspace(payload)
-    is_release = isinstance(command, str) and bool(RELEASE_COMMAND.search(command))
+    is_release = isinstance(command, str) and is_release_command(command)
     # A leading `cd <dir> &&`/`cd <dir>;`, a `git -C <path>`, or a `--git-dir=`/
     # `--work-tree=` flag can target a different repo than the payload's own cwd;
     # resolve that target once (falling back to cwd whenever it is ambiguous or does

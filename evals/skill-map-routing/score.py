@@ -18,7 +18,13 @@ Outcome definitions
                           intended route, so it is reported but never treated as wrong)
                         silent
   long negative         fire (routed to a skill not listed in the row's `acceptable`)
-                        acceptable (routed to a listed skill) | silent
+                        acceptable (routed to a listed skill, or to the row's `expected` skill) | silent
+                        A row that carries `expected` (null = nothing may fire, or a skill id) is also
+                        asserted exactly: any other route is an expectation miss.
+
+Every results.json records `contract` (SCORER_CONTRACT) and `corpus_sha256`. --check fails, with no
+override, when the baseline was written under another contract; corpus drift fails unless
+--allow-row-drift. Either way the fix is an explicit baseline regeneration.
 """
 from __future__ import annotations
 
@@ -29,6 +35,9 @@ import operator
 import sys
 from pathlib import Path
 
+# Bump when classification, row canonicalisation or the results shape changes: every baseline
+# written under an older contract must then be regenerated explicitly.
+SCORER_CONTRACT = 2
 POS_KEYS = ("hit", "wrong", "silent")
 NEG_KEYS = ("false_trigger", "other_cross_plugin", "other_same_plugin", "silent")
 
@@ -49,12 +58,17 @@ def load_rows(path: Path) -> list[dict]:
     return doc if isinstance(doc, list) else doc["rows"]
 
 
-def rows_sha(rows: list[dict]) -> str:
+def corpus_sha256(rows: list[dict]) -> str:
     canon = [
-        [r["id"], r["group"], r["prompt"], r.get("target"), bool(r.get("should_trigger")), sorted(r.get("acceptable", []))]
+        [r["id"], r["group"], r["prompt"], r.get("target"), bool(r.get("should_trigger")), sorted(r.get("acceptable", [])),
+         "expected" in r, r.get("expected")]
         for r in sorted(rows, key=lambda r: r["id"])
     ]
-    return hashlib.sha256(json.dumps(canon, sort_keys=True).encode()).hexdigest()[:16]
+    return hashlib.sha256(json.dumps(canon, sort_keys=True).encode()).hexdigest()
+
+
+def rows_sha(rows: list[dict]) -> str:
+    return corpus_sha256(rows)[:16]
 
 
 def classify(row: dict, top: str | None) -> str:
@@ -62,7 +76,7 @@ def classify(row: dict, top: str | None) -> str:
     if g == "long_negative":
         if top is None:
             return "silent"
-        return "acceptable" if top in row.get("acceptable", []) else "fire"
+        return "acceptable" if top in row.get("acceptable", []) or top == row.get("expected") else "fire"
     if row["should_trigger"]:
         return "silent" if top is None else ("hit" if top in (row.get("targets") or [row["target"]]) else "wrong")
     if top is None:
@@ -82,7 +96,7 @@ def bucket(row: dict) -> str:
 
 def empty(name: str) -> dict:
     if name == "long_negatives":
-        return {"n": 0, "fires": 0, "acceptable": 0, "silent": 0, "fire_rate": 0.0}
+        return {"n": 0, "fires": 0, "acceptable": 0, "silent": 0, "fire_rate": 0.0, "expected_n": 0, "expectation_misses": 0}
     keys = NEG_KEYS if name == "eval_negatives" else POS_KEYS
     return {"n": 0, **{k: 0 for k in keys}}
 
@@ -94,7 +108,7 @@ def score(rows: list[dict], routes: list[dict]) -> dict:
         raise SystemExit(f"score: router output is missing {len(missing)} rows (first: {missing[0]})")
     summary = {n: empty(n) for n in ("eval_positives", "eval_negatives", "probes", "long_negatives")}
     per_plugin: dict[str, dict] = {}
-    out_rows, fires = [], []
+    out_rows, fires, misses = [], [], []
     for row in rows:
         top = by_id[row["id"]]["top"]
         outcome = classify(row, top)
@@ -107,6 +121,11 @@ def score(rows: list[dict], routes: list[dict]) -> dict:
                 fires.append({"id": row["id"], "top": top})
             else:
                 s[outcome] += 1
+            if "expected" in row:
+                s["expected_n"] += 1
+                if top != row["expected"]:
+                    s["expectation_misses"] += 1
+                    misses.append({"id": row["id"], "expected": row["expected"], "top": top})
             pl = plugin_of(top) if outcome == "fire" else None
             if pl:
                 pp = per_plugin.setdefault(pl, {})
@@ -118,26 +137,32 @@ def score(rows: list[dict], routes: list[dict]) -> dict:
             pb = pp.setdefault(b, empty(b))
             pb["n"] += 1
             pb[outcome] += 1
-        out_rows.append({
+        out = {
             "id": row["id"], "group": row["group"], "target": row.get("target"),
             "should_trigger": bool(row.get("should_trigger")), "top": top, "outcome": outcome,
             "prompt": " ".join(row["prompt"].split())[:90],
-        })
+        }
+        if "expected" in row:
+            out["expected"] = row["expected"]
+        out_rows.append(out)
     ln = summary["long_negatives"]
     ln["fire_rate"] = round(ln["fires"] / ln["n"], 4) if ln["n"] else 0.0
     return {
         "schema": 1,
+        "contract": SCORER_CONTRACT,
+        "corpus_sha256": corpus_sha256(rows),
         "rows_sha": rows_sha(rows),
         "summary": summary,
         "per_plugin": {k: per_plugin[k] for k in sorted(per_plugin)},
         "fires": fires,
+        "expectation_misses": misses,
         "rows": out_rows,
     }
 
 
 def fmt_table(res: dict) -> str:
     s = res["summary"]
-    lines = [f"rows_sha {res['rows_sha']}", ""]
+    lines = [f"rows_sha {res['rows_sha']}  contract {res.get('contract')}", ""]
 
     def line(label, d, keys):
         return f"  {label:<16} n={d['n']:<4} " + "  ".join(f"{k}={d[k]}" for k in keys)
@@ -147,7 +172,7 @@ def fmt_table(res: dict) -> str:
     lines.append(line("eval negatives", s["eval_negatives"], NEG_KEYS))
     lines.append(line("probes", s["probes"], POS_KEYS))
     ln = s["long_negatives"]
-    lines.append(f"  {'long negatives':<16} n={ln['n']:<4} fires={ln['fires']}  fire_rate={ln['fire_rate']:.4f}  acceptable={ln['acceptable']}  silent={ln['silent']}")
+    lines.append(f"  {'long negatives':<16} n={ln['n']:<4} fires={ln['fires']}  fire_rate={ln['fire_rate']:.4f}  acceptable={ln['acceptable']}  silent={ln['silent']}  expectation_misses={ln.get('expectation_misses', 0)}/{ln.get('expected_n', 0)}")
     lines += ["", "Per plugin (by target plugin; long-negative fires by routed plugin)"]
     lines.append(f"  {'plugin':<24} {'pos h/w/s':<11} {'neg f/x/s/-':<13} {'probe h/w/s':<12} ln_fires")
     for pl, d in res["per_plugin"].items():
@@ -161,6 +186,10 @@ def fmt_table(res: dict) -> str:
         lines += ["", "Long negatives that fire"]
         for f in res["fires"]:
             lines.append(f"  {f['id']} -> {f['top']}")
+    if res.get("expectation_misses"):
+        lines += ["", "Long negatives that missed their expected route"]
+        for m in res["expectation_misses"]:
+            lines.append(f"  {m['id']}: expected {short(m['expected'])}, got {short(m['top'])}")
     return "\n".join(lines)
 
 
@@ -233,7 +262,11 @@ def dig(doc, dotted):
 
 def check(base: dict, cur: dict, thresholds: dict, strict_rows: bool) -> int:
     failed = 0
-    if base.get("rows_sha") != cur.get("rows_sha"):
+    if base.get("contract") != cur.get("contract"):
+        print(f"FAIL  scorer contract differs (baseline {base.get('contract')}, current {cur.get('contract')}); "
+              "regenerate the baseline explicitly (run.py --update-baseline)", file=sys.stderr)
+        failed += 1
+    if base.get("rows_sha") != cur.get("rows_sha") or base.get("corpus_sha256") != cur.get("corpus_sha256"):
         msg = f"row set differs from baseline (baseline {base.get('rows_sha')}, current {cur.get('rows_sha')}); baseline-relative gates may mislead - regenerate the baseline"
         print(("FAIL  " if strict_rows else "WARN  ") + msg, file=sys.stderr)
         failed += 1 if strict_rows else 0

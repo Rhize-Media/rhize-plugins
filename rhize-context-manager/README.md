@@ -59,6 +59,26 @@ Start a new session after an install or update. CodeGraph itself remains optiona
 `/rhize-devflow:impact-map` uses an existing healthy index when available and otherwise falls
 back to `rg`.
 
+## Where your data lives
+
+Every default is under your home directory, so Claude Code and Codex on the same machine use the same folders; nothing depends on the current directory. Nothing is created at install time. Folders marked `XDG_DATA_HOME` move with that variable; set it identically for both hosts or not at all. Full list across plugins: the [cross-plugin index](../START-HERE.md#where-your-data-lives); machine-readable: the [setup-artifacts inventory](../rhize-core/docs/setup-artifacts.md).
+
+| Path | Override | Contents | Created by | Safe to delete? |
+| --- | --- | --- | --- | --- |
+| `~/.claude/context-manager/` | `RHIZE_CONTEXT_MANAGER_DIR` | Skill maps, suggestion log, refinement queue, harvest logs, doctor history, refine runs | hooks, `/context-doctor`, `/skill-refine`, `scripts/build_local_skill_map.py` | Yes; maps regenerate, logs and queues are lost |
+| `~/.claude/context-manager/suggestion-log.jsonl` | `RHIZE_SUGGESTION_LOG` | One line per routing suggestion | routing hooks | Yes |
+| `~/.claude/rhize-context-manager/stack.config.json` | none | Per-machine stack enable/disable list | `/context-setup` | Yes; rerun `/context-setup` |
+| `~/.claude/rhize-context-manager/context-experiments.json`, `experiments/` | `RHIZE_CONTEXT_EXPERIMENT_DATA_DIR` (data) | Context-experiment config and run records | `/context-experiment` | Yes |
+| `~/.local/share/rhize/typed-decisions/` | `RHIZE_TYPED_DECISIONS_ROOT` | Typed-decision records, receipts, labels (shared with devflow, ops, launcher) | skill-router hook, `scripts/typed_decisions/*` | Yes; loses decision history |
+| `~/.local/share/rhize/workflow-selection/` | `XDG_DATA_HOME` (base) | Opt-in `config.json` and selection receipts | you create `config.json` ([workflow selection](docs/workflow-selection.md)); `scripts/workflow_selection.py` | Yes; deleting `config.json` turns it off |
+| `~/.local/share/rhize/skill-router/config.json` | `XDG_DATA_HOME` (base) | Opt-in switch for the packaged skill router | you | Yes; turns it off |
+| `~/.local/share/rhize/skill-advice-study-v2/` | `RHIZE_SKILL_STUDY_ROOT` | Opt-in study config and assignments | `node scripts/skill_study_admin.js start` | After `stop`, yes |
+| `~/.local/share/rhize/context-manager/memory-context/` | `RHIZE_CONTEXT_HOME` (uses `<dir>/memory-context`), `XDG_DATA_HOME` | Private previews, hook health, paired measurements (0700) | `/memory-context`, memory hooks | Yes; use the command's purge first |
+| `~/.local/share/rhize/context-manager/context-packs/` | `RHIZE_CONTEXT_PACK_DATA_DIR`, else `RHIZE_CONTEXT_HOME` | Explicit context-pack previews | `/context-pack` | Yes |
+| `~/.rhize/decision-previews/` | `RHIZE_STATE_ROOT` (uses `<dir>/decision-previews`) | Single-use decision previews (0600) | `/graph-decision` | Yes |
+
+Most of these hold text derived from your own sessions: treat them as private and never commit them.
+
 ## Skills
 
 ### Rhize-authored (orchestration layer)

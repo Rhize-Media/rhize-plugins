@@ -45,6 +45,20 @@ pending, and every checked-in benchmark contract says so explicitly.
 
 Local Laya graph-relevance and Dev Flow checkpoint smoke tests exercise opt-in shadow contracts only. Their scores are not human-adjudicated relevance labels or paired accepted-task outcomes; the frozen typed-decision research corpus and controlled Arm A/B trials remain the benefit gates.
 
+## Where your data lives
+
+Suites write run results inside the checkout (`evals/results/` and `<plugin>/evals/results/` are gitignored; the private routing suite writes to its private directory instead). Data built
+from your own sessions never goes in the repo; it lives under your home directory:
+
+| Path | Override | Contents | Created by | Safe to delete? |
+| --- | --- | --- | --- | --- |
+| `~/.local/share/rhize/evals/skill-map-routing/` | `RHIZE_ROUTING_PRIVATE_DIR` (or `--private-dir DIR`) | Your private routing corpus, thresholds, baseline and results | `python3 evals/skill-map-routing/private_corpus.py init`, then `export RHIZE_ROUTING_PRIVATE_DIR=~/.local/share/rhize/evals/skill-map-routing` | Yes; rebuild with `init` |
+| `~/.rhize/evals/` | `--state-root DIR` | Evaluation enrollment config, signing key and receipts | `/rhize-core:setup` ([rhize-core](../rhize-core/README.md#where-your-data-lives)) | Receipts yes; keep `hmac.key` |
+| `~/.local/share/rhize/typed-decisions/` | `RHIZE_TYPED_DECISIONS_ROOT` (`--root`, `--db` per script) | Typed-decision records the typed-decision suite reads | [rhize-context-manager](../rhize-context-manager/README.md#where-your-data-lives) | Yes; loses history |
+
+See [skill-map-routing](skill-map-routing/README.md) for the full private-corpus workflow and the
+[cross-plugin index](../START-HERE.md#where-your-data-lives) for every other location.
+
 ## Prerequisites
 
 - `claude` CLI installed and authenticated
@@ -320,10 +334,11 @@ adapter acceptance, not the quality of an arbitrary regression test or its chose
 
 ### procedural-engineering
 
-Grades nothing live — it validates that `baseline-2026-08-30.json` (the frozen
-pre-implementation snapshot for the procedural-engineering evidence-gates plan) still matches its
-receipt contract. Run with `python3 evals/procedural-engineering/validate_baseline.py
-evals/procedural-engineering/baseline-2026-08-30.json`. Writes nothing; historical rows are never
+Grades nothing live — it validates a pre-implementation snapshot for the procedural-engineering
+evidence-gates plan against its receipt contract. The committed `baseline.sample.json` is an
+authored synthetic example; a real capture stays outside the repo. Run with
+`python3 evals/procedural-engineering/validate_baseline.py
+evals/procedural-engineering/baseline.sample.json`. Writes nothing; historical rows are never
 upgraded in place.
 
 ### procedural-memory
@@ -427,8 +442,10 @@ with `python3 evals/skill-map/run.py`, which runs `eval_routing.py`, `eval_discl
 
 Offline, model-free harness that measures where prompts route through the real
 `routeFromIndex` for any checkout: eval positives and negatives, retired-vocabulary probes,
-and 80 long negatives (fire rate), with baseline gates and a route-change diff. Run with
-`python3 evals/skill-map-routing/run.py [--checkout PATH]`. See
+and long negatives, with baseline gates and a route-change diff. One scorer, two suites: the
+public suite uses authored synthetic long negatives and always runs; the private suite
+(`run.py --private --check`) adds your own redacted corpus from a directory outside any repo.
+Run with `python3 evals/skill-map-routing/run.py [--checkout PATH] [--check]`. See
 `evals/skill-map-routing/README.md` for the measurement limits (notably that eval prompts
 share SKILL.md vocabulary, so only tag, name and stem changes are fairly measured).
 

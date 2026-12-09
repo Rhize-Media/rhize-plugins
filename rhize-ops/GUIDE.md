@@ -33,6 +33,18 @@ The same `parallel-agent-optimization` skill contract is discoverable in Claude 
 Restart the host after installing or updating the plugin before running a discovery smoke; commands
 are Claude adapters, while Codex routes through the canonical skill and its OpenAI metadata.
 
+## Where your data lives
+
+Ops keeps your delegation settings and run records in your home folder.
+
+| Folder | What's in it | Safe to delete? |
+| --- | --- | --- |
+| `~/.claude/rhize-ops/` | Delegation config and agenda locks | Config: rerun setup after deleting |
+| `~/.rhize/agent-bridge/` | Cross-model job records | Yes, when no job is pending |
+| `~/.rhize/parallel-agent-optimization/` | Parallel-work receipts | Yes |
+
+Override variables and the commands that create each folder: [README](README.md#where-your-data-lives).
+
 ## Decision pre-mortem
 
 Use `rhize-ops:decision-premortem` (Codex: `$decision-premortem`) for business, project,

@@ -9,17 +9,17 @@ model calls, no network.
 ## What it measures
 
 Every prompt is routed against a resolved router index: this checkout's
-`generated/skill-map.indexes.json` plus the third-party skills from
-`third_party_snapshot.json`, with up to 3 inferred tag signals per third-party skill
-computed by the checkout's own `build_local_skill_map.py` against its own
-`catalog/tags.json`. Outcomes:
+`generated/skill-map.indexes.json`, plus (private suite only, when your private directory holds
+one) the third-party skills from your own `third_party_snapshot.json`, with up to 3 inferred tag
+signals per third-party skill computed by the checkout's own `build_local_skill_map.py` against
+its own `catalog/tags.json`. The public suite adds no third-party skills. Outcomes:
 
 | Set | Rows | Outcomes |
 | --- | --- | --- |
 | eval positives | `evals/*/trigger_evals.json`, `rhize-context-manager/routing_cases.json`, `rhize-devflow/trigger_cases.json` and `skill-evals.json` cases with `expected` targets | `hit` (routed to the target), `wrong` (routed elsewhere), `silent` |
 | eval negatives | the same files, "should NOT trigger skill X" | `false_trigger` (routed to X), `other_cross_plugin` (routed to a skill in a different plugin than X), `other_same_plugin` (a sibling in X's plugin, usually the intended route, so it is reported but never gated), `silent` |
 | probes | `probes.json`: 17 author-written prompts using the vocabulary retired by the tag cleanup | `hit` / `wrong` / `silent` |
-| long negatives | `long_negatives.json`: 80 long, realistic prompts that should route to nothing | `fire` (routed and not in the row's `acceptable` list) / `acceptable` / `silent`; the metric is the fire rate |
+| long negatives | public: `long_negatives.sample.json`, about a dozen authored, obviously synthetic long prompts; private: your own `long_negatives.json` | `fire` (routed and not in the row's `acceptable` list or `expected` skill) / `acceptable` / `silent`. A row with `expected` (null = nothing may fire, or a skill id) is asserted exactly; misses are counted as `expectation_misses` |
 
 Target names are resolved to `skill:<plugin>/<name>` ids from
 `generated/skill-map.static.json`; a name that does not resolve to exactly one skill is
@@ -30,11 +30,64 @@ targets in `trigger_cases.json`). SKILL.md trigger phrases are deliberately not 
 and one compact record per row (`id`, `target`, `top`, `outcome`), so two runs can be
 diffed route by route.
 
+## Two suites, one scorer
+
+| Suite | Long negatives | Third-party skills | Baseline / thresholds | Results |
+| --- | --- | --- | --- | --- |
+| public (always runs, mandatory, what CI runs) | `long_negatives.sample.json` (authored) | none | committed `baseline.json` / `thresholds.json` | `--out` (default `out/`, git-ignored) |
+| private (additional gate, `--private`) | your `long_negatives.json` | your `third_party_snapshot.json`, if present | your `baseline.json` / your `thresholds.json` (else the public one) | `<private dir>/results/` |
+
+The private corpus is each user's own data, built from prompts in their own sessions. It lives
+in an untracked directory outside any git repo, by convention
+`~/.local/share/rhize/evals/skill-map-routing/`, and only its path is stored, in private config:
+the environment variable `RHIZE_ROUTING_PRIVATE_DIR` (or `--private-dir DIR`). Nothing from it is
+ever committed, and the private suite writes only into that directory.
+
+| Path | Override | Contents | Created by | Safe to delete? |
+| --- | --- | --- | --- | --- |
+| `~/.local/share/rhize/evals/skill-map-routing/` (default) | `RHIZE_ROUTING_PRIVATE_DIR`, or `--private-dir DIR` / `init --dir DIR` | `long_negatives.json`, `thresholds.json`, optional `third_party_snapshot.json`, `baseline.json`, `results/` | `python3 evals/skill-map-routing/private_corpus.py init` | Yes; the private suite then cannot run until you rebuild it |
+
+`init` uses that default when neither `--dir` nor the variable is set, but `run.py` only runs
+the private suite when the variable (or `--private-dir`) names the directory, so export it after
+`init`. The path is under your home directory and independent of the checkout, so every
+worktree and both hosts use the same corpus.
+
+Build it:
+
+```bash
+python3 evals/skill-map-routing/private_corpus.py init      # creates the dir (0700) + thresholds.json
+export RHIZE_ROUTING_PRIVATE_DIR=~/.local/share/rhize/evals/skill-map-routing   # e.g. in ~/.zshenv
+# add prompts from your own sessions; each is redacted before it is stored
+pbpaste | python3 evals/skill-map-routing/private_corpus.py add --id own-001 --expected none
+python3 evals/skill-map-routing/private_corpus.py add --id own-002 --prompt-file prompt.txt
+python3 evals/skill-map-routing/run.py --private --update-baseline    # record your baseline once
+```
+
+Prompts are redacted before storage by `rhize-context-manager/scripts/pilot_redaction.py`
+(credentials, emails, phone numbers and similar identifiers); still read each prompt before
+adding it. `real_traffic.py dev-report` lists your routing misses from your own sessions as
+counts only, which helps choose prompts worth adding. Tune private cutoffs (for example a
+long-negative fire-rate ceiling) in the private `thresholds.json`, never in the repo.
+
+Run the private gate on a candidate commit before releasing a routing change:
+
+```bash
+python3 evals/skill-map-routing/run.py --checkout ../wt-candidate --private --check
+```
+
+It runs the public suite first (mandatory), then the private suite; either failing fails the
+run. A configured private directory without `long_negatives.json` is an error, not a skip.
+`real_traffic.py --run-harness` adds `--private` automatically when `RHIZE_ROUTING_PRIVATE_DIR`
+is set, and `tests/skill-map/test_routing_harness.py` then also runs your private suite.
+
 ## Run it
 
 ```bash
-# whole pipeline against this checkout; writes evals/skill-map-routing/out/ (git-ignored)
+# whole public pipeline against this checkout; writes evals/skill-map-routing/out/ (git-ignored)
 python3 evals/skill-map-routing/run.py
+
+# the public gate (baseline.json + thresholds.json)
+python3 evals/skill-map-routing/run.py --check
 
 # another checkout (a lane worktree, a candidate branch): same prompts, that checkout's
 # index, tag catalog, inference code and route-core
@@ -52,21 +105,29 @@ measured on identical prompts. Individual steps, all usable on their own:
 | Step | Command |
 | --- | --- |
 | corpus | `python3 build_corpus.py [--out corpus.json]` (deterministic; sorted keys, no timestamps) |
-| resolved index | `python3 make_resolved.py --checkout PATH --out resolved_index.json --inferred-out inferred_signals.json` |
+| resolved index | `python3 make_resolved.py --checkout PATH --out resolved_index.json --inferred-out inferred_signals.json` (third-party: `--third-party PATH\|none`, else the private dir's snapshot when configured, else none) |
 | route | `node run_router.js <route-core.js> <index.json> <rows.json> <out.json>` (works against any checkout's route-core) |
 | score | `python3 score.py --rows rows.json --routes out.json --results results.json` |
 | route changes | `python3 score.py --compare A/results.json B/results.json` |
 | inferred-signal diff | `python3 score.py --compare-inferred A/inferred_signals.json B/inferred_signals.json` |
 | gates | `python3 score.py --check baseline.json --thresholds thresholds.json --results results.json` (exit 1 on any failed gate) |
 
-`thresholds.json` lists the gates. A gate's `value` is either a literal or `"baseline"`.
-`--check` warns, or with `--strict-rows` fails, when the row set differs from the
-baseline's (`rows_sha`): baseline-relative gates mean nothing across different corpora,
-so regenerate the baseline whenever eval files, probes or long negatives change.
+`thresholds.json` lists the public gates: only independently specified requirements on public
+inputs (no eval negative fires its target or another plugin's skill, every authored long-negative
+case routes as `expected`, floors and ceilings on the authored eval and probe rows). A gate's
+`value` is either a literal or `"baseline"`. Every `results.json` records the corpus hash
+(`corpus_sha256`, short form `rows_sha`) and the scorer contract (`contract`). `--check` fails
+when the corpus differs from the baseline's (`--allow-row-drift` downgrades that to a warning)
+and always fails when the baseline was written under another scorer contract. Either way,
+regenerate explicitly: `run.py --update-baseline` (public) or `run.py --private --update-baseline`.
 
 ## Committed artifacts
 
-- `baseline.json`: the 319-row corpus measured against unmodified routing source
+- `baseline.json`: on 2026-12-04 regenerated on public inputs only (the authored
+  `long_negatives.sample.json`, no third-party snapshot, scorer contract 2). The earlier notes
+  below describe the eval and probe rows; their long-negative and third-party parts referred to
+  private inputs that were removed from the repo.
+  Earlier: the 319-row corpus measured against unmodified routing source
   `846ba7ade6bf732834d4fd972e43d699643fe3a8` (2026-11-03). It retains all 301 prior
   assertions and adds 12 assertions for eight fresh requests: four package requests
   each require package selection and forbid email selection, plus four email revision
@@ -94,11 +155,10 @@ so regenerate the baseline whenever eval files, probes or long negatives change.
   while the three dashboard, reference-motion and ordinary-transition controls
   remain silent. Native host selection remains a separate check.
 - `corpus.json`: the corpus as built from the repo, for review; `run.py` rebuilds it.
-- `third_party_snapshot.json`: **a point-in-time snapshot of the third-party (marketplace)
-  skill, command and plugin nodes from the maintainer's machine** (Oct 2026), reduced to
-  `id`, `kind`, `name` and `description`. It is not regenerated and drifts from any real
-  install; it only exists so third-party routing is measured against the same inventory
-  everywhere.
+- `long_negatives.sample.json`: authored, obviously synthetic long prompts (no people,
+  companies, places or real figures), each with its expected routing decision.
+- `thresholds.json`: the public gates.
+- `private_corpus.py`: builds your private directory and redacts prompts before storing them.
 
 ## Known limits
 
@@ -116,16 +176,17 @@ so regenerate the baseline whenever eval files, probes or long negatives change.
    noise, and read the per-plugin table before generalising.
 3. **Third-party recall cannot be measured from phrases.** There is no independent set of
    prompts for third-party skills (their descriptions are truncated, and quoting them is
-   circular). The harness can only diff the inferred signals (`inferred_signals.json`) between two
-   runs and report which third-party skills gained or lost inferred tags; whether those
+   circular). Third-party skills enter only through your private snapshot. The harness can
+   only diff the inferred signals (`inferred_signals.json`) between two runs and report which third-party skills gained or lost inferred tags; whether those
    tags would route a real prompt is not measured, apart from whatever the long negatives
    and eval rows happen to hit.
 4. **Probes are author-written** and cover only the retired vocabulary. Passing them does
    not show general recall; failing them shows a specific regression.
-5. **Long negatives measure over-firing only.** They are 80 prompts from one person's
-   work mix (web, SEO, CRM, trading, fitness, ops). A zero fire rate is not a recall
-   claim. Rows with `acceptable` ids are the few where a Rhize skill obviously applies;
-   routing there is not counted as a fire.
+5. **Long negatives measure over-firing only.** The public sample is a dozen authored
+   prompts: it checks the mechanism and a few fixed decisions, not real-world precision.
+   Real precision comes from your private corpus, which reflects only your own work mix. A
+   zero fire rate is not a recall claim. Rows with `acceptable` ids or an `expected` skill
+   are the few where a Rhize skill obviously applies; routing there is not counted as a fire.
 6. **Not modelled:** the hook's workflow-selection bridge, the typed shadow decision, the
    map-scanning fallback (`route()`), and per-session suppression. Only `routeFromIndex`
    (including its explicit "use X" handling and extends tie-break) is exercised.
@@ -138,13 +199,15 @@ so regenerate the baseline whenever eval files, probes or long negatives change.
 ## Results history (2026-10-10)
 
 Each row is measured on the same rows (`rows_sha` unchanged), with route-core and indexes taken
-from the named checkout and the frozen third-party snapshot.
+from the named checkout. These numbers used the maintainer's private long-negative corpus and
+third-party snapshot; those inputs and the per-checkout result files were removed from the repo
+on 2026-12-04, so this table is a record, not reproducible from this repository.
 
 | Checkout | eval hit / wrong / silent (72) | eval negatives false / cross-plugin (110) | probes hit / wrong (17) | long-negative fires (80) |
 |---|---|---|---|---|
-| `0fd4619`, before the Oct 10 tag work (`baseline-pre-cleanup-0fd4619.json`) | 9 / 6 / 57 | 0 / 1 | 11 / 2 | 4 |
-| `1ace47d`, after the tag cleanup (`baseline-main-1ace47d.json`) | 9 / 7 / 56 | 0 / 1 | 4 / 3 | 4 |
-| routing-optimization branch after the Codex review fixes (`baseline.json`) | 13 / 5 / 54 | 0 / 0 | 9 / 3 | 3 |
+| `0fd4619`, before the Oct 10 tag work | 9 / 6 / 57 | 0 / 1 | 11 / 2 | 4 |
+| `1ace47d`, after the tag cleanup | 9 / 7 / 56 | 0 / 1 | 4 / 3 | 4 |
+| routing-optimization branch after the Codex review fixes | 13 / 5 / 54 | 0 / 0 | 9 / 3 | 3 |
 
 **Changes in the branch:**
 - Removed `seo-audit` from the five non-audit SEO skills.

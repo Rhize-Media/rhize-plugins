@@ -144,6 +144,17 @@ or healthy status. Keep registry verification and execution gates intact; do not
 documentation-only recipe. Unsupported new commands refuse with exit 78 instead of silently
 dropping the ledger or using an older path.
 
+## Where your data lives
+
+Procedural Memory notes candidates in your home folder; the scripts themselves live in the `rhize-skill` registry.
+
+| Folder | What's in it | Safe to delete? |
+| --- | --- | --- |
+| `~/.claude/procedural-memory/` | Candidate queue | Yes |
+| `~/.local/share/rhize/functionize/` | Captured repeated commands | Yes |
+
+Override variables and the commands that create each folder: [README](README.md#where-your-data-lives).
+
 ## What this plugin is not
 
 It doesn't retrieve past conversations or session history — that's claude-mem's job (its

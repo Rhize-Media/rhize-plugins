@@ -28,3 +28,14 @@ citations by source order, or duplicate a query to recover a report.
 
 For setup, use `/perplexity-research:setup` in Claude Code or ask Codex to set up this plugin.
 The [technical guide](docs/perplexity-local-bridge.md) records live evidence and known limitations.
+
+## Where your data lives
+
+Your settings and research results stay on your Mac.
+
+| Folder | What's in it | Safe to delete? |
+| --- | --- | --- |
+| `~/.config/perplexity-research/` | Settings and authorization | Only to reset setup |
+| `~/.local/share/perplexity-research/` | Research jobs and results | Yes |
+
+Override variables and the commands that create each folder: [README](README.md#where-your-data-lives).

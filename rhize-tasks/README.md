@@ -31,6 +31,15 @@ The runtime's own requirements — macOS 14+, Node.js 22+, a Swift 6 / Xcode CLT
 of building the EventKit package, and codesigning — are listed below and checked by the
 bootstrapped installer's `--check` step, not by this plugin.
 
+## Where your data lives
+
+The plugin itself writes nothing; the pinned runtime owns these macOS paths. Full list across plugins: the [cross-plugin index](../START-HERE.md#where-your-data-lives); machine-readable: the [setup-artifacts inventory](../rhize-core/docs/setup-artifacts.md).
+
+| Path | Override | Contents | Created by | Safe to delete? |
+| --- | --- | --- | --- | --- |
+| `~/Library/Application Support/Rhize Tasks/` | none | `installation.json`, local data, `source/<tag>/` runtime checkout | `/rhize-tasks:setup` | Use `npm run uninstall:local` (see Uninstall and retention) |
+| `~/Library/LaunchAgents/media.rhize.tasks*.plist` | none | Routine and Reminders-helper LaunchAgents | `/rhize-tasks:setup` | Via uninstall only |
+
 ## Plugin layout
 
 ```
