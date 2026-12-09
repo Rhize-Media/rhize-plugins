@@ -5734,15 +5734,15 @@
       "treeHash": "2b873b52c898e200a2f3cb08735ddbd695f0c7ba14934faf6b444adb4660f8e6"
     },
     {
-      "contentHash": "f7c3d6fdb3844939ca8db526dce4b4c4f24534aa63c2a8970d9e325641a746c6",
-      "description": "Request an independent review or bounded file task from the other provider through the shared Rhize bridge, in either direction between Claude Code and Codex. Use when the user asks Claude to consult Codex, Codex to consult Claude, or explicitly authorizes a cross-model review or task. Keep implementation, integration and approval with the coordinating host.",
+      "contentHash": "f8dd3fc1403390d6d25c0067c648a352bdbfd08ffa6b9441610421329e1e8b94",
+      "description": "Request an independent review (optionally with read-only inspect access to selected files) or bounded file task from the other provider through the shared Rhize bridge, in either direction between Claude Code and Codex. Use when the user asks Claude to consult Codex, Codex to consult Claude, or explicitly authorizes a cross-model review or task. Keep implementation, integration and approval with the coordinating host.",
       "fileCount": 2,
       "id": "skill:rhize-ops/cross-model-handoff",
       "kind": "skill",
       "name": "cross-model-handoff",
       "path": "rhize-ops/skills/cross-model-handoff/SKILL.md",
-      "totalBytes": 6616,
-      "treeHash": "bdabdf071a59b7c9f29ef72df4a2186ca0c40c5cacff149e529848bc3849a455"
+      "totalBytes": 7679,
+      "treeHash": "13085ebe3f5735e1adc2fcc26cce4524ca9a85506c94bdf65db81e4881a74830"
     },
     {
       "contentHash": "bb9bd33992356ee33b33655c4f9ca055b2d87806d87270a12404edfc9b75f3fe",

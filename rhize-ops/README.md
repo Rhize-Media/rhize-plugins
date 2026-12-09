@@ -49,7 +49,7 @@ The skill-monitor **checkout** is found through `RHIZE_SKILL_MONITOR_ROOT` (see 
 <!-- SKILL-MAP:BEGIN -->
 | Skill | Description | Topics |
 | --- | --- | --- |
-| `cross-model-handoff` | Request an independent review or bounded file task from the other provider through the shared Rhize bridge, in either direction between Cla… | automation, review, testing, workflow-patterns |
+| `cross-model-handoff` | Request an independent review (optionally with read-only inspect access to selected files) or bounded file task from the other provider thr… | automation, review, testing, workflow-patterns |
 | `decision-memo` | Write, draft, save, record, update, share or find a memo. | evidence, project-planning, workflow-patterns |
 | `decision-premortem` | Stress-test a concrete decision or plan before committing. | evidence, project-planning, review |
 | `delegate-to-teammate` | Delegate tasks to a configured teammate by gathering session context, formatting clear instructions, creating a Jira issue, publishing the… | automation, obsidian, workflow-patterns |
@@ -235,7 +235,9 @@ gates; otherwise the skill selects sequential or gated execution and explains wh
 ### `cross-model-handoff`
 
 Request an independent review or bounded file task from Claude in Codex, or Codex in
-Claude. Both use the same `rhize-bridge` MCP contract. Workers have no tools; task results
+Claude. Both use the same `rhize-bridge` MCP contract. Workers have no tools by default; a review may opt in
+to read-only `access: "inspect"` of a detached copy of selected files (this release; needs a deployment
+`--inspect-root` and a per-binary confinement attestation, see [inspect access](docs/agent-bridge.md#inspect-access-bridge-script-120)). Task workers never get tools. Task results
 are validated file proposals in an isolated copy. The coordinator owns testing,
 integration and existing approval gates. Native subscription logins are required;
 there is no API-key or model fallback. The bridge is a legacy stdio MCP server (up to protocol 2025-11-25). It sends dual-era clients back to `initialize` rather than claiming the stateless 2026-07-28 revision. See [operations and rollback](docs/agent-bridge.md).
