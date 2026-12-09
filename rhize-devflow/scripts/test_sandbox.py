@@ -63,6 +63,29 @@ else:
  sys.exit(20 if result.unexpected or not result.count else 0 if code == 0 else 10 if code == 1 and result.failures else 20)
 '''
 
+NODE_RUNNER = r'''import {run} from 'node:test';
+import path from 'node:path';
+const target = path.resolve(process.argv[2]);
+let files = 0, complete = false, valid = true;
+const passed = data => data.success === true && data.counts &&
+  ['tests', 'passed', 'failed', 'cancelled', 'skipped', 'todo', 'suites'].every(key =>
+    Number.isSafeInteger(data.counts[key]) && data.counts[key] >= 0) &&
+  data.counts.tests > 0 && data.counts.passed === data.counts.tests &&
+  ['failed', 'cancelled', 'skipped', 'todo'].every(key => data.counts[key] === 0);
+for await (const {type, data} of run({files: [target], concurrency: 1})) {
+  if (type === 'test:fail') valid = false;
+  if (type === 'test:summary') {
+    valid = valid && passed(data);
+    if (data.file) {
+      files++;
+      valid = valid && path.resolve(data.file) === target;
+    } else complete = true;
+  }
+}
+// Empty files and process.exit(0) emit a wrapper pass but no file summary.
+process.exitCode = valid && complete && files === 1 ? 0 : 20;
+'''
+
 
 class SandboxUnavailable(ValueError):
     pass
@@ -202,22 +225,31 @@ class DockerSandbox:
                 raise CleanupFailed("container removal could not be verified: " + name) from exc
 
 
-def snapshot(repo, destination, git):
+def excluded_path(relative):
+    return any(part.startswith(".env") or part in {".git", ".ssh", ".aws", ".config", "secrets", "credentials", "node_modules", ".venv"} for part in relative.parts)
+
+
+def snapshot(repo, destination, git, paths=None):
     """Copy regular tracked files only; no Git metadata, credentials or host dependencies."""
     result = git(repo, "ls-tree", "-rz", "--full-tree", "HEAD")
     if result.returncode:
         raise SandboxUnavailable("cannot inventory tracked files")
+    selected = None if paths is None else set(paths)
     total = 0
     hashes = {}
     for entry in result.stdout.split("\0"):
         if not entry:
             continue
         metadata, name = entry.split("\t", 1)
+        if selected is not None and name not in selected:
+            continue
         mode, kind, blob = metadata.split()
         relative = Path(name)
         if relative.is_absolute() or ".." in relative.parts:
             raise SandboxUnavailable("unsafe tracked path")
-        if any(part.startswith(".env") or part in {".git", ".ssh", ".aws", ".config", "secrets", "credentials", "node_modules", ".venv"} for part in relative.parts):
+        if excluded_path(relative):
+            if selected is not None:
+                raise SandboxUnavailable("selected snapshot path is excluded")
             continue
         if mode not in {"100644", "100755"} or kind != "blob":
             raise SandboxUnavailable("snapshot contains a symlink, submodule or nonregular entry")
@@ -237,6 +269,8 @@ def snapshot(repo, destination, git):
         target.write_bytes(content)
         target.chmod(0o555 if mode == "100755" else 0o444)
         hashes[name] = {"sha256": hashlib.sha256(content).hexdigest(), "mode": stat.S_IMODE(target.stat().st_mode)}
+    if selected is not None and set(hashes) != selected:
+        raise SandboxUnavailable("selected snapshot path is not tracked")
     return hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
 
 
@@ -254,10 +288,18 @@ def execute(repo, spec, image, git):
         root = temporary / "source"
         root.mkdir()
         root.chmod(0o755)
-        original = snapshot(repo, root, git)
+        original = snapshot(repo, root, git, spec.get("snapshot_files"))
         invocation = spec["test_invocation"]
         if invocation["source"] == "package_script":
             command = ["npm", "--ignore-scripts", "run", invocation["name"]]
+        elif invocation["source"] == "node_test":
+            driver = root / ".rhize-node-runner.mjs"
+            if driver.exists():
+                raise SandboxUnavailable("snapshot collides with trusted Node driver")
+            driver.write_text(NODE_RUNNER)
+            driver.chmod(0o444)
+            original = tree_digest(root)
+            command = ["node", "/workspace/.rhize-node-runner.mjs", invocation["name"]]
         else:
             command = ["python3", "-I", "-B", "-c", PYTHON_RUNNER, invocation["source"], invocation["name"]]
         results = {"before": original, "after": original, "baseline": sandbox.run(root, command, spec["timeout_seconds"]), "mutant": None, "final": None}

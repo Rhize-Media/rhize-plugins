@@ -110,6 +110,27 @@ class Deadline(unittest.TestCase):
                 assert packet['verdict'] == 'oracle_supported', packet
                 assert evidence.validate_packet(packet, repo)['review_verdict'] == 'supported'
                 results['node'] = {'verdict': 'oracle_supported', 'review': 'supported'}
+                for label, source in (
+                    ('native-pass', "const {test}=require('node:test'); const assert=require('node:assert/strict'); test('sum',()=>assert.equal(require('./calc').add(2,3),5));"),
+                    ('native-empty', ''), ('native-exit', 'process.exit(0);'),
+                    ('native-skip', "require('node:test').test.skip('skip',()=>{});"),
+                    ('native-fail', "require('node:test').test('fail',()=>{throw Error('failure')});"),
+                ):
+                    (repo / 'test.js').write_text(source)
+                    git(repo, 'add', '.')
+                    git(repo, '-c', 'commit.gpgsign=false', 'commit', '-qm', label)
+                    spec.update(base_sha=git(repo, 'rev-parse', 'HEAD'),
+                                test_invocation={'source': 'node_test', 'name': 'test.js'},
+                                snapshot_files=['test.js', 'calc.js', 'package.json'])
+                    packet = evidence.run_evidence(repo, spec, root / (label + '.json'), root / 'leases', args.node_image)
+                    expected = 'oracle_supported' if label == 'native-pass' else 'mutation_unavailable'
+                    assert packet['verdict'] == expected, (label, packet)
+                    verdict = evidence.validate_packet(packet, repo)
+                    assert verdict['review_verdict'] == ('supported' if label == 'native-pass' else 'unsupported')
+                    assert git(repo, 'status', '--porcelain') == ''
+                    results[label] = {'verdict': packet['verdict'], 'review': verdict['review_verdict']}
+                    print(json.dumps({'case': label, **results[label]}), file=sys.stderr)
+
             probe = adapter.DockerSandbox(args.image, root / 'final-config')
             for name in names:
                 assert probe.client('ps', '-aq', '--filter', 'name=^/' + name + '$') == '', name

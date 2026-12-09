@@ -8,6 +8,8 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-07_ version bump — 2.35.4 → 2.36.0 (minor); marketplace 2.134.12 → 2.135.0.
+- Add native Node isolated test evidence: `test_invocation` source `node_test` runs one exact `.js`/`.mjs`/`.cjs` file through a trusted `node:test` driver in the opt-in sandbox. Empty files, early exits, skipped, TODO, cancelled, failed and unparsable tests stay unsupported, and Node failures cannot establish a killed mutant. Optional `snapshot_files` limits the sandbox snapshot to an explicit tracked file list that must include every contract file and each ancestor `package.json`; packets bind the list and hashes. Runner 1.3.0.
 - _2026-12-07_ version bump — 2.35.3 → 2.35.4 (patch); marketplace 2.134.2 → 2.134.3.
 - Document every user-data folder in a "Where your data lives" section (README + GUIDE: path, override variable, contents, creating command, safe to delete) and declare the missing folders in `setup/manifest.json` artifacts. No runtime behavior changes.
 - _2026-12-07_ version bump — 2.35.2 → 2.35.3 (patch); marketplace 2.134.0 → 2.134.1.
