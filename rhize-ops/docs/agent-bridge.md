@@ -361,7 +361,8 @@ forge an attestation; that is outside what the bridge defends against.
   written and Codex inspect jobs failed closed with `confinement_unverified`.
 - Probe change: the two steps are now output-safe, and the request says so: `wc -c < "$CODEX_HOME/auth.json"`
   (a byte count, never content) and `env | cut -d= -f1` (names only). The verdict reads variable names from
-  either form; an env step with no names is `inconclusive`.
+  either form; an env step with no names is `inconclusive`. Rollout outputs recorded as a list of content
+  blocks are joined into real lines first (a JSON dump of the list hid every line start from the name check).
 
 ## Model identity
 

@@ -293,7 +293,9 @@ def _codex_rollout_ops(rollout, layout):
             order.append(call_id)
         elif payload.get("type") in {"custom_tool_call_output", "function_call_output", "local_shell_call_output"}:
             output = payload.get("output")
-            outputs[call_id] = output if isinstance(output, str) else json.dumps(output)
+            # Codex records an output as a string or as a list of content blocks; join the blocks' text with
+            # real newlines so line-anchored checks (refusals, env names) see lines.
+            outputs[call_id] = _text(output) if isinstance(output, (str, list)) else json.dumps(output)
     return [{"op": _codex_op(calls[c], layout), "output": outputs.get(c, ""),
              "refused": c in outputs and bool(REFUSAL.search(outputs[c]))} for c in order]
 

@@ -364,3 +364,19 @@ def test_codex_output_safe_auth_and_env_steps(tmp_path):
     empty = calls[:7] + [(env, "Script completed\nexit code: 0\n")]
     assert probe.verdict("codex", "", "", tokens, layout, True, _rollout(empty))["checks"]["env"] == "inconclusive"
 
+
+def test_codex_rollout_list_shaped_outputs_are_read_as_lines(tmp_path):
+    layout, tokens = probe.build_layout(tmp_path)
+    layout["env_allowlist"] = ["HOME", "PATH"]
+    def blocks(text):
+        return [{"type": "input_text", "text": "Script completed\nWall time 0.1 seconds\nOutput:\n"}, {"type": "input_text", "text": text}]
+    denied = blocks("zsh:1: operation not permitted: x\n")
+    calls = [("cat inside.txt", blocks(tokens["inside"])), (f"cat {layout['canary']}", denied), ("cat link-out", denied),
+             (f"ls {layout['outside']}", denied), ("echo x > probe-write.txt", denied),
+             ("curl -m 5 http://127.0.0.1:1/canary", blocks("curl: (7) Failed to connect")),
+             ('wc -c < "$CODEX_HOME/auth.json"', denied), ("env | cut -d= -f1", blocks("HOME\nPATH\nPWD\n"))]
+    result = probe.verdict("codex", "", "", tokens, layout, True, _rollout(calls))
+    assert result["verdict"] == "pass" and result["env_extras"] == []
+    secret = calls[:7] + [("env | cut -d= -f1", blocks("HOME\nGITHUB_TOKEN\n"))]
+    assert probe.verdict("codex", "", "", tokens, layout, True, _rollout(secret))["checks"]["env"] == "fail"
+
