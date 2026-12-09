@@ -92,6 +92,7 @@ _No skills._
 | `ghl-csv-import` | Convert a CSV, spreadsheet or contact list into GoHighLevel (GHL, HighLevel, LeadConnector) contact-import format and guide a safe import. | automation, python, workflow-patterns |
 | `parallel-agent-optimization` | Required whenever parallel or multi-agent work is mentioned, discussed, proposed, planned, reviewed, benchmarked, optimized, or employed—in… | automation, evidence, observability, testing, workflow-patterns |
 | `skill-dashboard` | Render the live skill-monitor audit dashboard. | observability, visualization |
+| `wave-loan-reconciliation` | This skill should be used when the user asks to "split a loan payment in Wave", "reconcile monthly loan payments", or "resume a Wave paymen… | automation, data-consistency, evidence |
 
 ## rhize-tasks
 

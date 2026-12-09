@@ -4,6 +4,8 @@
 
 ### Added
 
+- _2026-12-07_ version bump — 1.1.3 → 1.1.4 (patch); marketplace 2.136.0 → 2.136.1.
+- Evaluation inventory now covers 77 published skills, adding `wave-loan-reconciliation` under Operations; the mirrored `evaluation_setup.py` and catalog match `rhize-ops`.
 - _2026-12-07_ version bump — 1.1.2 → 1.1.3 (patch); marketplace 2.134.1 → 2.134.2.
 - Document every user-data folder in a "Where your data lives" section (README + GUIDE: path, override variable, contents, creating command, safe to delete) and re-render `docs/setup-artifacts.md` with the newly declared plugin folders. No runtime behavior changes.
 - _2026-12-04_ version bump — 1.1.1 → 1.1.2 (patch); marketplace 2.133.7 → 2.133.8.

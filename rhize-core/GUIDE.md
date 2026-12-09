@@ -25,6 +25,10 @@ measured task benefit. No setup, model trial or hook starts from this inventory 
 
 ## Setup
 
+Wave loan reconciliation appears under Operations when the matching `rhize-ops` release
+is installed. Its evidence stays in the private project; setup inventory checks do not
+edit accounting records or validate a live browser session.
+
 There's nothing to set up before using rhize-core — `/rhize-core:setup` **is** the setup wizard.
 Run it whenever you install a new Rhize plugin, want to review which guardrail hooks are active
 in a project, or want to refresh evaluation baselines.
