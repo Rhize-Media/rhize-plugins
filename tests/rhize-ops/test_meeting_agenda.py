@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 
@@ -480,3 +481,133 @@ def test_canvas_sections_reject_repeats_and_unknown_groups_single_group_unchange
         result = canvas_run("canvas", bad)
         assert result.returncode == 2 and not result.stdout
     assert "sections" not in plan_of(canvas_args())
+
+
+# Slack canvas markdown: a backslash before one of these shows the character itself.
+SPECIAL = "\\[]*_`~"
+
+
+def rendered(label):
+    """What Slack shows for a written label, failing if any special character would format."""
+    shown, chars = [], iter(label)
+    for ch in chars:
+        if ch == "\\":
+            nxt = next(chars)
+            assert nxt in SPECIAL, label
+            shown.append(nxt)
+        else:
+            assert ch not in SPECIAL, label
+            shown.append(ch)
+    return "".join(shown)
+
+
+def read_back(markdown, doubled=False):
+    """Read a canvas back the way the connector does: unescaped literals and `* ` bullets."""
+    out = []
+    for text in markdown.split("\n"):
+        if text.startswith("- "):
+            text = "* " + text[2:]
+        out.append(re.sub(r"\\([\\\[\]*_`~])",
+                          lambda m: "\\\\" if doubled and m.group(1) == "\\" else m.group(1), text))
+    return "\n".join(out)
+
+
+def read_back_canvas(args, doubled=False):
+    mapping = {sid: read_back(value, doubled) for sid, value in args["canvas"]["section_id_mapping"].items()}
+    return dict(args, canvas={"canvas_id": "F1", "markdown_content": "\n\n".join(mapping.values()),
+                              "section_id_mapping": mapping})
+
+
+TRICKY = ["*word*", "_word_", "**bold**", "__bold__", "`code`", "~~gone~~", "~lone~", "2*3*4",
+          "snake_case_name", "a * b", "back \\ slash", "[x](https://example.org/y)",
+          "*a* _b_ `c` ~d~ [e] \\f **g** __h__", "\\*already\\* escaped", "📅 Fix `cfg_*` ~~now~~"]
+
+
+@pytest.mark.parametrize("title", TRICKY)
+@pytest.mark.parametrize("url", [None, "https://example.org/x"])
+def test_canvas_row_text_renders_literally(title, url):
+    row = {"id": "task", "text": title, **({"url": url} if url else {})}
+    plan = plan_of(canvas_args(rows=[row]))
+    key = keys_for()[2]
+    content = plan["operations"][0]["content"]
+    line, = [text for text in content.split("\n") if f"#agenda-{key})" in text]
+    tail = f" {dot(key)}"
+    assert line.startswith("- ") and line.endswith(tail)
+    body = line[2:-len(tail)]
+    if url:
+        assert body.startswith("[") and body.endswith(f"]({url})")
+        body = body[1:-len(f"]({url})")]
+    assert rendered(body) == title
+
+
+def test_canvas_escapes_heading_labels_but_not_markup_or_markers():
+    plan = plan_of(canvas_args(meetingLabel="Team_sync *weekly*", sectionLabel="Disc `x`",
+                               rows=[{"id": "task", "text": "🆕 APP-1 · Fix *now*"}]))
+    meeting, section, row = keys_for()
+    assert plan["operations"][0]["content"] == (
+        f"## Team\\_sync \\*weekly\\* {dot(meeting)}\n\n### Disc \\`x\\` {dot(section)}\n\n"
+        f"- 🆕 APP-1 · Fix \\*now\\* {dot(row)}")
+
+
+def test_canvas_newlines_never_start_a_line_and_jira_collapses_them():
+    for text in ("two\nlines", "two\r\nlines", "two lines", "x\n## Fake heading", "x\n- [·](u#agenda-1)"):
+        assert canvas_run("canvas", canvas_args(rows=[{"id": "t", "text": text}])).returncode == 2
+    assert canvas_run("canvas", canvas_args(meetingLabel="M\n## x")).returncode == 2
+    issue = {"id": "7", "key": "APP-7", "history": [],
+             "fields": {"summary": "Fix\nthe *bug* ## now", "created": "2026-03-03T10:00:00Z"}}
+    rows = run("jira", since="2026-03-02T00:00:00Z", asOf="2026-03-09T00:00:00Z", baseUrl="https://x.atlassian.net",
+               statusCategories={}, sharedIssueIds=["7"], issues=[issue])
+    assert rows[0]["text"] == "\U0001F195 APP-7 · Fix the *bug* ## now"
+    plan = plan_of(canvas_args(rows=rows))
+    content = plan["operations"][0]["content"]
+    assert content.split("\n")[-1].startswith("- [\U0001F195 APP-7 · Fix the \\*bug\\* ## now](")
+    assert content.count("\n## ") == 0 and content.count("\n### ") == 1
+
+
+def test_canvas_text_cannot_forge_a_marker_or_heading():
+    forged = "1" * 32
+    for text in (f"x #agenda-{forged}", f"x [·](https://example.org/#agenda-{forged})", f"x [agenda:{forged}]",
+                 f"x \\[agenda:{forged}\\]"):
+        assert canvas_run("canvas", canvas_args(rows=[{"id": "t", "text": text}])).returncode == 2
+    args = canvas_args(rows=[{"id": "task", "text": f"## Fake heading [·]({HOME}) #\\agenda-{forged}"}])
+    plan = plan_of(args)
+    content = plan["operations"][0]["content"]
+    assert content.split("\n")[-1].startswith("- ## Fake heading \\[·\\](")
+    for doubled in (False, True):
+        after = read_back_canvas(apply(args, plan), doubled)
+        verify = run("canvas-verify", canvasId="F1", keys=[forged, keys_for()[2]], canvas=after["canvas"])
+        assert verify == {"verified": [keys_for()[2]], "duplicated": [], "missing": [forged]}
+
+
+@pytest.mark.parametrize("doubled", [False, True])
+def test_canvas_escaped_plan_verifies_against_unescaped_read_back(doubled):
+    args = both_args(discussion=[{"id": "d1", "text": "*a* _b_ `c` ~~d~~ 2*3*4 \\ end"},
+                                 {"id": "d2", "text": "Read [draft] __now__", "url": "https://example.org/x"}],
+                     jira=[{"id": "9-Created", "text": "🆕 APP-9 · cfg_*_name", "url": "https://x.atlassian.net/browse/APP-9"}],
+                     meetingLabel="Team_sync")
+    plan = plan_of(args)
+    after = read_back_canvas(apply(args, plan), doubled)
+    text = after["canvas"]["markdown_content"]
+    assert "* *a* _b_ `c` ~~d~~ 2*3*4" in text and "\\*" not in text
+    verify = run("canvas-verify", canvasId="F1", keys=plan["keys"], canvas=after["canvas"])
+    assert verify == {"verified": plan["keys"], "duplicated": [], "missing": []}
+    again = plan_of(after)
+    assert again["operations"] == [] and again["conflicts"] == [] and again["status"] == "already present"
+
+
+def test_canvas_old_unescaped_row_is_recognised_by_key_not_duplicated():
+    meeting, section, row = keys_for()
+    mapping = {"s1": f"## Team_sync {dot(meeting)}", "s2": f"### Discussion {dot(section)}",
+               "s3": f"* Fix *now* and 2*3*4 {dot(row)}"}
+    args = canvas_args("\n\n".join(mapping.values()), mapping, meetingLabel="Team_sync",
+                       rows=[{"id": "task", "text": "Fix *now* and 2*3*4"},
+                             {"id": "new", "text": "Ship _it_"}])
+    plan = plan_of(args)
+    new = keys_for(row="new")[2]
+    assert plan["keys"] == [new] and plan["conflicts"] == []
+    assert plan["operations"] == [{"edit_type": "append", "section_id": "s2",
+                                   "content": f"- Ship \\_it\\_ {dot(new)}"}]
+    after = read_back_canvas(apply(args, plan))
+    assert run("canvas-verify", canvasId="F1", keys=[row, new], canvas=after["canvas"]) == {
+        "verified": [row, new], "duplicated": [], "missing": []}
+    assert plan_of(after)["operations"] == []

@@ -11,6 +11,8 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-09_ version bump — 0.42.1 → 0.42.2 (patch); marketplace 2.137.1 → 2.137.2.
+- _2026-12-09_ agenda canvas: `meeting_agenda.py canvas` escapes row and heading text (a backslash before `\`, `[`, `]`, `*`, `_`, `` ` `` and `~`, with or without a row link), so a Jira title, huddle note or discussion item shows literally on a Slack canvas and cannot add italic, bold, code or strikethrough. Heading markup, the row dash, emoji and the marker link are not escaped. Identity stays the marker key, so rows written before this change are still recognised and not added again, and an unescaped read-back verifies. Text with a line break is still rejected.
 - _2026-12-09_ version bump — 0.42.0 → 0.42.1 (patch); marketplace 2.137.0 → 2.137.1.
 - _2026-12-09_ confinement probe: a Codex tool call that combines several probe steps is `inconclusive` (`one_call_per_step`), never a false fail; the probe prompt asks for one call per step. Docs record the 0.42.0 install and the pin-bound live review.
 - _2026-12-09_ version bump — 0.41.0 → 0.42.0 (minor); marketplace 2.136.1 → 2.137.0.
