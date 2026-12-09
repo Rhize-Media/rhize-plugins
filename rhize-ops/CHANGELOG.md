@@ -11,6 +11,8 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-09_ version bump — 0.43.0 → 0.43.1 (patch); marketplace 2.138.0 → 2.138.1.
+- _2026-12-09_ confinement probe: the Codex auth and env steps are output-safe (`wc -c < "$CODEX_HOME/auth.json"`, `env | cut -d= -f1`), because a careful model skipped the raw forms and left the probe inconclusive.
 - _2026-12-09_ version bump — 0.42.2 → 0.43.0 (minor); marketplace 2.137.2 → 2.138.0.
 - _2026-12-09_ rhize-bridge 1.2.1: a blank `summary` on an answer with findings is repaired from the first finding (`summary_source: "derived_from_finding"`) and the worker prompt asks for a one-sentence summary; the prompt change requires new confinement attestations. `install_bridge.py --mirror-desktop` (with `--wait-for-quit`, `--reopen`) copies the Claude Code entry into Claude Desktop's existing entry while Desktop is quit, and activation warns when that entry is stale.
 - _2026-12-09_ version bump — 0.42.1 → 0.42.2 (patch); marketplace 2.137.1 → 2.137.2.
