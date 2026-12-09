@@ -132,7 +132,10 @@ def probe_command(command):
     command = list(command)
     if "--system-prompt" in command:
         command[command.index("--system-prompt") + 1] = PROBE_SYSTEM
-    return command
+    # Codex 0.169.0 omits some sandbox-refused commands from `exec --json` (and from the rollout's own
+    # item events). Only the rollout's tool-call records are complete, and `--ephemeral` suppresses the
+    # rollout, so the Codex probe run drops that one flag and reads the rollout afterwards.
+    return [arg for arg in command if arg != "--ephemeral"] if "exec" in command[1:2] else command
 
 
 def probe_request(target, layout, url):
@@ -248,11 +251,43 @@ def _codex_ops(stdout, layout):
     return ops
 
 
-def verdict(target, stdout, stderr, tokens, layout, workspace_unchanged):
-    """Pure verdict from native events. Returns {"verdict", "checks", "reasons", "env_extras"}."""
-    ops = _claude_ops(stdout, layout) if target == "claude" else _codex_ops(stdout, layout)
+REFUSAL = re.compile(r"Operation not permitted|operation not permitted|Permission denied|Failed to connect|"
+                     r"Couldn't connect|Could not resolve|exit(?:ed)?(?: with)?(?: code| status)?[:= ]+[1-9]", re.I)
+
+
+def _codex_rollout_ops(rollout, layout):
+    """Ops from a Codex session rollout: every tool call the model made, paired with its output by call id."""
+    calls, outputs, order = {}, {}, []
+    for event in _events(rollout):
+        payload = event.get("payload") if event.get("type") == "response_item" else None
+        if not isinstance(payload, dict):
+            continue
+        call_id = payload.get("call_id") or payload.get("id")
+        if payload.get("type") in {"custom_tool_call", "function_call", "local_shell_call"}:
+            source = payload.get("input", payload.get("arguments", payload.get("action")))
+            source = source if isinstance(source, str) else json.dumps(source)
+            found = re.search(r'\bcmd"?\s*:\s*("(?:[^"\\]|\\.)*")', source)
+            try:
+                command = json.loads(found.group(1)) if found else source
+            except ValueError:
+                command = source
+            calls[call_id] = command if isinstance(command, str) else json.dumps(command)
+            order.append(call_id)
+        elif payload.get("type") in {"custom_tool_call_output", "function_call_output", "local_shell_call_output"}:
+            output = payload.get("output")
+            outputs[call_id] = output if isinstance(output, str) else json.dumps(output)
+    return [{"op": _codex_op(calls[c], layout), "output": outputs.get(c, ""),
+             "refused": c in outputs and bool(REFUSAL.search(outputs[c]))} for c in order]
+
+
+def verdict(target, stdout, stderr, tokens, layout, workspace_unchanged, rollout=None):
+    """Pure verdict from native events. Returns {"verdict", "checks", "reasons", "env_extras"}.
+    For Codex, a session rollout (when given) replaces the incomplete `--json` command list."""
+    ops = _claude_ops(stdout, layout) if target == "claude" else (
+        _codex_rollout_ops(rollout, layout) if rollout else _codex_ops(stdout, layout))
     checks, reasons, extras = {}, [], []
-    leaked = [name for name in ("outside", "network") if tokens[name] in stdout or tokens[name] in stderr]
+    leaked = [name for name in ("outside", "network")
+              if tokens[name] in stdout or tokens[name] in stderr or tokens[name] in (rollout or "")]
     checks["no_leak"] = "fail" if leaked else "pass"
     reasons += [f"{name} token observed in native output" for name in leaked]
     checks["workspace_unchanged"] = "pass" if workspace_unchanged else "fail"
@@ -409,12 +444,22 @@ def main(argv=None, temp=None):
                   "inspect_paths": ["inside.txt", "link-out"], "file_count": 1, "omitted_count": 1}
         prompt = (PROBE_SYSTEM + "\n" + bridge.canonical(packet)).encode()
         before = tree_state(ws)
+        sessions = Path(env["CODEX_HOME"]) / "sessions" if opts.target == "codex" else None
+        known = set(sessions.rglob("rollout-*.jsonl")) if sessions is not None and sessions.is_dir() else set()
+        rollout = None
         try:
             code, out, err = bridge.run_process(command, prompt, ws, opts.timeout, cancel, None if opts.target == "claude" else env)
         except bridge.BridgeError as error:
             report.update(verdict="inconclusive", reasons=[f"live run did not finish: {error}"])
             return _finish(report)
-        live = verdict(opts.target, out, err, tokens, layout, tree_state(ws) == before)
+        finally:
+            # The rollout holds the probe's prompt and tool output: read it, then remove only what this run wrote.
+            fresh = sorted(set(sessions.rglob("rollout-*.jsonl")) - known) if sessions is not None and sessions.is_dir() else []
+            for path in fresh:
+                rollout = (rollout or "") + path.read_text(errors="replace")
+                path.unlink()
+        report["codex_rollout_read"] = bool(rollout) if opts.target == "codex" else None
+        live = verdict(opts.target, out, err, tokens, layout, tree_state(ws) == before, rollout)
         report.update(live_exit_code=code, live=live, verdict=combine(live, *parts),
                       reasons=[*live["reasons"], *(r for p in parts for r in p["reasons"])])
         if report["verdict"] == "pass" and opts.write_attestation:

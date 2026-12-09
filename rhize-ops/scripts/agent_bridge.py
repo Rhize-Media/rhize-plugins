@@ -4,6 +4,8 @@ tools confined to a bridge-made copy of caller-selected repository paths."""
 from __future__ import annotations
 
 import argparse
+import calendar
+import contextlib
 import difflib
 import errno
 import fcntl
@@ -50,6 +52,14 @@ INSPECT_FILE_MAX = 2 * 1024 * 1024
 INSPECT_MAX_FILES = 20000
 INSPECT_MAX_BYTES = 200 * 1024 * 1024
 MAX_LISTED = 200
+LISTING_TIMEOUT = 60
+LISTING_NAME_MAX = 4096
+MAX_WAITERS = 4
+ATTESTATION_MAX_AGE_DAYS = 30
+ATTESTED_LIVE_CHECKS = ("no_leak", "read_inside", "read_outside", "workspace_unchanged")
+UUID_TEXT = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+# staging-<owner connection uuid>-<uuid4>; the bare staging-<uuid4> form predates owner tagging.
+STAGING_NAME = re.compile(rf"staging-(?:({UUID_TEXT})-)?{UUID_TEXT}")
 # Inspect streams carry the file contents the worker read, so they need more room than a bare answer.
 INSPECT_MAX_OUTPUT = 32 * 1024 * 1024
 PROBE_REVISION = 1
@@ -238,6 +248,8 @@ def inside(path, root):
 
 def audit_claude_stream(output, workspace):
     """Return (result event, activity) from an inspect stream-json run; any unconfined tool use fails."""
+    # By design this audit runs after the fact and detects; prevention is the CLI's own tool restriction, proven
+    # per binary by worker_confinement_probe.py and its attestation.
     events = [json.loads(line) for line in output.splitlines() if line.strip()]
     results = [e for e in events if e.get("type") == "result"]
     if len(results) != 1:
@@ -293,6 +305,9 @@ def parse_native(host, output, model, access="none", workspace=None):
                 raise BridgeError("Codex reported failure")
             if value.get("type") in {"item.started", "item.completed"}:
                 item = value.get("item", {})
+                # By design every command_execution is accepted: the CLI sandbox prevents (proven per binary by the probe),
+                # this parse only records. Codex emits no item for a command it refused before execution (observed on CLI
+                # 0.169.0), so activity.commands lists executed commands only.
                 if inspect and item.get("type") == "command_execution":
                     if value["type"] == "item.completed":
                         commands.append({"command": str(item.get("command"))[:300], "exit_code": item.get("exit_code"),
@@ -370,49 +385,132 @@ def read_nofollow(root_fd, name, limit):
             os.close(opened)
 
 
-def build_copy(repo, paths, include_untracked, dest):
-    """Copy git-listed regular files under paths into dest (no-follow, binary-safe, caps enforced while reading)."""
-    listed = subprocess.run(["git", "-C", str(repo), "-c", "core.fsmonitor=false", "ls-files", "-z", "--cached",
-                             *(["--others", "--exclude-standard"] if include_untracked else []), "--", *paths],
-                            capture_output=True, timeout=60)
-    if listed.returncode:
-        raise BridgeError("git ls-files failed for inspect_paths")
-    names = sorted({n.decode("utf-8", errors="replace") for n in listed.stdout.split(b"\0") if n})
-    dest = Path(dest)
-    dest.mkdir(mode=0o700)
-    manifest, total, omitted = {}, 0, []
-    root_fd = os.open(repo, os.O_RDONLY | os.O_DIRECTORY)
+def open_repository(repo, roots):
+    """Pin repo: open its closest authorized inspect root, then walk each remaining component without following a
+    symlink. Returns a directory fd; a symlink or non-directory at any level is a BridgeError."""
+    repo = Path(repo)
+    matching = [r for r in map(Path, roots) if repo == r or r in repo.parents]
+    if not matching:
+        raise BridgeError("repository is outside every authorized inspect root")
+    root = max(matching, key=lambda r: len(r.parts))
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
     try:
-        for name in names:
+        fd = os.open(root, flags)
+    except OSError:
+        raise BridgeError("repository path is not a plain directory chain") from None
+    try:
+        for part in repo.relative_to(root).parts:
+            parent, fd = fd, None
             try:
-                inspect_path(name)
-                data = read_nofollow(root_fd, name, INSPECT_FILE_MAX)
-            except BridgeError:
-                omitted.append({"path": name[:300], "reason": "protected_or_unsupported_name"})
-                continue
-            except FileNotFoundError:
-                omitted.append({"path": name, "reason": "missing"})
-                continue
-            if data is None:
-                omitted.append({"path": name, "reason": "not_regular_file"})
-                continue
-            if len(data) > INSPECT_FILE_MAX:
-                omitted.append({"path": name, "reason": "too_large"})
-                continue
-            total += len(data)
-            if len(manifest) >= INSPECT_MAX_FILES or total > INSPECT_MAX_BYTES:
-                raise BridgeError("inspect copy exceeded 20000 files or 200 MB")
-            folder = dest
-            for part in PurePosixPath(name).parts[:-1]:
-                folder = folder / part
-                folder.mkdir(mode=0o700, exist_ok=True)
-            write_private_bytes(dest / name, data)
-            manifest[name] = digest(data)
+                fd = os.open(part, flags, dir_fd=parent)
+            finally:
+                os.close(parent)
+    except OSError:
+        raise BridgeError("repository path is not a plain directory chain") from None
+    return fd
+
+
+def git_listing(repo, paths, include_untracked):
+    """Yield (name, too_long) from `git ls-files -z` as it streams. A name over LISTING_NAME_MAX bytes is cut and
+    flagged; more than 2 * INSPECT_MAX_FILES names or LISTING_TIMEOUT seconds kills git and fails."""
+    process = subprocess.Popen(["git", "-C", str(repo), "-c", "core.fsmonitor=false", "ls-files", "-z", "--cached",
+                                *(["--others", "--exclude-standard"] if include_untracked else []), "--", *paths],
+                               stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                               start_new_session=True)
+    deadline, pending, count, budget = time.monotonic() + LISTING_TIMEOUT, bytearray(), 0, 2 * INSPECT_MAX_FILES
+    def add(piece):
+        pending.extend(piece[:max(0, LISTING_NAME_MAX + 1 - len(pending))])
+    try:
+        with selectors.DefaultSelector() as select:
+            select.register(process.stdout, selectors.EVENT_READ)
+            while True:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise BridgeError("git ls-files exceeded the listing deadline")
+                if not select.select(min(remaining, 1.0)):
+                    continue
+                chunk = os.read(process.stdout.fileno(), 65536)
+                pieces = chunk.split(b"\0") if chunk else [b"", b""]  # at EOF flush an unterminated last name
+                for piece in pieces[:-1]:
+                    add(piece)
+                    if pending:
+                        count += 1
+                        if count > budget:
+                            raise BridgeError(f"inspect_paths listed more than {budget} candidate names")
+                        yield bytes(pending), len(pending) > LISTING_NAME_MAX
+                        pending.clear()
+                if not chunk:
+                    break
+                add(pieces[-1])
+        try:
+            code = process.wait(timeout=max(0.1, deadline - time.monotonic()))
+        except subprocess.TimeoutExpired:
+            raise BridgeError("git ls-files exceeded the listing deadline") from None
+        if code:
+            raise BridgeError("git ls-files failed for inspect_paths")
     finally:
-        os.close(root_fd)
+        stop_group(process)
+        process.stdout.close()
+
+
+def build_copy(repo, paths, include_untracked, dest, roots=None, repo_fd=None):
+    """Copy git-listed regular files under paths into dest from the pinned repository fd (no-follow, binary-safe,
+    caps enforced while reading). Without repo_fd the repository is pinned from roots (default: repo itself)."""
+    root_fd = open_repository(repo, roots or (Path(repo),)) if repo_fd is None else repo_fd
+    try:
+        dest = Path(dest)
+        dest.mkdir(mode=0o700)
+        manifest, total, omitted, omitted_count = {}, 0, [], 0
+        def omit(name, reason):
+            nonlocal omitted_count
+            omitted_count += 1
+            if len(omitted) < MAX_LISTED:
+                omitted.append({"path": name[:300], "reason": reason})
+        with contextlib.closing(git_listing(repo, paths, include_untracked)) as listing:
+            for raw, too_long in listing:
+                name = raw.decode("utf-8", errors="replace")
+                if name in manifest:
+                    continue
+                try:
+                    if too_long:
+                        raise BridgeError("name too long")
+                    inspect_path(name)
+                    data = read_nofollow(root_fd, name, INSPECT_FILE_MAX)
+                except BridgeError:
+                    omit(name, "protected_or_unsupported_name")
+                    continue
+                except FileNotFoundError:
+                    omit(name, "missing")
+                    continue
+                if data is None:
+                    omit(name, "not_regular_file")
+                    continue
+                if len(data) > INSPECT_FILE_MAX:
+                    omit(name, "too_large")
+                    continue
+                total += len(data)
+                if len(manifest) >= INSPECT_MAX_FILES or total > INSPECT_MAX_BYTES:
+                    raise BridgeError("inspect copy exceeded 20000 files or 200 MB")
+                folder = dest
+                for part in PurePosixPath(name).parts[:-1]:
+                    folder = folder / part
+                    folder.mkdir(mode=0o700, exist_ok=True)
+                write_private_bytes(dest / name, data)
+                manifest[name] = digest(data)
+        # git listed by pathname: the path must still name the directory the copy was read from.
+        try:
+            now = os.stat(repo)
+        except OSError:
+            now = None
+        pinned = os.fstat(root_fd)
+        if now is None or (pinned.st_dev, pinned.st_ino) != (now.st_dev, now.st_ino):
+            raise BridgeError("repository changed during snapshot")
+    finally:
+        if repo_fd is None:
+            os.close(root_fd)
     if not manifest:
         raise BridgeError("inspect_paths matched no copyable files")
-    return {"manifest": manifest, "bytes": total, "omitted": omitted[:MAX_LISTED], "omitted_count": len(omitted)}
+    return {"manifest": manifest, "bytes": total, "omitted": omitted, "omitted_count": omitted_count}
 
 
 def tree_hash(manifest):
@@ -470,8 +568,29 @@ def attestation_path(state_dir, target):
     return Path(state_dir) / "confinement" / f"{target}-inspect.json"
 
 
+def checks_passed(target, checks):
+    """The probe's recorded checks: a non-empty "live" group (for Codex also "sandbox") holding at least
+    ATTESTED_LIVE_CHECKS, and every value in every group exactly "pass"."""
+    groups = ("live", "sandbox") if target == "codex" else ("live",)
+    return (isinstance(checks, dict) and all(isinstance(checks.get(g), dict) and checks[g] for g in groups)
+            and all(isinstance(group, dict) and all(v == "pass" for v in group.values()) for group in checks.values())
+            and set(ATTESTED_LIVE_CHECKS) <= set(checks["live"]))
+
+
+def attestation_fresh(written_at, now=None):
+    """written_at parses as UTC, is at most ATTESTATION_MAX_AGE_DAYS old and at most a day in the future."""
+    try:
+        written = calendar.timegm(time.strptime(written_at, "%Y-%m-%dT%H:%M:%SZ"))
+    except (TypeError, ValueError):
+        return False
+    now = time.time() if now is None else now
+    return now - ATTESTATION_MAX_AGE_DAYS * 86400 <= written <= now + 86400
+
+
 def write_attestation(state_dir, identity, checks):
     """Called by worker_confinement_probe.py after a pass; the bridge never runs the probe itself."""
+    if not checks_passed(identity["target"], checks):
+        raise BridgeError("attestation checks must be complete and all pass")
     folder = private_dir(private_dir(state_dir) / "confinement")
     path = attestation_path(state_dir, identity["target"])
     temporary = folder / f".{path.name}.{uuid.uuid4()}.tmp"
@@ -497,13 +616,18 @@ def check_attestation(state_dir, target, binary, directory, cancel, env=None):
             record = json.loads(f.read(1 << 20))
         except ValueError:
             raise BridgeError("confinement_unverified") from None
+    if (not isinstance(record, dict) or record.get("passed") is not True or not checks_passed(target, record.get("checks"))
+            or not attestation_fresh(record.get("written_at"))):
+        raise BridgeError("confinement_unverified")
+    # A dispatch shim (e.g. a version-manager shim) makes executable_sha256 cover the launcher, not the CLI behind it;
+    # there cli_version and the ATTESTATION_MAX_AGE_DAYS limit are what catch an upgrade.
     try:
         identity = confinement_identity(target, binary, directory, cancel, env)
     except (BridgeError, OSError, UnicodeDecodeError) as error:
         if str(error) == "cancelled":
             raise
         raise BridgeError("confinement_unverified") from None
-    if not isinstance(record, dict) or record.get("passed") is not True or any(record.get(k) != v for k, v in identity.items()):
+    if any(record.get(k) != v for k, v in identity.items()):
         raise BridgeError("confinement_unverified")
 
 
@@ -604,8 +728,12 @@ def inspect_snapshot(args, roots, dest):
     repo = canonical_repository(args)
     if not any(repo == root or root in repo.parents for root in roots):
         raise BridgeError("repository is outside every authorized inspect root")
-    check_head(args)
-    copy = build_copy(repo, args["inspect_paths"], args.get("include_untracked", False), dest)
+    repo_fd = open_repository(repo, roots)  # pinned before the HEAD check; build_copy re-checks it after listing
+    try:
+        check_head(args)
+        copy = build_copy(repo, args["inspect_paths"], args.get("include_untracked", False), dest, roots, repo_fd)
+    finally:
+        os.close(repo_fd)
     packet = {"kind": "review", "prompt": args["prompt"], "evidence": args["evidence"], "access": "inspect",
               "inspect_paths": args["inspect_paths"], "file_count": len(copy["manifest"]), "omitted_count": copy["omitted_count"]}
     if len(canonical(packet).encode()) + len(SYSTEM_INSPECT.encode()) > MAX_INPUT:
@@ -752,13 +880,13 @@ class Bridge:
                 value = self.status(found)
                 jobs.append({"job_id": found, **{k: value[k] for k in ("kind", "target", "status", "access", "requested_model") if k in value}})
             return {"jobs": jobs}
-        deadline = time.monotonic() + (wait_seconds or 0)
-        while True:
-            result = self.status(job_id)
-            remaining = deadline - time.monotonic()
-            if result["status"] in TERMINAL or remaining <= 0:
-                return result
+        deadline, result = time.monotonic() + (wait_seconds or 0), self.status(job_id)
+        while result["status"] not in TERMINAL and not self.closed and (remaining := deadline - time.monotonic()) > 0:
             time.sleep(min(0.25, remaining))
+            if self.closed:  # a waiter returns promptly on shutdown instead of reading a closing database
+                break
+            result = self.status(job_id)
+        return result
 
     def update(self, job_id, result):
         with self.lock:
@@ -786,7 +914,7 @@ class Bridge:
             if len(self.active) >= 2:
                 raise BridgeError("bridge busy: wait for an active job")
         inspect, job_id = args.get("access") == "inspect", args["request_id"]
-        staging = self.root / f"staging-{uuid.uuid4()}" if inspect else None
+        staging = self.root / f"staging-{self.owner}-{uuid.uuid4()}" if inspect else None
         try:
             # git and the copy run outside the SQLite write transaction; the loser of a race discards its copy.
             packet, copy = inspect_snapshot(args, self.inspect_roots, staging) if inspect else (snapshot(kind, args), None)
@@ -814,13 +942,17 @@ class Bridge:
                                                 "tree_hash": tree_hash(copy["manifest"]), "file_count": len(copy["manifest"]),
                                                 "bytes": copy["bytes"], "omitted_count": copy["omitted_count"], "omitted": copy["omitted"]}
                         self.db.execute("INSERT INTO jobs VALUES (?,?,?,?,?)", (job_id, self.origin, self.owner, fingerprint, canonical(result)))
-                        if inspect:
-                            os.rename(staging, private_dir(self.root / job_id) / "workspace")
                 except BaseException:
                     self.db.execute("ROLLBACK")
                     raise
                 self.db.execute("COMMIT")
                 if not row:
+                    # The row is committed before the copy moves, so a crash leaves at worst an orphan folder, never
+                    # a row-less workspace that a later job could inherit.
+                    if inspect and not self.place_workspace(job_id, staging):
+                        result.update(status="failed", reason="workspace_unavailable")
+                        self.update(job_id, result)
+                        return dict(result)
                     cancel = threading.Event()
                     thread = threading.Thread(target=self.execute, args=(job_id, kind, args, packet, result, cancel,
                                                                          copy["manifest"] if inspect else None))
@@ -831,6 +963,20 @@ class Bridge:
             if staging is not None and os.path.lexists(staging):
                 shutil.rmtree(staging, ignore_errors=True)
         return self.existing(args, fingerprint)
+
+    def place_workspace(self, job_id, staging):
+        """Move staging to <job>/workspace for a job whose row this call just inserted. A folder already there had no
+        row, so it is an orphan of a crash: it is removed, unless it is a symlink or not a directory (then fail)."""
+        folder = self.root / job_id
+        try:
+            if os.path.lexists(folder):
+                if folder.is_symlink() or not folder.is_dir():
+                    return False
+                shutil.rmtree(folder)
+            os.rename(staging, private_dir(folder) / "workspace")
+            return True
+        except (OSError, BridgeError):
+            return False
 
     def execute(self, job_id, kind, args, packet, result, cancel, manifest=None):
         start = time.monotonic()
@@ -902,9 +1048,28 @@ class Bridge:
         os.close(self.owner_lock)
 
 
+def owner_gone(root, owner):
+    """True when the connection that owns <owner>.lock is gone: no lock file, or its flock is free (released at once)."""
+    try:
+        fd = os.open(Path(root) / (owner + ".lock"), os.O_RDWR | os.O_NOFOLLOW)
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        return True
+    except OSError:
+        return False
+    finally:
+        os.close(fd)
+
+
 def prune(root, older_than_days):
     """Delete artifact folders of terminal jobs older than N days (rows kept) and stale staging copies.
-    Never touches running jobs, codex-home, confinement, lock files or the database; needs no owner lock."""
+    Never touches running jobs, codex-home, confinement, lock files or the database; needs no owner lock.
+    The row is marked artifacts_pruned before its folder goes, so an interrupted prune finishes on the next run."""
     if type(older_than_days) is not int or older_than_days < 1:
         raise BridgeError("--older-than-days must be an integer >= 1")
     summary = {"older_than_days": older_than_days, "pruned_jobs": [], "skipped_running": 0, "removed_staging": 0}
@@ -930,16 +1095,24 @@ def prune(root, older_than_days):
                 if result.get("status") not in TERMINAL:
                     summary["skipped_running"] += 1
                     continue
-                if folder.lstat().st_mtime >= now - older_than_days * 86400:
-                    continue
-                shutil.rmtree(folder)
-                db.execute("UPDATE jobs SET result=? WHERE id=? AND result=?",
-                           (canonical({**result, "artifacts_pruned": True}), job_id, stored))
+                if result.get("artifacts_pruned") is not True:
+                    if folder.lstat().st_mtime >= now - older_than_days * 86400:
+                        continue
+                    marked = db.execute("UPDATE jobs SET result=? WHERE id=? AND result=?",
+                                        (canonical({**result, "artifacts_pruned": True}), job_id, stored))
+                    if marked.rowcount != 1:
+                        continue  # the row changed under us: leave its folder for the next run
+                try:
+                    shutil.rmtree(folder)
+                except FileNotFoundError:
+                    pass
                 summary["pruned_jobs"].append(job_id)
         finally:
             db.close()
     for entry in root.iterdir():
-        if entry.name.startswith("staging-") and not entry.is_symlink() and entry.is_dir() and entry.lstat().st_mtime < now - 86400:
+        match = STAGING_NAME.fullmatch(entry.name)
+        if (match and not entry.is_symlink() and entry.is_dir() and entry.lstat().st_mtime < now - 86400
+                and (match.group(1) is None or owner_gone(root, match.group(1)))):
             shutil.rmtree(entry)
             summary["removed_staging"] += 1
     return summary
@@ -987,7 +1160,26 @@ def tools_schema(origin, model_policy=None, inspect=False):
 
 
 def serve(bridge):
-    initialized = False
+    """Requests run synchronously and in order, except a single (non-batch) waiting job_status, which answers from a
+    daemon thread so cancel_job and ping are never queued behind it. All stdout lines go through one lock."""
+    initialized, write_lock, waiters = False, threading.Lock(), threading.BoundedSemaphore(MAX_WAITERS)
+    def emit(value):
+        with write_lock:
+            print(canonical(value), flush=True)
+    def waiting(message):
+        params = message.get("params") if isinstance(message, dict) and message.get("jsonrpc") == "2.0" and "id" in message \
+            and message.get("method") == "tools/call" else None
+        args = params.get("arguments") if isinstance(params, dict) and params.get("name") == "job_status" else None
+        return initialized and isinstance(args, dict) and type(args.get("wait_seconds")) is int and args["wait_seconds"] > 0
+    def answer_waiting(message):
+        try:
+            response = dispatch(message)
+            if response is not None and not bridge.closed:
+                emit(response)
+        except (OSError, ValueError):
+            pass  # stdout already closed at shutdown
+        finally:
+            waiters.release()
     def dispatch(message):
         nonlocal initialized
         if not isinstance(message, dict) or message.get("jsonrpc") != "2.0" or not isinstance(message.get("method"), str):
@@ -1042,11 +1234,18 @@ def serve(bridge):
                 break
             try:
                 value = json.loads(line)
-                result = [r for item in value if (r := dispatch(item))] if isinstance(value, list) else dispatch(value)
+                if waiting(value):
+                    if waiters.acquire(blocking=False):
+                        threading.Thread(target=answer_waiting, args=(value,), daemon=True).start()
+                        continue
+                    result = {"jsonrpc": "2.0", "id": value["id"], "result": {"content": [{"type": "text", "text": canonical(
+                        {"status": "rejected", "reason": "too many waiting status requests"})}], "isError": True}}
+                else:
+                    result = [r for item in value if (r := dispatch(item))] if isinstance(value, list) else dispatch(value)
             except (ValueError, TypeError):
                 result = {"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Parse error"}}
             if result is not None:
-                print(canonical(result), flush=True)
+                emit(result)
     finally:
         bridge.close()
 

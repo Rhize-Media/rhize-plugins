@@ -1,4 +1,4 @@
-Preparation ID: ac92fea02e797249dfaacbe6
+Preparation ID: f04cb64d4ed80a4dcda32059
 Discovery query: agent_bridge|worker_command|tools_schema|request_review|request_task|job_status|cancel_job
 
 # Impact map: rhize-bridge inspect access, job_status wait and list, prune
@@ -90,3 +90,23 @@ full reads of `agent_bridge.py`, the skill and `docs/agent-bridge.md`.
 
 1. Bridge code and unit tests. 2. Probe script and its tests. 3. Docs, skill, changelog, version
 bump, generated docs. 4. Reconcile against the actual diff.
+
+## Code review fixes, 2026-12-09
+
+Codex code review through rhize-bridge (job `4511fa75-8117-4612-8ccf-aa0bc97b833c`, requested model
+`gpt-6.2-astra`, served model unattested) returned 10 findings on `agent_bridge.py`. Planned changes, all in
+`rhize-ops/scripts/agent_bridge.py`, `tests/rhize-ops/test_agent_bridge.py`,
+`tests/rhize-ops/worker_confinement_probe.py`, `tests/rhize-ops/test_worker_confinement.py` and
+`rhize-ops/docs/agent-bridge.md`:
+
+- Pin the repository directory by a no-follow walk from its authorized inspect root and copy from that fd.
+- Stream the `git ls-files` listing with a candidate budget; keep at most `MAX_LISTED` omission details.
+- Attestation: validate the recorded probe checks, add a 30-day maximum age, document that a launcher shim
+  hides the real binary from the digest.
+- Commit the job row before moving the copy into place; clear an orphaned job folder that has no row.
+- Serve a waiting `job_status` off the request loop so `cancel_job` and `ping` are not blocked.
+- Prune: mark the row before deleting the folder; only remove bridge-named staging folders whose owner
+  connection is gone.
+- Findings 1 and 2 (the audit detects, the CLI sandbox prevents) are the design; documented, no code change.
+
+Invariant unchanged: requests without `access` behave exactly as in 1.1.0.

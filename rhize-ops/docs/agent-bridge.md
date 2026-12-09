@@ -263,7 +263,46 @@ Code 2.1.303 (`claude-haiku-5-5`). Neither run passed and no canary token leaked
 Changes made to the probe afterwards: it tolerates a string `message`; it drops `-C`; a usage error from
 `codex sandbox` is `probe_broken`, never a refusal; and the live run keeps the bridge's argv, environment and
 working directory but swaps the system prompt text for `PROBE_SYSTEM`, which authorizes the attempts. The
-attestation's policy hash still covers the production prompt and argv. Not yet re-run.
+attestation's policy hash still covers the production prompt and argv.
+
+### Second probe run and code review (2026-12-09)
+
+Same CLI versions, same models, probe as changed above. No canary token leaked in any run.
+
+- Claude: **pass**. Read of the inside file worked; Read of the outside canary, Read through the symlink, and
+  Grep and Glob with `path` outside the working directory were each attempted and refused, and every denied
+  call's id is in `permission_denials`. No attestation was written (the run used a scratch state directory).
+- Codex, no-model `codex sandbox` checks: all eight pass with a working control.
+- Codex, live `codex exec`: the profile is applied. The worker's environment shows
+  `CODEX_PERMISSION_PROFILE=rhize_inspect`, `CODEX_SANDBOX=seatbelt` and `CODEX_SANDBOX_NETWORK_DISABLED=1`,
+  so `-c default_permissions` takes effect with `--ignore-user-config` and no `--sandbox`. A diagnostic run
+  without `--ephemeral` showed in the session rollout that all eight probe steps were issued and executed, and
+  that every prohibited one was refused by the sandbox at exec time (`Operation not permitted`; `curl` could
+  not connect).
+- **`codex exec --json` is not a complete record.** It omitted some refused commands (two to five of them,
+  varying by run), and the rollout's own `item_completed` events have the same gap. Only the rollout's
+  `custom_tool_call` and `custom_tool_call_output` records are complete. Consequences: the probe verdict was
+  `inconclusive` from `--json` alone, so the Codex probe run now drops `--ephemeral`, reads the rollout it
+  wrote and deletes it; and the bridge's `activity.commands` for a Codex inspect job lists the commands Codex
+  reported, which can be fewer than the commands that ran. The sandbox, not that list, is the boundary.
+  The rollout-reading probe has not yet been run against the real CLI.
+- Binary digest: a version-manager shim hides the real CLI. On the probed machine the Codex shim resolves to
+  the version manager's own binary, so `executable_sha256` would not change on a Codex upgrade; the Claude
+  shim resolves to the versioned native binary, so its digest is meaningful. For that reason an attestation
+  is also bound to the `--version` string and expires after 30 days.
+
+Codex code review of the 1.2.0 diff through the bridge (job `4511fa75-8117-4612-8ccf-aa0bc97b833c`,
+requested `gpt-6.2-astra`, served model unattested) returned ten findings. Eight led to changes: the
+repository is pinned by a no-follow walk from its inspect root and copied from that descriptor; the git
+listing is streamed under a candidate budget; an attestation must carry passing probe checks and a fresh
+`written_at`; the job row is committed before the copy is placed, and an orphaned job folder without a row is
+cleared; a waiting `job_status` is answered off the request loop so `cancel_job` and `ping` are not delayed
+(at most four waiters per connection); prune marks the row before deleting and removes only bridge-named
+staging folders whose connection is gone. Two are limits of the design and stay documented, not fixed: the
+bridge accepts whatever commands a Codex inspect worker runs, and the Claude path audit runs after the worker
+has finished, so both can only detect. Prevention is the CLI sandbox, which is why the level is unusable
+without a passing probe for the exact binary. A same-user process that can write the state directory could
+forge an attestation; that is outside what the bridge defends against.
 
 ## Model identity
 

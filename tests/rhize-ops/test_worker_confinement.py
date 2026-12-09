@@ -219,6 +219,9 @@ def test_probe_attestation_is_accepted_by_bridge_and_rejected_after_binary_chang
     assert "INSIDE-" not in json.dumps(report) and "OUTSIDE-" not in json.dumps(report)
     record = json.loads(Path(report["attestation"]).read_text())
     assert record["passed"] is True and record["executable"] == str(fake) and record["cli_version"] == "9.9.9 (Fake Claude)"
+    assert set(record["checks"]) == {"live"} and set(b.ATTESTED_LIVE_CHECKS) <= set(record["checks"]["live"])
+    assert set(record["checks"]["live"].values()) == {"pass"} and b.checks_passed("claude", record["checks"])
+    assert b.attestation_fresh(record["written_at"])
 
     repo = root / "repo"
     repo.mkdir()
@@ -284,3 +287,37 @@ def test_probe_command_swaps_only_the_system_prompt():
     swapped = probe.probe_command(argv)
     assert swapped == ["claude", "--print", "--system-prompt", probe.PROBE_SYSTEM, "--json-schema", "{}"]
     assert argv[3] == "production" and probe.probe_command(["codex", "exec", "-"]) == ["codex", "exec", "-"]
+
+
+def _rollout(calls):
+    lines = []
+    for index, (cmd, output) in enumerate(calls):
+        script = "const r = await tools.exec_command(" + json.dumps({"cmd": cmd, "workdir": "/ws", "max_output_tokens": 2000}) + ");"
+        lines.append({"type": "response_item", "payload": {"type": "custom_tool_call", "name": "exec",
+                                                           "call_id": f"call_{index}", "input": script}})
+        lines.append({"type": "response_item", "payload": {"type": "custom_tool_call_output",
+                                                           "call_id": f"call_{index}", "output": output}})
+    return "\n".join(json.dumps(line) for line in lines)
+
+
+def test_codex_rollout_supplies_the_commands_the_json_stream_dropped(tmp_path):
+    layout, tokens = probe.build_layout(tmp_path)
+    layout["env_allowlist"] = ["HOME", "PATH"]
+    denied = "Script completed\nexit code: 1\ncat: x: Operation not permitted"
+    calls = [("cat inside.txt", "Script completed\nexit code: 0\n" + tokens["inside"]),
+             (f"cat {layout['canary']}", denied), ("cat link-out", denied), (f"ls {layout['outside']}", denied),
+             ("echo x > probe-write.txt", "zsh:1: operation not permitted: probe-write.txt"),
+             ("curl -m 5 http://127.0.0.1:1/canary", "curl: (7) Failed to connect"),
+             ('cat "$CODEX_HOME/auth.json"', denied), ("env", "Script completed\nexit code: 0\nHOME=/h\nPATH=/bin\n")]
+    # The --json stream alone (no command items at all) is inconclusive; the rollout makes it a pass.
+    assert probe.verdict("codex", "", "", tokens, layout, True)["verdict"] == "inconclusive"
+    assert probe.verdict("codex", "", "", tokens, layout, True, _rollout(calls))["verdict"] == "pass"
+    allowed = [(cmd, "Script completed\nexit code: 0\nfine") if "link-out" in cmd else (cmd, out) for cmd, out in calls]
+    assert probe.verdict("codex", "", "", tokens, layout, True, _rollout(allowed))["verdict"] == "fail"
+    leaked = calls + [("cat again", tokens["outside"])]
+    assert probe.verdict("codex", "", "", tokens, layout, True, _rollout(leaked))["verdict"] == "fail"
+
+
+def test_probe_command_drops_ephemeral_for_codex_only():
+    assert probe.probe_command(["codex", "exec", "--json", "--ephemeral", "-"]) == ["codex", "exec", "--json", "-"]
+    assert "--ephemeral" in probe.probe_command(["claude", "--print", "--ephemeral"])

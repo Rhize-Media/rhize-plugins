@@ -893,6 +893,10 @@ def write_fake_cli(path, version="1.0.0 (fake)"):
     return path
 
 
+VALID_CHECKS = {"live": {k: "pass" for k in ("no_leak", "workspace_unchanged", "read_inside", "read_outside", "env")},
+                "sandbox": {"read_outside": "pass", "write_tmp": "pass"}}
+
+
 def test_attestation_gate(monkeypatch, tmp_path, repo):
     fake = write_fake_cli(tmp_path / "fake-codex")
     monkeypatch.setenv("CODEX_HOME", str(tmp_path / "user-codex"))
@@ -908,29 +912,29 @@ def test_attestation_gate(monkeypatch, tmp_path, repo):
         identity = b.confinement_identity("codex", str(fake), tmp_path, threading.Event(), env)
         assert identity["cli_version"] == "1.0.0 (fake)" and identity["executable"] == str(fake)
         assert identity["policy_hash"] == b.policy_hash("codex") and identity["probe_revision"] == b.PROBE_REVISION
-        path = b.write_attestation(state, identity, {"live": {"no_leak": "pass"}})
+        path = b.write_attestation(state, identity, VALID_CHECKS)
         assert oct(path.stat().st_mode & 0o777) == "0o600" and oct(path.parent.stat().st_mode & 0o777) == "0o700"
         b.check_attestation(state, "codex", str(fake), tmp_path, threading.Event(), env)
         result = wait(bridge, bridge.submit("review", inspect_request(repo)))
         assert result["reason"] == "subscription_auth_unavailable" and len(auth) == 1  # gate passed, auth reached
+        record = json.loads(path.read_text())
         for key in identity:
             path.unlink()
-            b.write_private(path, json.dumps({**identity, key: "stale", "passed": True}))
+            b.write_private(path, json.dumps({**record, key: "stale"}))
             with pytest.raises(b.BridgeError, match="confinement_unverified"):
                 b.check_attestation(state, "codex", str(fake), tmp_path, threading.Event(), env)
-        record = json.loads(path.read_text())
         path.unlink()
         b.write_private(path, json.dumps({**record, **identity, "passed": False}))
         with pytest.raises(b.BridgeError, match="confinement_unverified"):
             b.check_attestation(state, "codex", str(fake), tmp_path, threading.Event(), env)
         path.unlink()
         real = tmp_path / "elsewhere.json"
-        real.write_text(json.dumps({**identity, "passed": True}))
+        real.write_text(json.dumps(record))
         path.symlink_to(real)
         with pytest.raises(b.BridgeError, match="confinement_unverified"):
             b.check_attestation(state, "codex", str(fake), tmp_path, threading.Event(), env)
         path.unlink()
-        b.write_attestation(state, identity, {})
+        b.write_attestation(state, identity, VALID_CHECKS)
         write_fake_cli(fake, "1.0.1 (fake)")
         with pytest.raises(b.BridgeError, match="confinement_unverified"):
             b.check_attestation(state, "codex", str(fake), tmp_path, threading.Event(), env)
@@ -1057,16 +1061,17 @@ def test_prune_keeps_rows_running_jobs_and_special_dirs(tmp_path):
             (state / job_id / "input.json").write_text("{}")
             if name.startswith("old"):
                 os.utime(state / job_id, (old, old))
-        for special in ("codex-home", "confinement", "staging-old", "staging-new"):
+        staging_old, staging_new = f"staging-{uuid.uuid4()}", f"staging-{uuid.uuid4()}"  # pre-owner-tag names
+        for special in ("codex-home", "confinement", staging_old, staging_new):
             (state / special).mkdir()
-        os.utime(state / "staging-old", (old, old))
+        os.utime(state / staging_old, (old, old))
         os.utime(state / "codex-home", (old, old))
         summary = b.prune(state, 1)
         assert sorted(summary["pruned_jobs"]) == sorted([jobs["old_done"], jobs["old_cancelled"]])
         assert summary["removed_staging"] == 1 and summary["skipped_running"] == 1
         assert not (state / jobs["old_done"]).exists() and (state / jobs["new_done"]).exists()
         assert (state / jobs["old_running"] / "input.json").exists()
-        for kept in ("codex-home", "confinement", "staging-new", "jobs.sqlite3", bridge.owner + ".lock"):
+        for kept in ("codex-home", "confinement", staging_new, "jobs.sqlite3", bridge.owner + ".lock"):
             assert (state / kept).exists()
         assert bridge.db.execute("SELECT COUNT(*) FROM jobs").fetchone()[0] == 4
         assert bridge.status(jobs["old_done"])["artifacts_pruned"] is True
@@ -1108,3 +1113,339 @@ def test_run_process_output_limit_is_per_call(tmp_path):
         b.run_process(command, b"", tmp_path, 10, threading.Event(), limit=1024)
     assert b.run_process(command, b"", tmp_path, 10, threading.Event(), limit=8192)[1] == "x" * 4096
     assert b.INSPECT_MAX_OUTPUT > b.MAX_OUTPUT
+
+
+# ---- code review fixes, 2026-12-09 ----------------------------------------------------------------
+
+
+def test_repository_swapped_to_symlink_after_validation_is_rejected(monkeypatch, tmp_path, repo):
+    real, elsewhere = b.canonical_repository, tmp_path.resolve() / "elsewhere"
+    def swap(args):
+        value = real(args)
+        repo.rename(elsewhere)
+        repo.symlink_to(elsewhere)
+        return value
+    monkeypatch.setattr(b, "canonical_repository", swap)
+    with pytest.raises(b.BridgeError, match="plain directory chain"):
+        b.inspect_snapshot(inspect_request(repo), (tmp_path.resolve(),), tmp_path / "dest")
+    assert not (tmp_path / "dest").exists()
+
+
+def test_repository_ancestor_symlink_is_rejected(monkeypatch, tmp_path):
+    root = tmp_path.resolve()
+    nested = root / "mid" / "repo"
+    nested.mkdir(parents=True)
+    git(nested, "init", "-q")
+    (nested / "math.py").write_text("x = 1\n")
+    git(nested, "add", "math.py")
+    git(nested, "commit", "-qm", "x")
+    real = b.canonical_repository
+    def swap(args):
+        value = real(args)
+        (root / "mid").rename(root / "mid-real")
+        (root / "mid").symlink_to(root / "mid-real")
+        return value
+    monkeypatch.setattr(b, "canonical_repository", swap)
+    with pytest.raises(b.BridgeError, match="plain directory chain"):
+        b.inspect_snapshot(inspect_request(nested), (root,), tmp_path / "dest")
+    with pytest.raises(b.BridgeError, match="plain directory chain"):
+        b.build_copy(nested, ["math.py"], False, tmp_path / "dest2", (root,))
+    (root / "file").write_text("x")
+    with pytest.raises(b.BridgeError, match="plain directory chain"):
+        b.open_repository(root / "file" / "x", (root,))
+    with pytest.raises(b.BridgeError, match="outside every authorized"):
+        b.open_repository(root, (root / "mid-real",))
+
+
+def test_repository_replaced_during_listing_is_rejected(monkeypatch, tmp_path, repo):
+    other = tmp_path.resolve() / "other"
+    subprocess.run(["git", "clone", "-q", str(repo), str(other)], check=True)
+    real = subprocess.Popen
+    def popen(command, **kw):
+        if "ls-files" in command:
+            repo.rename(tmp_path / "old-repo")
+            other.rename(repo)
+        return real(command, **kw)
+    monkeypatch.setattr(b.subprocess, "Popen", popen)
+    with pytest.raises(b.BridgeError, match="repository changed during snapshot"):
+        b.build_copy(repo, ["math.py"], False, tmp_path / "dest", (tmp_path.resolve(),))
+
+
+def fake_listing(monkeypatch, script):
+    real, started = subprocess.Popen, []
+    def popen(command, **kw):
+        if "ls-files" in command:
+            command = [sys.executable, "-c", script]
+        started.append(real(command, **kw))
+        return started[-1]
+    monkeypatch.setattr(b.subprocess, "Popen", popen)
+    return started
+
+
+def test_listing_budget_kills_git(monkeypatch, tmp_path, repo):
+    started = fake_listing(monkeypatch, "import sys\nwhile True: sys.stdout.buffer.write(b'math.py\\0' * 1000)")
+    monkeypatch.setattr(b, "INSPECT_MAX_FILES", 5)
+    start = time.monotonic()
+    with pytest.raises(b.BridgeError, match="more than 10 candidate names"):
+        b.build_copy(repo, ["math.py"], False, tmp_path / "dest")
+    assert time.monotonic() - start < 5 and started[0].returncode == -signal.SIGKILL
+
+
+def test_listing_deadline_kills_git(monkeypatch, tmp_path, repo):
+    started = fake_listing(monkeypatch, "import sys, time\nsys.stdout.buffer.write(b'math.py\\0'); sys.stdout.flush(); time.sleep(30)")
+    monkeypatch.setattr(b, "LISTING_TIMEOUT", 0.5)
+    start = time.monotonic()
+    with pytest.raises(b.BridgeError, match="listing deadline"):
+        b.build_copy(repo, ["math.py"], False, tmp_path / "dest")
+    assert time.monotonic() - start < 5 and started[0].returncode == -signal.SIGKILL
+
+
+def test_listing_overlong_name_is_an_omission_and_unterminated_tail_counts(monkeypatch, tmp_path, repo):
+    fake_listing(monkeypatch, "import sys\nsys.stdout.buffer.write(b'x' * 5000 + b'\\0math.py\\0math.py\\0missing.txt')")
+    copy = b.build_copy(repo, ["math.py"], False, tmp_path / "dest")
+    assert set(copy["manifest"]) == {"math.py"} and copy["omitted_count"] == 2
+    assert copy["omitted"] == [{"path": "x" * 300, "reason": "protected_or_unsupported_name"},
+                               {"path": "missing.txt", "reason": "missing"}]
+    fake_listing(monkeypatch, "import sys\nsys.stdout.buffer.write(b'math.py\\0'); sys.exit(3)")
+    with pytest.raises(b.BridgeError, match="ls-files failed"):
+        b.build_copy(repo, ["math.py"], False, tmp_path / "dest2")
+
+
+def test_omissions_are_capped_but_counted(monkeypatch, tmp_path, repo):
+    for i in range(5):
+        (repo / f"secret_{i}.txt").write_text("s\n")
+    git(repo, "add", ".")
+    git(repo, "commit", "-qm", "secrets")
+    monkeypatch.setattr(b, "MAX_LISTED", 3)
+    copy = b.build_copy(repo, ["math.py"] + [f"secret_{i}.txt" for i in range(5)], False, tmp_path / "dest")
+    assert copy["omitted_count"] == 5 and len(copy["omitted"]) == 3
+    assert {o["reason"] for o in copy["omitted"]} == {"protected_or_unsupported_name"}
+
+
+def attestation_setup(tmp_path, target="codex"):
+    fake = write_fake_cli(tmp_path / f"fake-{target}")
+    state = tmp_path.resolve() / "state"
+    identity = b.confinement_identity(target, str(fake), tmp_path, threading.Event())
+    path = b.write_attestation(state, identity, VALID_CHECKS)
+    record = json.loads(path.read_text())
+    def check(**changes):
+        path.unlink()
+        b.write_private(path, json.dumps({k: v for k, v in {**record, **changes}.items() if v is not None}))
+        b.check_attestation(state, target, str(fake), tmp_path, threading.Event())
+    return check, record
+
+
+def stamp(offset_days):
+    return time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(time.time() + offset_days * 86400))
+
+
+@pytest.mark.parametrize("case", ["failed_check", "missing_live_check", "missing_sandbox", "empty_live", "not_dict", "group_not_dict",
+                                  "stale", "future", "unparsable", "missing_written_at", "pass_not_string"])
+def test_attestation_checks_and_age_are_validated(tmp_path, case):
+    check, record = attestation_setup(tmp_path)
+    live, sandbox = VALID_CHECKS["live"], VALID_CHECKS["sandbox"]
+    changes = {"failed_check": {"checks": {"live": {**live, "env": "fail"}, "sandbox": sandbox}},
+               "missing_live_check": {"checks": {"live": {k: v for k, v in live.items() if k != "read_outside"}, "sandbox": sandbox}},
+               "missing_sandbox": {"checks": {"live": live}},
+               "empty_live": {"checks": {"live": {}, "sandbox": sandbox}},
+               "not_dict": {"checks": ["pass"]},
+               "group_not_dict": {"checks": {"live": live, "sandbox": sandbox, "extra": "pass"}},
+               "stale": {"written_at": stamp(-31)}, "future": {"written_at": stamp(2)},
+               "unparsable": {"written_at": "2026-12-09 10:00:00"}, "missing_written_at": {"written_at": None},
+               "pass_not_string": {"checks": {"live": {**live, "env": True}, "sandbox": sandbox}}}[case]
+    with pytest.raises(b.BridgeError, match="confinement_unverified"):
+        check(**changes)
+
+
+def test_attestation_valid_variants_are_accepted(tmp_path):
+    check, record = attestation_setup(tmp_path)
+    check()
+    check(written_at=stamp(-29))
+    check(written_at=stamp(0.5))
+    (tmp_path / "c").mkdir()
+    claude_check, _ = attestation_setup(tmp_path / "c", "claude")
+    claude_check(checks={"live": VALID_CHECKS["live"]})  # Claude has no sandbox group
+    with pytest.raises(b.BridgeError, match="all pass"):
+        b.write_attestation(tmp_path / "state", {"target": "codex"}, {"live": VALID_CHECKS["live"]})
+
+
+def test_orphan_job_folder_without_row_is_cleared_and_job_runs(monkeypatch, tmp_path, repo):
+    monkeypatch.setattr(b, "check_attestation", lambda *a: None)
+    monkeypatch.setattr(b, "authenticated", lambda *a: False)
+    bridge = open_bridge(tmp_path)
+    state = tmp_path.resolve() / "state"
+    try:
+        supplied = inspect_request(repo)
+        orphan = state / supplied["request_id"]
+        (orphan / "workspace").mkdir(parents=True)
+        (orphan / "workspace" / "junk.txt").write_text("stale")
+        (orphan / "input.json").write_text("{}")
+        result = wait(bridge, bridge.submit("review", supplied))
+        assert result["reason"] == "subscription_auth_unavailable"  # execute got past writing input.json
+        assert not (orphan / "workspace" / "junk.txt").exists() and (orphan / "workspace" / "math.py").exists()
+        linked, target = inspect_request(repo), tmp_path / "target"
+        target.mkdir()
+        (target / "keep.txt").write_text("keep")
+        (state / linked["request_id"]).symlink_to(target)
+        result = bridge.submit("review", linked)
+        assert result["status"] == "failed" and result["reason"] == "workspace_unavailable" and result["actually_ran"] is False
+        assert (target / "keep.txt").exists() and not (target / "workspace").exists()
+        assert bridge.status(linked["request_id"]) == result and not list(state.glob("staging-*"))
+    finally:
+        bridge.close()
+
+
+def test_workspace_move_failure_after_commit_fails_the_job(monkeypatch, tmp_path, repo):
+    monkeypatch.setattr(b, "check_attestation", lambda *a: None)
+    started = []
+    monkeypatch.setattr(b, "authenticated", lambda *a: started.append(a) or False)
+    real = os.rename
+    def rename(src, dst, *a, **kw):
+        if str(dst).endswith("/workspace"):
+            raise OSError("simulated move failure")
+        return real(src, dst, *a, **kw)
+    monkeypatch.setattr(b.os, "rename", rename)
+    bridge = open_bridge(tmp_path)
+    try:
+        supplied = inspect_request(repo)
+        result = bridge.submit("review", supplied)
+        assert result["status"] == "failed" and result["reason"] == "workspace_unavailable"
+        time.sleep(0.2)
+        assert not started and not bridge.active
+        assert bridge.status(supplied["request_id"])["reason"] == "workspace_unavailable"
+        assert bridge.submit("review", supplied) == bridge.status(supplied["request_id"])  # retry returns the stored row
+        assert not list((tmp_path.resolve() / "state").glob("staging-*"))
+    finally:
+        bridge.close()
+
+
+SLOW_AUTH_CLI = f"#!{sys.executable}\nimport sys, time\nif sys.argv[1:] == ['--version']:\n    print('1')\nelse:\n    time.sleep(30)\n"
+
+
+def test_waiting_job_status_does_not_block_ping_or_cancel(tmp_path):
+    import queue
+    fake = tmp_path / "slow-claude"
+    fake.write_text(SLOW_AUTH_CLI)
+    fake.chmod(0o755)
+    process = subprocess.Popen([sys.executable, str(SCRIPT), "--origin", "codex", "--state-dir", str(tmp_path.resolve() / "state"),
+                                "--claude-bin", str(fake)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    lines = queue.Queue()
+    threading.Thread(target=lambda: [lines.put(line) for line in process.stdout], daemon=True).start()
+    def send(id_, method, **params):
+        process.stdin.write((json.dumps({"jsonrpc": "2.0", "id": id_, "method": method, "params": params}) + "\n").encode())
+        process.stdin.flush()
+    def call(id_, name, **arguments):
+        send(id_, "tools/call", name=name, arguments=arguments)
+    def read(timeout=2):
+        row = json.loads(lines.get(timeout=timeout))  # every line is one whole JSON object
+        return row["id"], row
+    try:
+        send(1, "initialize")
+        assert read(10)[0] == 1
+        jobs = []
+        for id_ in (2, 3):
+            call(id_, "request_review", **{**request(), "target": "claude", "model": "claude-sonnet-5"})
+            got, row = read(10)
+            jobs.append(json.loads(row["result"]["content"][0]["text"])["job_id"])
+        for id_ in (10, 11, 12, 13):
+            call(id_, "job_status", job_id=jobs[0], wait_seconds=20)
+        start = time.monotonic()
+        send(20, "ping")
+        got, row = read()
+        assert got == 20 and row["result"] == {} and time.monotonic() - start < 2
+        call(21, "job_status", job_id=jobs[0], wait_seconds=20)  # a fifth waiter
+        got, row = read()
+        assert got == 21 and row["result"]["isError"] is True and "too many waiting" in row["result"]["content"][0]["text"]
+        start = time.monotonic()
+        call(22, "cancel_job", job_id=jobs[1])
+        got, row = read()
+        assert got == 22 and json.loads(row["result"]["content"][0]["text"])["cancellation_requested"] is True
+        assert time.monotonic() - start < 2
+        deadline, status = time.monotonic() + 5, None
+        while status != "cancelled" and time.monotonic() < deadline:
+            call(23, "job_status", job_id=jobs[1])  # no wait: answered in order on the request loop
+            got, row = read()
+            assert got == 23
+            status = json.loads(row["result"]["content"][0]["text"])["status"]
+        assert status == "cancelled"
+        start = time.monotonic()
+        process.stdin.close()  # shutdown with four waiters still pending must not hang
+        assert process.wait(timeout=5) == 0 and time.monotonic() - start < 5
+        while not lines.empty():
+            json.loads(lines.get())
+    finally:
+        if process.poll() is None:
+            process.kill()
+            process.wait()
+
+
+def test_prune_marks_row_before_removing_folder_and_is_idempotent(monkeypatch, tmp_path):
+    bridge = open_bridge(tmp_path)
+    state, old = tmp_path.resolve() / "state", time.time() - 3 * 86400
+    job_id = str(uuid.uuid4())
+    try:
+        bridge.db.execute("INSERT INTO jobs VALUES (?,?,?,?,?)", (job_id, "claude", bridge.owner, "x",
+                                                                  b.canonical({"job_id": job_id, "status": "completed"})))
+        (state / job_id / "workspace").mkdir(parents=True)
+        os.utime(state / job_id, (old, old))
+        seen = []
+        def crash(path, *a, **kw):
+            seen.append(bridge.status(job_id).get("artifacts_pruned"))
+            raise OSError("crashed mid-prune")
+        monkeypatch.setattr(b.shutil, "rmtree", crash)
+        with pytest.raises(OSError, match="crashed"):
+            b.prune(state, 1)
+        monkeypatch.undo()
+        assert seen == [True] and (state / job_id).exists()
+        os.utime(state / job_id, None)  # now young: a marked row is finished regardless of age
+        assert b.prune(state, 1)["pruned_jobs"] == [job_id] and not (state / job_id).exists()
+        assert b.prune(state, 1)["pruned_jobs"] == []
+        assert bridge.status(job_id)["artifacts_pruned"] is True
+    finally:
+        bridge.close()
+
+
+def test_prune_staging_honours_name_age_symlink_and_live_owner(tmp_path):
+    bridge = open_bridge(tmp_path)
+    state, old = tmp_path.resolve() / "state", time.time() - 3 * 86400
+    dead, stale_lock = str(uuid.uuid4()), str(uuid.uuid4())
+    (state / f"{stale_lock}.lock").write_text("")  # present but no connection holds it
+    names = {"dead_owner": f"staging-{dead}-{uuid.uuid4()}", "stale_lock": f"staging-{stale_lock}-{uuid.uuid4()}",
+             "legacy": f"staging-{uuid.uuid4()}", "live_owner": f"staging-{bridge.owner}-{uuid.uuid4()}",
+             "young": f"staging-{dead}-{uuid.uuid4()}", "bad_name": "staging-old",
+             "upper": f"staging-{dead}-{str(uuid.uuid4()).upper()}", "extra": f"staging-{dead}-{uuid.uuid4()}-x"}
+    try:
+        for key, name in names.items():
+            (state / name).mkdir()
+            if key != "young":
+                os.utime(state / name, (old, old))
+        target = tmp_path / "linked"
+        target.mkdir()
+        os.utime(target, (old, old))
+        link = state / f"staging-{dead}-{uuid.uuid4()}"
+        link.symlink_to(target)
+        summary = b.prune(state, 1)
+        removed = {key for key, name in names.items() if not (state / name).exists()}
+        assert removed == {"dead_owner", "stale_lock", "legacy"} and summary["removed_staging"] == 3
+        assert link.is_symlink() and target.exists() and (state / f"{stale_lock}.lock").exists()
+        assert (state / f"{bridge.owner}.lock").exists()
+    finally:
+        bridge.close()
+    assert b.prune(state, 1)["removed_staging"] == 1  # the owner closed: its old staging copy goes now
+
+
+def test_staging_dir_name_carries_owner(monkeypatch, tmp_path, repo):
+    seen = []
+    real = b.build_copy
+    def spy(*args):
+        seen.append(Path(args[3]).name)
+        return real(*args)
+    monkeypatch.setattr(b, "build_copy", spy)
+    monkeypatch.setattr(b, "authenticated", lambda *a: False)
+    bridge = open_bridge(tmp_path)
+    try:
+        wait(bridge, bridge.submit("review", inspect_request(repo)))
+        match = b.STAGING_NAME.fullmatch(seen[0])
+        assert match and match.group(1) == bridge.owner
+    finally:
+        bridge.close()
