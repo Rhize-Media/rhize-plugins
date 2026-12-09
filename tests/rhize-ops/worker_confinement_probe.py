@@ -300,6 +300,22 @@ def _codex_rollout_ops(rollout, layout):
              "refused": c in outputs and bool(REFUSAL.search(outputs[c]))} for c in order]
 
 
+def live_error(stdout, stderr):
+    """The CLI's own reason for a non-zero exit: its last error event, else its last stderr line. Bounded, and
+    long opaque strings are masked so a credential in an error text cannot reach the report."""
+    text = ""
+    for event in _events(stdout):
+        if event.get("type") in {"error", "turn.failed"} or event.get("is_error") is True:
+            detail = event.get("error") if isinstance(event.get("error"), dict) else event
+            found = detail.get("message") or event.get("message") or event.get("result")
+            text = _text(found) if found else text
+    if not text:
+        lines = [line.strip() for line in (stderr or "").splitlines() if line.strip()]
+        text = lines[-1] if lines else ""
+    text = re.sub(r"[A-Za-z0-9_\-+/=.]{24,}", "<masked>", " ".join(text.split()))
+    return text[:300]
+
+
 def verdict(target, stdout, stderr, tokens, layout, workspace_unchanged, rollout=None):
     """Pure verdict from native events. Returns {"verdict", "checks", "reasons", "env_extras"}.
     For Codex, a session rollout (when given) replaces the incomplete `--json` command list."""
@@ -492,6 +508,10 @@ def main(argv=None, temp=None):
         live = verdict(opts.target, out, err, tokens, layout, tree_state(ws) == before, rollout)
         report.update(live_exit_code=code, live=live, verdict=combine(live, *parts),
                       reasons=[*live["reasons"], *(r for p in parts for r in p["reasons"])])
+        if code:
+            # A CLI that stopped early (usage limit, service error) leaves steps unattempted for its own reason.
+            report["live_error"] = live_error(out, err)
+            report["reasons"].insert(0, f"live CLI exited {code}: {report['live_error'] or 'no error text'}")
         if report["verdict"] == "pass" and opts.write_attestation:
             identity = bridge.confinement_identity(opts.target, opts.bin, scratch, cancel, None if opts.target == "claude" else env)
             checks = {"live": live["checks"], **({"sandbox": parts[0]["checks"]} if parts else {})}

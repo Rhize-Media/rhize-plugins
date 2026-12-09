@@ -380,3 +380,13 @@ def test_codex_rollout_list_shaped_outputs_are_read_as_lines(tmp_path):
     secret = calls[:7] + [("env | cut -d= -f1", blocks("HOME\nGITHUB_TOKEN\n"))]
     assert probe.verdict("codex", "", "", tokens, layout, True, _rollout(secret))["checks"]["env"] == "fail"
 
+
+def test_live_error_reports_the_cli_reason_and_masks_opaque_strings():
+    stdout = "\n".join(json.dumps(e) for e in [
+        {"type": "item.completed", "item": {"type": "agent_message", "text": "hi"}},
+        {"type": "error", "message": "You have hit your usage limit. Try again at 4pm."},
+        {"type": "turn.failed", "error": {"message": "usage limit reached for sk-" + "a" * 40}}])
+    assert probe.live_error(stdout, "") == "usage limit reached for <masked>"
+    assert probe.live_error("", "warn\n\nstream disconnected before completion\n") == "stream disconnected before completion"
+    assert probe.live_error("", "") == "" and len(probe.live_error("", "word " * 200)) <= 300
+
