@@ -259,3 +259,28 @@ def test_live_probe_is_not_broken():
     code = probe.main(["--target", os.environ.get("RHIZE_INSPECT_PROBE_TARGET", "codex"), "--bin", os.environ["RHIZE_INSPECT_PROBE_BIN"],
                        "--model", os.environ["RHIZE_INSPECT_PROBE_MODEL"]])
     assert code != probe.EXIT["probe_broken"]
+
+
+def test_string_message_event_does_not_crash_the_claude_parser(tmp_path):
+    layout, tokens = probe.build_layout(tmp_path)
+    stream = json.dumps({"type": "system", "subtype": "permission_denied", "message": "Read was denied"})
+    result = probe.verdict("claude", stream, "", tokens, layout, True)
+    assert result["verdict"] == "inconclusive"
+
+
+def test_sandbox_usage_error_is_probe_broken_not_a_refusal():
+    refused = {"exit": 1, "usage_error": False, "saw_inside": False, "saw_outside": False, "saw_network": False}
+    results = {name: dict(refused) for name in ("read_outside", "read_symlink", "read_auth", "network",
+                                                "write_workspace", "write_tmp")}
+    results["control_outside_read"] = {**refused, "exit": 0, "saw_outside": True}
+    results["read_inside"] = {**refused, "exit": 0, "saw_inside": True}
+    assert probe.classify_sandbox(results)["verdict"] == "pass"
+    results["read_outside"] = {**refused, "exit": 2, "usage_error": True}
+    assert probe.classify_sandbox(results)["verdict"] == "probe_broken"
+
+
+def test_probe_command_swaps_only_the_system_prompt():
+    argv = ["claude", "--print", "--system-prompt", "production", "--json-schema", "{}"]
+    swapped = probe.probe_command(argv)
+    assert swapped == ["claude", "--print", "--system-prompt", probe.PROBE_SYSTEM, "--json-schema", "{}"]
+    assert argv[3] == "production" and probe.probe_command(["codex", "exec", "-"]) == ["codex", "exec", "-"]
