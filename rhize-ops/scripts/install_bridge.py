@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Install, re-activate or roll back a pinned rhize-bridge release in Claude, Codex and (if registered) Muse Code.
+"""Install, re-activate or roll back a pinned rhize-bridge release, or mirror it into Claude Desktop.
+
+Hosts: Claude Code, Codex and (if registered) Muse Code. --mirror-desktop copies the Claude Code
+entry's command and args into Claude Desktop's existing rhize-bridge entry; it never creates one.
 
 A release is an immutable copy at ~/.rhize/agent-bridge-releases/<version>/agent_bridge.py.
 Activating one changes only the script path (args[0]) of each host's rhize-bridge entry; any
-other configuration change is an error and the previous state is restored. Procedure and
-rationale: rhize-ops/docs/agent-bridge.md.
+other configuration change is an error and the previous state is restored. Claude Desktop rewrites
+its config from memory while it runs, so --mirror-desktop writes only while Desktop is quit. Procedure
+and rationale: rhize-ops/docs/agent-bridge.md.
 """
 import argparse
 import copy
@@ -14,8 +18,10 @@ import json
 import os
 import queue
 import shutil
+import stat
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import tomllib
@@ -46,6 +52,10 @@ def codex_toml():
 
 def muse_json():
     return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "muse" / "settings.json"
+
+
+def desktop_json():
+    return Path.home() / "Library" / "Application Support" / "Claude" / "claude_desktop_config.json"
 
 
 def sha256(data):
@@ -257,6 +267,146 @@ def preflight():
     return bins, {h: run([b, "--version"]).strip() for h, b in bins.items()}
 
 
+def desktop_running():
+    """True while the Claude Desktop app runs. -a: macOS pgrep otherwise skips its own ancestors, and a shell in
+    Desktop's Code tab is a child of Desktop. No pgrep (another platform) reads as not running."""
+    try:
+        return subprocess.run(["pgrep", "-a", "-x", "Claude"], capture_output=True, timeout=10).returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def desktop_entry():
+    """(parsed Desktop config, its rhize-bridge entry); (None, None) when the file is missing."""
+    if not desktop_json().exists():
+        return None, None
+    doc = json.loads(desktop_json().read_text())
+    return doc, (doc.get("mcpServers") or {}).get(NAME)
+
+
+def mirrored(desktop, claude):
+    """Desktop's entry with command and args taken from the Claude Code entry; its other keys (env, ...) kept."""
+    return {**desktop, "command": claude["command"], "args": list(claude["args"])}
+
+
+def flag_names(args):
+    return [a for a in args[1:] if isinstance(a, str) and a.startswith("--")]
+
+
+def desktop_text(doc):
+    return json.dumps(doc, indent=2) + "\n"
+
+
+def write_atomic(path, data, mode):
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(data)
+        os.chmod(tmp, mode)
+        os.replace(tmp, path)
+    except BaseException:
+        if os.path.lexists(tmp):
+            os.unlink(tmp)
+        raise
+
+
+def reopen_desktop():
+    try:
+        subprocess.run(["open", "-a", "Claude"], capture_output=True, timeout=30, check=True)
+    except (OSError, subprocess.SubprocessError) as e:
+        print(f"warning: could not reopen Claude Desktop ({type(e).__name__}); open it by hand", file=sys.stderr)
+
+
+def warn_stale_desktop(claude):
+    """One stderr line when Desktop's rhize-bridge entry differs from the given Claude Code entry; never raises."""
+    try:
+        _, entry = desktop_entry()
+        if entry and (entry.get("command"), entry.get("args")) != (claude["command"], claude["args"]):
+            print("warning: Claude Desktop's rhize-bridge entry is stale; install_bridge.py --mirror-desktop updates it "
+                  "(with Desktop quit, or --wait-for-quit N --reopen)", file=sys.stderr)
+    except Exception:
+        pass
+
+
+def mirror_desktop(opts):
+    doc, entry = desktop_entry()
+    if not entry:
+        print(f"Claude Desktop has no {NAME} entry; nothing to mirror")
+        return 0
+    claude = json.loads(claude_json().read_text()).get("mcpServers", {}).get(NAME)
+    if not claude:
+        raise InstallError(f"{NAME} is not registered in Claude Code; nothing to mirror from")
+    want = mirrored(entry, claude)
+    if want == entry:
+        print(f"Claude Desktop's {NAME} entry already mirrors the Claude Code entry")
+        return 0
+    old_args, new_args = entry.get("args") or [None], want["args"]
+    print(f"desktop: {old_args[0]} -> {new_args[0]}")
+    if entry.get("command") != want["command"]:
+        print(f"desktop command: {entry.get('command')} -> {want['command']}")
+    if old_args[1:] != new_args[1:]:
+        print(f"desktop flags: {flag_names(old_args)} -> {flag_names(new_args)}")
+    if opts.dry_run:
+        print("dry run: no files written")
+        return 0
+
+    was_running = desktop_running()
+    if was_running:
+        for _ in range(-(-opts.wait_for_quit // 2)):
+            time.sleep(2)
+            if not desktop_running():
+                break
+        if desktop_running():
+            raise InstallError("Claude Desktop is running: quit it first (it rewrites its config from memory), "
+                               "or pass --wait-for-quit")
+        time.sleep(2)  # Desktop may write its config on the way out: read both entries fresh
+        doc, entry = desktop_entry()
+        claude = json.loads(claude_json().read_text()).get("mcpServers", {}).get(NAME)
+        if not entry or not claude:
+            print(f"Claude Desktop or Claude Code has no {NAME} entry any more; nothing to mirror")
+            return 0
+        want = mirrored(entry, claude)
+        if want == entry:
+            print(f"Claude Desktop's {NAME} entry already mirrors the Claude Code entry")
+            return 0
+
+    stamp = f"{datetime.datetime.now(datetime.UTC):%Y%m%dT%H%M%S.%fZ}"
+    version = release_version(claude["args"][0])
+    base = releases() / version if version and (releases() / version).is_dir() else None
+    if base:
+        evidence = private_mkdir(base / "evidence" / f"desktop-{stamp}")
+    else:
+        evidence = Path(tempfile.mkdtemp(prefix="rhize-bridge-desktop-"))
+    print(f"desktop: {probe(want, 'claude', evidence, None)}")
+
+    path = desktop_json()
+    original_bytes = path.read_bytes()
+    original = json.loads(original_bytes)
+    if (original.get("mcpServers") or {}).get(NAME) != entry:
+        raise InstallError("Claude Desktop's config changed during the run; nothing written, run it again")
+    expect = copy.deepcopy(original)
+    expect["mcpServers"][NAME] = want
+    backup = private_mkdir((base or releases()) / f"config-before-desktop-{stamp}")
+    (backup / path.name).write_bytes(original_bytes)
+    os.chmod(backup / path.name, 0o600)
+    mode = stat.S_IMODE(path.stat().st_mode)
+    if desktop_running() or path.read_bytes() != original_bytes:
+        raise InstallError("Claude Desktop started again or its config changed; nothing written")
+    write_atomic(path, desktop_text(expect).encode(), mode)
+    try:
+        got = json.loads(path.read_text())
+    except ValueError:
+        got = None
+    if got != expect:
+        write_atomic(path, original_bytes, mode)
+        raise InstallError(f"Claude Desktop config did not read back as expected; restored it from {backup}")
+    # Reopen only an app this run saw running and that is still closed; never open one the owner had closed.
+    if opts.reopen and was_running and not desktop_running():
+        reopen_desktop()
+    print(f"backup: {backup / path.name}\nClaude Desktop reads this file at launch.")
+    return 0
+
+
 def activate(version, opts):
     regs = registrations()
     old = regs["claude"]["args"][0]
@@ -277,8 +427,10 @@ def activate(version, opts):
         print(f"{version}: {opts.ref} = {source['commit'][:12]}{tags}, sha256 {source['sha256'][:12]} "
               "(the script does not fetch; fetch first if this ref is stale)")
     hosts = [h for h, e in regs.items() if e["args"][0] != str(script)]
+    wanted_claude = {**regs["claude"], "args": [str(script), *regs["claude"]["args"][1:]]}
     if not hosts:
         print(f"{NAME} already runs {script}; nothing to change")
+        warn_stale_desktop(wanted_claude)
         return 0
     for h in hosts:
         print(f"{h}: {regs[h]['args'][0]} -> {script}")
@@ -286,6 +438,7 @@ def activate(version, opts):
     print("live review: " + ", ".join(f"to {t} {m or 'not run'}" for t, m in live.items()))
     if opts.dry_run:
         print("dry run: no files written")
+        warn_stale_desktop(wanted_claude)
         return 0
 
     bins, versions = preflight()
@@ -345,6 +498,7 @@ def activate(version, opts):
         print(f"{origin}: {result}")
     print(f"backups: {backup}\nRestart Claude Code, Codex (and Muse Code) sessions to load {version}; running sessions "
           f"keep {old} until then. Nothing was deleted.")
+    warn_stale_desktop(new["claude"])
     return 0
 
 
@@ -354,6 +508,11 @@ def main(argv=None):
     target.add_argument("version", nargs="?", help="rhize-ops version to install or re-activate")
     target.add_argument("--rollback", action="store_true",
                         help="re-activate the previous_release recorded by the active version")
+    target.add_argument("--mirror-desktop", action="store_true",
+                        help="copy the Claude Code entry's command and args into Claude Desktop's rhize-bridge entry")
+    parser.add_argument("--wait-for-quit", type=int, metavar="SECONDS",
+                        help="with --mirror-desktop: wait up to SECONDS for Claude Desktop to quit")
+    parser.add_argument("--reopen", action="store_true", help="with --mirror-desktop: after a verified write, reopen Claude Desktop if this run waited for it to quit")
     parser.add_argument("--ref", default="origin/main", help="git ref to copy a new version from")
     parser.add_argument("--repo", default=str(Path(__file__).resolve().parents[2]),
                         help="rhize-plugins checkout (default: the one holding this script)")
@@ -361,7 +520,14 @@ def main(argv=None):
     parser.add_argument("--claude-model", help="also run a live review from Codex to Claude with this model")
     parser.add_argument("--dry-run", action="store_true", help="print the plan; write nothing")
     opts = parser.parse_args(argv)
+    if (opts.wait_for_quit is not None or opts.reopen) and not opts.mirror_desktop:
+        parser.error("--wait-for-quit and --reopen are only valid with --mirror-desktop")
+    if opts.wait_for_quit is not None and opts.wait_for_quit < 0:
+        parser.error("--wait-for-quit must be 0 or more")
+    opts.wait_for_quit = opts.wait_for_quit or 0
     try:
+        if opts.mirror_desktop:
+            return mirror_desktop(opts)
         version = opts.version
         if opts.rollback:
             active = release_version(registrations()["claude"]["args"][0])

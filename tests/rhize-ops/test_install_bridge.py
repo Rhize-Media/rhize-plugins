@@ -193,3 +193,140 @@ def test_supports_muse_detects_pre_muse_scripts(tmp_path):
     old.write_text("import argparse; p = argparse.ArgumentParser(); p.add_argument('--origin', choices=['claude', 'codex']); p.parse_args()\n")
     assert not ib.supports_muse({"command": sys.executable}, old)
     assert ib.supports_muse({"command": sys.executable}, BRIDGE)
+
+
+# ---- --mirror-desktop: Claude Desktop's existing entry follows the Claude Code entry ----------------
+
+def add_desktop(env, entry=True):
+    path = env["home"] / "Library/Application Support/Claude/claude_desktop_config.json"
+    path.parent.mkdir(parents=True)
+    servers = {"other": {"command": "q", "args": ["--x"]}}
+    if entry:
+        servers["rhize-bridge"] = {"command": "/usr/bin/python3", "args": ["/older/agent_bridge.py", "--origin", "claude"],
+                                   "env": {"KEEP": "1"}}
+    path.write_text(json.dumps({"globalShortcut": "keep", "mcpServers": servers}, indent=2) + "\n")
+    path.chmod(0o644)
+    return path
+
+
+@pytest.fixture
+def mirror(env, monkeypatch):
+    """In-process --mirror-desktop with HOME redirected and no real process checks, handshakes or app launches."""
+    monkeypatch.setenv("HOME", str(env["home"]))
+    calls = {"running": [], "probe": [], "open": 0, "sleep": 0}
+    monkeypatch.setattr(ib, "desktop_running", lambda: calls["running"].pop(0) if calls["running"] else False)
+    monkeypatch.setattr(ib, "probe", lambda entry, origin, evidence, model: calls["probe"].append((entry, origin, evidence, model)) or {"handshake": "ok"})
+    monkeypatch.setattr(ib, "reopen_desktop", lambda: calls.__setitem__("open", calls["open"] + 1))
+    monkeypatch.setattr(ib.time, "sleep", lambda s: calls.__setitem__("sleep", calls["sleep"] + 1))
+    return calls
+
+
+def claude_entry(env):
+    return state(env)[0]["mcpServers"]["rhize-bridge"]
+
+
+def test_mirror_desktop_without_entry_is_a_no_op(env, mirror, capsys):
+    assert ib.main(["--mirror-desktop"]) == 0 and "nothing to mirror" in capsys.readouterr().out
+    path = add_desktop(env, entry=False)
+    before = path.read_bytes()
+    assert ib.main(["--mirror-desktop"]) == 0 and "nothing to mirror" in capsys.readouterr().out
+    assert path.read_bytes() == before and not mirror["probe"]
+
+
+def test_mirror_desktop_writes_only_command_and_args(env, mirror, capsys):
+    path = add_desktop(env)
+    before = json.loads(path.read_text())
+    assert ib.main(["--mirror-desktop"]) == 0
+    out = capsys.readouterr().out
+    assert "/older/agent_bridge.py -> " + env["old"] in out and "--claude-bin" in out and "/c" not in out.split("flags:")[1].split("\n")[0]
+    after = json.loads(path.read_text())
+    expected = json.loads(json.dumps(before))
+    expected["mcpServers"]["rhize-bridge"].update(command=claude_entry(env)["command"], args=claude_entry(env)["args"])
+    assert after == expected and after["mcpServers"]["rhize-bridge"]["env"] == {"KEEP": "1"}
+    assert oct(path.stat().st_mode & 0o777) == "0o644" and path.read_text().endswith("}\n")
+    entry, origin, evidence, model = mirror["probe"][0]
+    assert entry == expected["mcpServers"]["rhize-bridge"] and origin == "claude" and model is None
+    assert evidence.parent == Path(env["old"]).parent / "evidence"
+    backups = list(Path(env["old"]).parent.glob("config-before-desktop-*/claude_desktop_config.json"))
+    assert len(backups) == 1 and json.loads(backups[0].read_text()) == before
+    assert oct(backups[0].stat().st_mode & 0o777) == "0o600" and "reads this file at launch" in out
+    assert mirror["open"] == 0
+    assert ib.main(["--mirror-desktop"]) == 0 and "already mirrors" in capsys.readouterr().out
+
+
+def test_mirror_desktop_handshake_is_real(env, monkeypatch, capsys):
+    monkeypatch.setenv("HOME", str(env["home"]))
+    monkeypatch.setattr(ib, "desktop_running", lambda: False)
+    path = add_desktop(env)
+    assert ib.main(["--mirror-desktop"]) == 0, capsys.readouterr().err
+    assert "initialize 2025-06-18; 4 tools" in capsys.readouterr().out
+    assert json.loads(path.read_text())["mcpServers"]["rhize-bridge"]["args"] == claude_entry(env)["args"]
+
+
+def test_mirror_desktop_refuses_while_running(env, mirror, capsys):
+    path = add_desktop(env)
+    before = path.read_bytes()
+    mirror["running"] = [True] * 10
+    assert ib.main(["--mirror-desktop"]) == 1
+    assert "Claude Desktop is running" in capsys.readouterr().err and path.read_bytes() == before
+    mirror["running"] = [True] * 10
+    assert ib.main(["--mirror-desktop", "--wait-for-quit", "4"]) == 1 and path.read_bytes() == before
+    assert not mirror["probe"]
+
+
+def test_mirror_desktop_waits_for_quit_and_reopens(env, mirror, capsys):
+    path = add_desktop(env)
+    mirror["running"] = [True, True, False]
+    assert ib.main(["--mirror-desktop", "--wait-for-quit", "10", "--reopen"]) == 0, capsys.readouterr().err
+    assert json.loads(path.read_text())["mcpServers"]["rhize-bridge"]["args"] == claude_entry(env)["args"]
+    assert mirror["open"] == 1 and mirror["sleep"] == 3  # two polls, then the settle wait before re-reading
+
+
+def test_mirror_desktop_aborts_if_desktop_starts_again(env, mirror, capsys):
+    path = add_desktop(env)
+    before = path.read_bytes()
+    mirror["running"] = [False, True]
+    assert ib.main(["--mirror-desktop"]) == 1 and "started again" in capsys.readouterr().err
+    assert path.read_bytes() == before
+
+
+def test_mirror_desktop_failed_handshake_writes_nothing(env, mirror, monkeypatch, capsys):
+    path = add_desktop(env)
+    before = path.read_bytes()
+    monkeypatch.setattr(ib, "probe", lambda *a: (_ for _ in ()).throw(ib.InstallError("bridge exited before answering initialize")))
+    assert ib.main(["--mirror-desktop"]) == 1 and path.read_bytes() == before
+
+
+def test_mirror_desktop_verification_mismatch_restores(env, mirror, monkeypatch, capsys):
+    path = add_desktop(env)
+    before = path.read_bytes()
+    monkeypatch.setattr(ib, "desktop_text", lambda doc: json.dumps({**doc, "globalShortcut": "changed"}))
+    assert ib.main(["--mirror-desktop"]) == 1 and "restored" in capsys.readouterr().err
+    assert path.read_bytes() == before and oct(path.stat().st_mode & 0o777) == "0o644"
+    assert not list(path.parent.glob(".*.tmp"))
+
+
+def test_mirror_desktop_dry_run_writes_nothing(env, mirror, capsys):
+    path = add_desktop(env)
+    before = path.read_bytes()
+    assert ib.main(["--mirror-desktop", "--dry-run"]) == 0 and "dry run" in capsys.readouterr().out
+    assert path.read_bytes() == before and not mirror["probe"]
+    assert not list(Path(env["old"]).parent.glob("config-before-desktop-*"))
+
+
+def test_mirror_desktop_flags_need_mirror_mode(env):
+    for extra in (["--reopen"], ["--wait-for-quit", "5"]):
+        r = run(env, "2.0.0", "--dry-run", *extra)
+        assert r.returncode == 2 and "only valid with --mirror-desktop" in r.stderr
+    assert run(env, "2.0.0", "--mirror-desktop").returncode == 2
+
+
+def test_activate_warns_about_stale_desktop_entry_and_still_succeeds(env):
+    path = add_desktop(env)
+    r = run(env, "2.0.0", "--dry-run")
+    assert r.returncode == 0 and "Desktop's rhize-bridge entry is stale" in r.stderr
+    r = run(env, "2.0.0")
+    assert r.returncode == 0 and "--mirror-desktop" in r.stderr, r.stderr
+    path.write_text("{not json")
+    r = run(env, "--rollback")
+    assert r.returncode == 0 and "stale" not in r.stderr, r.stderr

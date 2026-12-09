@@ -11,6 +11,8 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-09_ version bump — 0.42.1 → 0.43.0 (minor); marketplace 2.137.1 → 2.138.0.
+- _2026-12-09_ rhize-bridge 1.2.1: a blank `summary` on an answer with findings is repaired from the first finding (`summary_source: "derived_from_finding"`) and the worker prompt asks for a one-sentence summary; the prompt change requires new confinement attestations. `install_bridge.py --mirror-desktop` (with `--wait-for-quit`, `--reopen`) copies the Claude Code entry into Claude Desktop's existing entry while Desktop is quit, and activation warns when that entry is stale.
 - _2026-12-09_ version bump — 0.42.0 → 0.42.1 (patch); marketplace 2.137.0 → 2.137.1.
 - _2026-12-09_ confinement probe: a Codex tool call that combines several probe steps is `inconclusive` (`one_call_per_step`), never a false fail; the probe prompt asks for one call per step. Docs record the 0.42.0 install and the pin-bound live review.
 - _2026-12-09_ version bump — 0.41.0 → 0.42.0 (minor); marketplace 2.136.1 → 2.137.0.
