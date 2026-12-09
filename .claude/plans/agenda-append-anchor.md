@@ -54,6 +54,42 @@ installed in this cloud container). Consumer read (read-only): claude-routines
 and verify placements in `meeting_agenda.py`. 4. Docs (README, GUIDE, meeting-agenda reference).
 5. Version bump, skill map, validators, full test runs, gate reconcile, commit.
 
+## Review follow-up: block order from markdown position (still 0.43.1, unreleased)
+
+Finding: `section_range` took block order from the iteration order of `section_id_mapping`. The
+canvas read may be saved by an agent from a connector read, and JSON key order is not guaranteed, so
+a reordered mapping could anchor rows on the wrong block or report correct rows as `misplaced`. The
+first-meeting fallback in `canvas_update` already ordered by `text.rfind(value)` for this reason. The
+newest-meeting prepend target (`newest`) had the same dependence on mapping order.
+
+Intended delta:
+- A helper `block_order(text, mapping)` returns blocks in `markdown_content` order. If the mapping
+  order already embeds in the markdown (each block found searching forward from the previous block's
+  end), that order is used unchanged, so a correctly ordered mapping behaves exactly as before.
+  Otherwise blocks are placed greedily: from the cursor, the block found earliest (longer text first on
+  a tie, then mapping order) is next, and the cursor moves past it. Repeated identical texts therefore
+  get successive positions deterministically.
+- Fail closed (ValueError, exit 2, no operations; verify lists the key as `misplaced`) when a block's
+  text cannot be found after the cursor, when an empty block must be reordered, or when the reordered
+  section anchor (or chosen newest meeting heading) has text shared with another block, because then
+  its id is a guess.
+- `section_range` orders blocks only after it finds the section heading; a canvas without that heading
+  is unaffected. `newest` orders only the marked meeting-heading blocks, and only when there is more
+  than one.
+- `canvas_verify`: `placements`, when given, must name every key in `keys`; a missing one is an
+  explicit ValueError (exit 2) instead of a bare KeyError. Documented.
+
+Invariants (in addition to the above): output for a correctly ordered mapping is unchanged; the
+headings-only mapping shape (other document types, older fixtures) keeps its behaviour: sections look
+empty, new rows anchor on the heading, existing rows outside mapped blocks are reported `misplaced`.
+
+Acceptance tests (`tests/rhize-ops/test_meeting_agenda.py`): shuffled mapping gives the same plan as
+the ordered one (existing section, and a new meeting prepended above the newest of two meetings); a
+block absent from the markdown fails closed; repeated identical block text (ordered: last copy is the
+anchor; shuffled: unchanged plan when the repeat is not the anchor, exit 2 when it is); a real-read
+shaped fixture (`temp:C:` ids, each list one block of newline-joined `* ` items, two adjacent list
+blocks under one heading); a headings-only mapping pinned; verify with incomplete `placements` exits 2.
+
 ## Changed paths
 - `rhize-ops/scripts/meeting_agenda.py`
 - `tests/rhize-ops/test_meeting_agenda.py`
@@ -64,3 +100,6 @@ and verify placements in `meeting_agenda.py`. 4. Docs (README, GUIDE, meeting-ag
   `rhize-ops/.codex-plugin/plugin.json`, `.claude-plugin/marketplace.json`.
 - Regenerated skill map and docs: `generated/skill-map.static.json`, `README.md`, `docs/README.md`.
 - `.claude/plans/agenda-append-anchor.md`
+- Review follow-up: `rhize-ops/scripts/meeting_agenda.py`, `tests/rhize-ops/test_meeting_agenda.py`,
+  `rhize-ops/skills/delegate-to-teammate/references/meeting-agenda.md`, regenerated `generated/skill-map.static.json`,
+  this plan. No version bump; CHANGELOG untouched.

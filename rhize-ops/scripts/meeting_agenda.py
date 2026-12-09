@@ -251,25 +251,70 @@ def heading_level(text):
     return len(found.group(1)) if found else None
 
 
-def section_range(mapping, key):
-    """The blocks of the section whose heading carries `key`, in the read's block order.
+def block_order(text, mapping):
+    """The read's blocks as (id, text) in their order in `text`, and the ids whose place is a guess.
 
-    Returns None when no heading line carries the key. More than one such heading is refused. The
-    range runs from the heading to the block before the next heading of the same or higher level, or
-    to the end of the canvas; `anchor` is its last block (the heading itself when nothing is under it),
-    and `text` is everything inside it, so a key in any of several adjacent list blocks is found.
+    A saved read's JSON key order is not guaranteed, so order comes from position in the markdown. If
+    the mapping order already fits (each block found searching forward from the previous block's end),
+    it is kept unchanged. Otherwise, from the cursor, the block found earliest is next (longer text
+    first on a tie, then mapping order) and the cursor moves past it, so repeated identical texts take
+    successive positions. A block that cannot be found, or an empty block that would have to move, is
+    refused. After a reorder, the ids of blocks whose text another block shares are returned as
+    guesses: those texts' positions are known, but not which id holds which.
     """
     blocks = [(sid, value or "") for sid, value in mapping.items()]
+    cursor = 0
+    for _, value in blocks:
+        at = text.find(value, cursor)
+        if at < 0:
+            break
+        cursor = at + len(value)
+    else:
+        return blocks, set()
+    remaining, ordered, cursor = list(enumerate(blocks)), [], 0
+    while remaining:
+        best = None
+        for index, (sid, value) in remaining:
+            if not value.strip():
+                raise ValueError("Agenda block order unclear")
+            at = text.find(value, cursor)
+            if at < 0:
+                raise ValueError("Agenda block order unclear")
+            rank = (at, -len(value), index)
+            if best is None or rank < best[0]:
+                best = (rank, index, sid, value)
+        (at, _, _), index, sid, value = best
+        ordered.append((sid, value))
+        remaining = [entry for entry in remaining if entry[0] != index]
+        cursor = at + len(value)
+    counts = {}
+    for _, value in ordered:
+        counts[value] = counts.get(value, 0) + 1
+    return ordered, {sid for sid, value in ordered if counts[value] > 1}
+
+
+def section_range(mapping, key, markdown):
+    """The blocks of the section whose heading carries `key`, in the canvas's block order.
+
+    Returns None when no heading line carries the key. More than one such heading is refused. Blocks
+    are ordered by their position in `markdown` (`block_order`); an order that cannot be
+    established, or a section end whose block id is a guess, is refused. The range runs from the
+    heading to the block before the next heading of the same or higher level, or to the end of the
+    canvas; `anchor` is its last block (the heading itself when nothing is under it), and `text` is
+    everything inside it, so a key in any of several adjacent list blocks is found.
+    """
     pattern = tag_pattern(key)
-    found = [(index, number, heading_level(text))
-             for index, (_, value) in enumerate(blocks)
-             for number, text in enumerate(value.splitlines())
-             if heading_level(text) and pattern.search(text)]
+    found = [sid for sid, value in mapping.items()
+             for line_text in (value or "").splitlines()
+             if heading_level(line_text) and pattern.search(line_text)]
     if not found:
         return None
     if len(found) > 1:
         raise ValueError("Ambiguous agenda heading")
-    start, number, level = found[0]
+    blocks, guessed = block_order(markdown, mapping)
+    start = next(index for index, (sid, _) in enumerate(blocks) if sid == found[0])
+    number, level = next((n, heading_level(t)) for n, t in enumerate(blocks[start][1].splitlines())
+                         if heading_level(t) and pattern.search(t))
 
     def closes(text):
         other = heading_level(text)
@@ -288,6 +333,8 @@ def section_range(mapping, key):
             raise ValueError("Agenda section boundary unclear")
         inside.append(blocks[index][1])
         end = index
+    if blocks[end][0] in guessed:
+        raise ValueError("Agenda block order unclear")
     return {"heading": blocks[start][0], "anchor": blocks[end][0], "text": "\n".join(inside)}
 
 
@@ -351,7 +398,7 @@ def canvas_update(data):
         section_anchor = anchor(meeting_anchor, item["group"])
         section = section_anchor[len("agenda_"):][:32]
         has_section = present(section)
-        bounds = section_range(mapping, section)
+        bounds = section_range(mapping, section, text)
         if has_section != (bounds is not None):
             raise ValueError("Ambiguous agenda anchor")
         pending, seen = [], set()
@@ -396,9 +443,15 @@ def canvas_update(data):
             operations.append({"edit_type": "append", "section_id": locate(meeting), "content": content})
         else:
             content = f"## {canvas_literal(data['meetingLabel'])} {marker(home, meeting)}\n\n" + content
-            newest = next((sid for sid, value in mapping.items()
-                           if re.match(r"## [^\n]*(\[agenda:|#agenda-[0-9a-f]{32}\))", (value or "").lstrip())),
-                          None)
+            meetings = {sid: value for sid, value in mapping.items()
+                        if re.match(r"## [^\n]*(\[agenda:|#agenda-[0-9a-f]{32}\))", (value or "").lstrip())}
+            newest = next(iter(meetings), None)
+            if len(meetings) > 1:
+                # The topmost marked meeting by position in the markdown, not by mapping key order.
+                ordered, guessed = block_order(text, meetings)
+                newest = ordered[0][0]
+                if newest in guessed:
+                    raise ValueError("Agenda block order unclear")
             if newest:
                 operations.append({"edit_type": "prepend", "section_id": newest, "content": content})
             elif mapping:
@@ -415,7 +468,9 @@ def canvas_verify(data):
     """Count each key. With the plan's optional `placements`, also check each single key's section.
 
     Without `placements` the output is exactly {verified, duplicated, missing}. With it, a key found
-    once but outside its expected section's range is listed in `misplaced` instead of `verified`.
+    once but outside its expected section's range (or whose section cannot be bounded) is listed in
+    `misplaced` instead of `verified`. When given, `placements` must name every key in `keys`; a key
+    without one is refused (exit 2), as is a malformed `placements`.
     """
     text, mapping = canvas_read(data)
     out = {"verified": [], "duplicated": [], "missing": []}
@@ -423,6 +478,8 @@ def canvas_verify(data):
     if placements is not None:
         if not isinstance(placements, dict):
             raise TypeError("Placements must be an object")
+        if any(key not in placements for key in data["keys"]):
+            raise ValueError("Placements missing a planned key")
         out["misplaced"] = []
     ranges = {}
     for key in data["keys"]:
@@ -435,7 +492,7 @@ def canvas_verify(data):
                 raise ValueError("Invalid agenda key")
             if section not in ranges:
                 try:
-                    ranges[section] = section_range(mapping, section)
+                    ranges[section] = section_range(mapping, section, text)
                 except ValueError:
                     ranges[section] = None
             bounds = ranges[section]
