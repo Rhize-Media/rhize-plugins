@@ -523,7 +523,7 @@ def test_stdio_muse_origin_lists_both_targets(tmp_path):
 
 # ---- 1.2.0: access "inspect", job_status wait/list, submit lock, prune ----------------------------
 
-GOLDEN_ARGV = {("claude", "claude-sonnet-5"): "e1d509da757e86cc48d8ef92826cab8a1187379490a14e5b823853a00b27ed6a",
+GOLDEN_ARGV = {("claude", "claude-sonnet-5"): "1cdda7cb6c217b7e66d3953f87ab8352608439102045eaa8bc0e22348b15fbb5",
                ("codex", "gpt-5.6-terra"): "f88345ee2f59aeae75d6676df9e45e093592d7353acb56663abaccf99de61028"}
 
 
@@ -571,7 +571,7 @@ def test_default_argv_prompt_and_fingerprint_unchanged(tmp_path):
         command = b.worker_command(host, host, model, "high", Path("/job"))
         assert hashlib.sha256(b.canonical(command).encode()).hexdigest() == expected
         assert command == b.worker_command(host, host, model, "high", Path("/job"), "none", None)
-    assert hashlib.sha256(b.SYSTEM.encode()).hexdigest() == "7ce707f61c071f3a877be835fc105968ef08693109298617fc6aca7eea6f9f8d"
+    assert hashlib.sha256(b.SYSTEM.encode()).hexdigest() == "34cefe1a414dc38417f786a2d1b9087aae0320ed740258872dcb71a8a9b3bcb7"
     supplied = dict(request_id="00000000-0000-4000-8000-000000000000", target="codex", model="gpt-5.6-terra", prompt="p", authority="a")
     for extra, enabled in [({}, False), ({}, True), ({"access": "none"}, False), ({"access": "none"}, True)]:
         args = b.validate_request("review", {**supplied, **extra}, "claude", None, enabled)
@@ -1099,7 +1099,7 @@ def test_stdio_inspect_root_and_job_status_list(tmp_path):
                          input="\n".join(map(json.dumps, messages)) + "\n", text=True, capture_output=True, timeout=10)
     assert run.returncode == 0, run.stderr
     rows = [json.loads(line) for line in run.stdout.splitlines()]
-    assert rows[0]["result"]["serverInfo"]["version"] == "1.2.0"
+    assert rows[0]["result"]["serverInfo"]["version"] == "1.2.1"
     tools = rows[1]["result"]["tools"]
     assert [t["name"] for t in tools] == ["request_review", "request_task", "job_status", "cancel_job"]
     assert tools[0]["inputSchema"]["properties"]["access"]["enum"] == ["none", "inspect"]
@@ -1449,3 +1449,64 @@ def test_staging_dir_name_carries_owner(monkeypatch, tmp_path, repo):
         assert match and match.group(1) == bridge.owner
     finally:
         bridge.close()
+
+
+# ---- 1.2.1: a blank summary is derived from the first finding ---------------------------------------
+
+def finding(message="Subtraction  used\n where addition is meant"):
+    return {"severity": "high", "file": "math.py", "line": 1, "message": message}
+
+
+def run_review(monkeypatch, tmp_path, worker_answer):
+    monkeypatch.setattr(b, "authenticated", lambda *a: True)
+    output = "\n".join(map(json.dumps, [
+        {"type": "item.completed", "item": {"type": "agent_message", "text": json.dumps(worker_answer)}},
+        {"type": "turn.completed"}]))
+    monkeypatch.setattr(b, "run_process", lambda *a: (0, output, ""))
+    bridge = b.Bridge(tmp_path.resolve() / "state", "claude", {"codex": "codex"})
+    try:
+        result = wait(bridge, bridge.submit("review", request()))
+        return result, bridge.root / result["job_id"]
+    finally:
+        bridge.close()
+
+
+def test_blank_summary_with_findings_is_derived(monkeypatch, tmp_path):
+    result, directory = run_review(monkeypatch, tmp_path, {**answer(), "summary": "  ", "findings": [finding(), finding("second")]})
+    assert result["status"] == "completed" and result["summary_source"] == "derived_from_finding"
+    assert result["summary"] == "Subtraction used where addition is meant"
+    stored = json.loads((directory / "answer.json").read_text())
+    assert stored["summary"] == result["summary"] and result["output_hash"] == b.digest(b.canonical(stored).encode())
+
+
+def test_blank_summary_without_usable_finding_still_fails(monkeypatch, tmp_path):
+    for findings in ([], [finding(" \n ")]):
+        result, _ = run_review(monkeypatch, tmp_path / str(len(findings)), {**answer(), "summary": "", "findings": findings})
+        assert result["status"] == "failed" and result["reason"] == "invalid answer status/summary"
+        assert "summary_source" not in result
+
+
+def test_non_blank_summary_has_no_summary_source(monkeypatch, tmp_path):
+    result, _ = run_review(monkeypatch, tmp_path, {**answer(), "findings": [finding()]})
+    assert result["summary"] == "Changed addition" and "summary_source" not in result
+
+
+def test_derived_summary_is_truncated_and_input_not_mutated():
+    original = {**answer(), "summary": "", "findings": [finding("word " * 100)]}
+    repaired, derived = b.repair_summary(original)
+    assert derived and len(repaired["summary"]) == 200 and repaired["summary"].endswith("…")
+    assert original["summary"] == "" and b.validate_answer(repaired, "review", {}) == repaired
+    exact = {**answer(), "summary": "", "findings": [finding("x" * 200)]}
+    assert b.repair_summary(exact)[0]["summary"] == "x" * 200
+
+
+def test_task_answer_with_changes_and_blank_summary_is_not_repaired():
+    value = {**answer([{"path": "math.py", "content": "x"}]), "summary": "", "findings": [finding()]}
+    assert b.repair_summary(value) == (value, False)
+    with pytest.raises(b.BridgeError, match="invalid answer status/summary"):
+        b.validate_answer(value, "task", {"editable_paths": ["math.py"]})
+
+
+def test_summary_repair_leaves_policy_inputs_alone():
+    assert "summary_source" not in b.canonical(b.ANSWER_SCHEMA)
+    assert b.ANSWER_SCHEMA["properties"]["summary"] == b.TEXT

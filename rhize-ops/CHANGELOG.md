@@ -11,6 +11,8 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-09_ version bump — 0.42.2 → 0.43.0 (minor); marketplace 2.137.2 → 2.138.0.
+- _2026-12-09_ rhize-bridge 1.2.1: a blank `summary` on an answer with findings is repaired from the first finding (`summary_source: "derived_from_finding"`) and the worker prompt asks for a one-sentence summary; the prompt change requires new confinement attestations. `install_bridge.py --mirror-desktop` (with `--wait-for-quit`, `--reopen`) copies the Claude Code entry into Claude Desktop's existing entry while Desktop is quit, and activation warns when that entry is stale.
 - _2026-12-09_ version bump — 0.42.1 → 0.42.2 (patch); marketplace 2.137.1 → 2.137.2.
 - _2026-12-09_ agenda canvas: `meeting_agenda.py canvas` escapes row and heading text (a backslash before `\`, `[`, `]`, `*`, `_`, `` ` `` and `~`, with or without a row link), so a Jira title, huddle note or discussion item shows literally on a Slack canvas and cannot add italic, bold, code or strikethrough. Heading markup, the row dash, emoji and the marker link are not escaped. Identity stays the marker key, so rows written before this change are still recognised and not added again, and an unescaped read-back verifies. Text with a line break is still rejected.
 - _2026-12-09_ version bump — 0.42.0 → 0.42.1 (patch); marketplace 2.137.0 → 2.137.1.

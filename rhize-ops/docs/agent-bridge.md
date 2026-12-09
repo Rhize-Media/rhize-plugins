@@ -61,6 +61,23 @@ not run. The first install, or a host whose entry is missing, follows steps 1-3 
    still-needed legacy Codex server while its migration is pending. Removing a legacy
    entry and upgrading Codex are separate actions subject to the user's authorization.
 
+### Claude Desktop entry
+
+The Claude Desktop app keeps its own `rhize-bridge` entry in
+`~/Library/Application Support/Claude/claude_desktop_config.json`, used by its Code-tab sessions.
+`install_bridge.py --mirror-desktop` copies the Claude Code entry's `command` and `args` into it, so
+the release path, model pins and `--inspect-root` carry over; other keys of the entry (such as `env`)
+and all other servers stay as they are. It never creates an entry: with none it does nothing. Desktop
+rewrites this file from memory while it runs and reads it only at launch, so the script refuses to
+write while Desktop runs. `--wait-for-quit SECONDS` polls for Desktop to quit and re-reads the file
+after it exits; `--reopen` starts Desktop again after a verified write, and only when this run saw
+Desktop running and it is still closed. The write is abandoned if the file changes or Desktop starts
+again during the run; that narrows the race with Desktop but cannot remove it. Run it from a terminal
+outside Desktop: a Code-tab session is a child of the app and ends when it quits. Before writing it handshakes the new
+argv, backs up the file to `<release>/config-before-desktop-<UTC>/` (600), writes atomically with the
+file's mode, and restores the backup if the result changed anything besides `command` and `args`.
+`--dry-run` prints the plan only. Activating a release warns when Desktop's entry is stale.
+
 ## Runtime contract
 
 The implementation uses the MCP [stdio transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)
@@ -100,6 +117,16 @@ Nonzero exits, missing completions, unexpected executable events, invalid JSON, 
 identity mismatch and out-of-scope edits fail the job. Task tests always belong to the
 coordinator. Exact file hashes bind the source state including uncommitted edits.
 Review findings and patch contents remain untrusted suggestions.
+
+A blank `summary` fails the job, with one exception (script 1.2.1): an answer with findings and no
+changes gets the first finding's message as its summary (whitespace collapsed, at most 200
+characters), and the result carries `summary_source: "derived_from_finding"`. `answer.json` and
+`output_hash` record the answer as stored, with the derived summary. Without a repair the key is absent.
+The worker prompt (1.2.1) also asks for a one-sentence summary. That sentence changes the inspect
+policy hash, so both confinement attestations must be regenerated with the probe after installing
+1.2.1; until then inspect jobs fail with `confinement_unverified`. No retry is made and the schema has
+no `minLength`: whether `codex exec --output-schema` accepts it is unverified (design review, Codex
+`gpt-6.2-astra`, 2026-12-09, model identity unattested).
 
 ### Codex worker ambient-context probe (2026-11-11): skills and global AGENTS.md reach workers
 

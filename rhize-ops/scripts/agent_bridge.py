@@ -26,7 +26,7 @@ import threading
 import time
 import uuid
 
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 # Legacy (initialize-based) MCP revisions this stdio server speaks, oldest first.
 # The server is deliberately legacy-only: it does not implement the stateless
 # 2026-07-28 revision, so it must never look modern to a dual-era client.
@@ -44,7 +44,8 @@ SYSTEM = (
     "no tools and must not delegate, browse, execute code, or claim to have run checks. For a "
     "review return findings and no changes. For a task return complete UTF-8 replacement file "
     "contents only for editable_paths; do not emit a patch in content. If context is insufficient "
-    "return needs_context with no changes. Return only the required JSON object."
+    "return needs_context with no changes. The summary must be one non-empty sentence, also when "
+    "there are no findings. Return only the required JSON object."
 )
 # access "inspect" (request_review only): the worker reads a copy of caller-selected paths and nothing else.
 ACCESS_LEVELS = ("none", "inspect")
@@ -759,6 +760,20 @@ def snapshot(kind, args):
     return packet
 
 
+def repair_summary(value):
+    """Return (answer, derived). A blank summary on an answer with findings and no changes is replaced by the first
+    finding's message (whitespace-collapsed, at most 200 characters) on a copy; anything else is returned as is, so
+    validate_answer still decides. A task answer with changes is never repaired."""
+    if not (isinstance(value, dict) and isinstance(value.get("summary"), str) and not value["summary"].strip()
+            and isinstance(value.get("findings"), list) and value["findings"] and value.get("changes") == []):
+        return value, False
+    first = value["findings"][0]
+    message = " ".join(first["message"].split()) if isinstance(first, dict) and isinstance(first.get("message"), str) else ""
+    if not message:
+        return value, False
+    return {**value, "summary": message if len(message) <= 200 else message[:199] + "…"}, True
+
+
 def validate_answer(value, kind, packet):
     if not isinstance(value, dict) or set(value) != {"status", "summary", "findings", "changes"}:
         raise BridgeError("invalid answer fields")
@@ -1007,11 +1022,14 @@ class Bridge:
             if workspace:
                 verify_workspace(workspace, manifest)
             answer, metadata = parse_native(args["target"], out, args["model"], access, workspace)
+            answer, derived = repair_summary(answer)
             answer = validate_answer(answer, kind, packet)
             if cancel.is_set():
                 raise BridgeError("cancelled")
             result.update(metadata)
             result.update({"status": answer["status"], "summary": answer["summary"], "findings": answer["findings"]})
+            if derived:
+                result["summary_source"] = "derived_from_finding"
             if kind == "task" and answer["status"] == "completed":
                 result.update(materialize(directory, packet, answer))
             write_private(directory / "answer.json", canonical(answer))
