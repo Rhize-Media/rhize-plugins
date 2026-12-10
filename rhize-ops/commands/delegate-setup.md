@@ -130,7 +130,7 @@ skipped until they connect the Slack MCP and re-run this wizard.
 
 ### Optional shared meeting agenda
 
-Offer to configure the resolved recipient’s recurring meeting and agenda using [the agenda setup and access checks](../skills/delegate-to-teammate/references/meeting-agenda.md#setup). Ask where the meeting happens: in a Slack huddle or on Google Meet. A Slack huddle’s agenda is a Slack canvas in the channel or DM where the huddle happens, with one named account that writes to it, and nothing is attached to the Calendar event. Ask whether to include Jira activity across all shared projects or only selected projects. Preserve each other recipient’s settings. A missing block skips agendas. In the safe summary show the meeting label, providers, status, and Jira scope without identifiers.
+Offer to configure the resolved recipient’s recurring meeting and agenda using [the agenda setup and access checks](../skills/delegate-to-teammate/references/meeting-agenda.md#setup). Ask where the meeting happens: in a Slack huddle or on Google Meet. A Slack huddle’s agenda is a Slack canvas in the conversation where the huddle happens, with one named account that writes to it, and nothing is attached to the Calendar event. Ask whether that conversation is the DM between the two of them or a private channel. For a private channel, ask who else belongs in it and store their Slack user IDs in `meetingAgenda.channelMembers` (leave it out when only the two of them are members). Check the conversation with [the huddle audience rule](../skills/delegate-to-teammate/references/meeting-agenda.md#huddle-audience) before saving it as ready: a public channel, a group DM, or a private channel with a member not named in the config is refused with the reason, and the block stays `incomplete`. Ask whether to include Jira activity across all shared projects or only selected projects. Preserve each other recipient’s settings. A missing block skips agendas. In the safe summary show the meeting label, providers, status, and Jira scope without identifiers.
 
 ### Optional huddle sources for memos
 
@@ -138,7 +138,9 @@ Offer to list the Slack huddles whose AI notes the `decision-memo` skill may rea
 channels or DMs hold those huddles, which exact sets of people count, or both, and resolve each
 ID with the Slack connector's search tools. Store them under top-level `memo.huddleSources` with
 `memo.lookbackDays` (default 7), preserving any existing sources. A recipient whose agenda venue
-is `slack-huddle` is included automatically and needs no entry. In the safe summary show only
+is `slack-huddle` is included automatically, whether its `slackChannelId` is a DM or a private
+channel, and needs no entry. A channel source works the same as a DM source; give it
+`participantSlackUserIds` only when a huddle there must list exactly those people. In the safe summary show only
 each source's label and the lookback, never the IDs.
 
 ### 7. Ask inference rules

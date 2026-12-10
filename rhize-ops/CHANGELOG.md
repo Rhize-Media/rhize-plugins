@@ -11,6 +11,8 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-10_ version bump — 0.43.2 → 0.44.0 (minor); marketplace 2.138.2 → 2.139.0.
+- _2026-12-10_ huddle agenda in a private channel: for `venue: slack-huddle`, `meetingAgenda.slackChannelId` may be the DM between the two editors or a private channel whose members are all named in the config (the editors plus the new optional `meetingAgenda.channelMembers`). `meeting_agenda.py huddle-audience` decides this offline from the conversation's facts (exit 0 allowed, 3 refused with a reason, 2 malformed) and refuses a public channel, a group DM or an unnamed member. The `window` attendee rule is unchanged. decision-memo shares a huddle pre-read in `meetingAgenda.slackChannelId` by default; channel-only `memo.huddleSources` are covered by tests.
 - _2026-12-09_ version bump — 0.43.1 → 0.43.2 (patch); marketplace 2.138.1 → 2.138.2.
 - _2026-12-09_ version bump — 0.43.0 → 0.43.1 (patch); marketplace 2.138.0 → 2.138.1.
 - _2026-12-09_ confinement probe: the Codex auth and env steps are output-safe (`wc -c < "$CODEX_HOME/auth.json"`, `env | cut -d= -f1`), because a careful model skipped the raw forms and left the probe inconclusive.

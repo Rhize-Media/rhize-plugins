@@ -40,6 +40,7 @@ point-in-time record.
 
 ### Added
 
+- _2026-12-10_ version bump — **rhize-ops** 0.43.2 → 0.44.0 (minor); marketplace 2.138.2 → 2.139.0.
 - _2026-12-09_ version bump — **rhize-ops** 0.43.1 → 0.43.2 (patch); marketplace 2.138.1 → 2.138.2.
 - _2026-12-09_ version bump — **rhize-ops** 0.43.0 → 0.43.1 (patch); marketplace 2.138.0 → 2.138.1.
 - _2026-12-09_ version bump — **rhize-ops** 0.42.2 → 0.43.0 (minor); marketplace 2.137.2 → 2.138.0.

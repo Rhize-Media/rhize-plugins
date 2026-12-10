@@ -138,8 +138,13 @@ never the document attached to a Calendar event.
 1. Lint the body with `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/delegation_lint.py" --kind
    attachment-body` and fix any FAIL. No local or vault path may appear in a shared copy.
 2. Create the canvas with the connected Slack server's canvas tool, titled with the memo's
-   question, and store its ID in `shared_canvas`. Share it in the channel or DM where the huddle
-   happens, only after the user confirms that destination.
+   question, and store its ID in `shared_canvas`. Share it where the huddle happens, only after
+   the user confirms that destination. The default destination is the reader's
+   `meetingAgenda.slackChannelId` from the delegate config when its `venue` is `slack-huddle`;
+   that may be the DM between the two editors or a private channel. Check it first with the
+   [huddle audience rule](../delegate-to-teammate/references/meeting-agenda.md#huddle-audience)
+   and do not share into a conversation that rule refuses. With no such agenda, ask the user
+   where the huddle happens and apply the same rule.
 3. On a later refresh, read the canvas first. If it differs from the note in a way your pending
    edit does not explain, someone edited it in Slack: show the differences and merge what the user
    accepts into the note before writing. Never overwrite a canvas edit silently.
@@ -196,7 +201,8 @@ finished Slack huddle's AI notes into memos, one decision at a time.
 
 **Sources come from config, never from the conversation.** Read `memo.huddleSources` and
 `memo.lookbackDays` (default 7) from `$HOME/.claude/rhize-ops/delegate.config.json`, and add the
-`slackChannelId` of each recipient whose `meetingAgenda.venue` is `slack-huddle`. With no source
+`slackChannelId` of each recipient whose `meetingAgenda.venue` is `slack-huddle` (a DM or a
+private channel; both are channel-only sources). With no source
 configured, stop and point the user to `/rhize-ops:delegate-setup`. Never read a huddle outside
 the configured sources, even if the user pastes its link; offer to add the source in setup.
 

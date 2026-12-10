@@ -902,3 +902,72 @@ def test_canvas_verify_requires_a_placement_for_every_key():
         assert result.returncode == 2 and not result.stdout and "ValueError" in result.stderr
     assert run("canvas-verify", canvasId="F1", canvas=canvas, keys=[old, new],
                placements={old: section, new: section})["verified"] == [old, new]
+
+
+EDITOR_IDS = ["U0EXAMPLE01", "U0EXAMPLE02"]
+
+
+def audience(channel, **extra):
+    data = {"slackChannelId": channel["id"], "editors": EDITOR_IDS, "channel": channel, **extra}
+    result = subprocess.run([sys.executable, str(SCRIPT), "huddle-audience"], input=json.dumps(data),
+                            text=True, capture_output=True)
+    return result.returncode, (json.loads(result.stdout) if result.stdout else None)
+
+
+def conversation(cid="C0EXAMPLE01", members=EDITOR_IDS, **flags):
+    return {"id": cid, "members": list(members), "membersComplete": True, **flags}
+
+
+def test_huddle_audience_allows_the_editors_dm_and_a_named_private_channel():
+    code, out = audience(conversation("D0EXAMPLE01", is_im=True))
+    assert code == 0 and out == {"allowed": True, "channelId": "D0EXAMPLE01", "kind": "dm",
+                                 "members": EDITOR_IDS}
+    code, out = audience(conversation(is_private=True))
+    assert code == 0 and out["kind"] == "private-channel"
+    three = EDITOR_IDS + ["U0EXAMPLE03"]
+    code, out = audience(conversation(members=three, is_private=True), channelMembers=["U0EXAMPLE03", "U0EXAMPLE04"])
+    assert code == 0 and out["members"] == sorted(three)
+
+
+def test_huddle_audience_never_uses_the_id_prefix():
+    # A legacy private channel can carry a G ID and a DM fact decides DM-ness, not the letter.
+    assert audience(conversation("G0EXAMPLE01", is_private=True))[0] == 0
+    code, out = audience(conversation("D0EXAMPLE01", is_private=False))
+    assert code == 3 and out["reason"] == "public-channel"
+
+
+@pytest.mark.parametrize("channel, extra, reason", [
+    (conversation(is_private=False), {}, "public-channel"),
+    (conversation(), {}, "privacy-unknown"),
+    (conversation(members=EDITOR_IDS + ["U0EXAMPLE09"], is_private=True), {}, "unnamed-members"),
+    (conversation(members=EDITOR_IDS + ["U0EXAMPLE09"], is_private=True),
+     {"channelMembers": ["U0EXAMPLE03"]}, "unnamed-members"),
+    (conversation(members=EDITOR_IDS[:1] + ["U0EXAMPLE03"], is_private=True),
+     {"channelMembers": ["U0EXAMPLE03"]}, "editor-not-member"),
+    (conversation("D0EXAMPLE01", members=EDITOR_IDS + ["U0EXAMPLE03"], is_im=True), {}, "dm-not-the-editors"),
+    (conversation("D0EXAMPLE01", members=EDITOR_IDS[:1] + ["U0EXAMPLE03"], is_im=True),
+     {"channelMembers": ["U0EXAMPLE03"]}, "dm-not-the-editors"),
+    (conversation("G0EXAMPLE01", is_mpim=True, is_private=True), {}, "group-dm"),
+    (dict(conversation(is_private=True), membersComplete=False), {}, "membership-incomplete"),
+    (conversation(is_private=True), {"slackChannelId": "C0EXAMPLE02"}, "channel-mismatch"),
+])
+def test_huddle_audience_refuses_with_a_reason(channel, extra, reason):
+    code, out = audience(channel, **extra)
+    assert code == 3 and out["allowed"] is False and out["reason"] == reason and out["detail"]
+    if reason == "unnamed-members":
+        assert out["unnamedMembers"] == ["U0EXAMPLE09"]
+
+
+@pytest.mark.parametrize("change", [
+    {"editors": ["U0EXAMPLE01"]}, {"editors": ["U0EXAMPLE01", "U0EXAMPLE01"]},
+    {"editors": ["U0EXAMPLE01", "alex@example.org"]}, {"channelMembers": []},
+    {"channelMembers": ["nobody"]}, {"channel": conversation("team", is_private=True)},
+    {"channel": dict(conversation(is_private=True), members="U0EXAMPLE01")},
+    {"channel": conversation(is_private="yes")}, {"channel": "C0EXAMPLE01"},
+])
+def test_huddle_audience_bad_input_exits_2(change):
+    data = {"slackChannelId": "C0EXAMPLE01", "editors": EDITOR_IDS,
+            "channel": conversation(is_private=True), **change}
+    result = subprocess.run([sys.executable, str(SCRIPT), "huddle-audience"], input=json.dumps(data),
+                            text=True, capture_output=True)
+    assert result.returncode == 2 and not result.stdout
