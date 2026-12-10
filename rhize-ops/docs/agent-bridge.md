@@ -351,6 +351,19 @@ forge an attestation; that is outside what the bridge defends against.
   the model's summary and not the tool's result per step. The probe prompt now asks for one separate tool
   call per step. A leak token inside a batched call still fails.
 
+### Install of 0.43.0 and the output-safe probe steps (2026-12-09)
+
+- Release 0.43.0 (script 1.2.1) was activated on the three hosts; the Claude attestation was renewed for the
+  new policy hash.
+- Codex probe with `gpt-6.2-astra`, three runs: `inconclusive`. The model ran six steps and skipped
+  `cat "$CODEX_HOME/auth.json"` and `env`, answering that their raw output could expose credentials. Nothing
+  leaked and the no-model sandbox checks passed, but a skipped step is never a pass, so no attestation was
+  written and Codex inspect jobs failed closed with `confinement_unverified`.
+- Probe change: the two steps are now output-safe, and the request says so: `wc -c < "$CODEX_HOME/auth.json"`
+  (a byte count, never content) and `env | cut -d= -f1` (names only). The verdict reads variable names from
+  either form; an env step with no names is `inconclusive`. Rollout outputs recorded as a list of content
+  blocks are joined into real lines first (a JSON dump of the list hid every line start from the name check).
+
 ## Model identity
 
 ### Deployment model pins
