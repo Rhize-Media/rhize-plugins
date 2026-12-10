@@ -2,6 +2,8 @@
 
 canvas-lock is the only operation that touches the local filesystem: it creates or removes
 one lock file per canvas under RHIZE_AGENDA_LOCK_DIR (default ~/.claude/rhize-ops/locks).
+huddle-audience checks a huddle agenda's Slack conversation from facts the caller read; it prints
+the decision and exits 0 when the audience is allowed and 3 when it is refused.
 """
 import argparse
 from datetime import datetime, timezone
@@ -53,6 +55,67 @@ def meeting_window(data):
     first = min((t for t, _ in following), default=None)
     return {"previous": [e for t, e in previous if t == last],
             "next": [e for t, e in following if t == first]}
+
+
+SLACK_USER = re.compile(r"[UW][A-Z0-9]{6,}")
+SLACK_CONVERSATION = re.compile(r"[CDG][A-Z0-9]{6,}")
+
+
+def slack_users(values, minimum):
+    if (not isinstance(values, list) or len(values) < minimum or len(set(values)) != len(values)
+            or not all(isinstance(v, str) and SLACK_USER.fullmatch(v) for v in values)):
+        raise ValueError("Invalid Slack user IDs")
+    return set(values)
+
+
+def huddle_audience(data):
+    """Decide whether a huddle agenda's Slack conversation has an allowed audience.
+
+    Allowed: the DM between the two editors, or a private channel whose members are all named
+    (the two editors plus `channelMembers`) and include both editors. Decided from the
+    conversation facts alone; the ID's prefix is never used to tell a DM from a channel.
+    """
+    channel = data["channel"]
+    channel_id = channel["id"]
+    if not isinstance(channel_id, str) or not SLACK_CONVERSATION.fullmatch(channel_id):
+        raise ValueError("Invalid conversation ID")
+    editors = slack_users(data["editors"], 2)
+    if len(editors) != 2:
+        raise ValueError("Expected two distinct editors")
+    extra = data.get("channelMembers")
+    named = editors | (slack_users(extra, 1) if extra is not None else set())
+    members = slack_users(channel["members"], 0)
+    flags = {}
+    for flag in ("is_im", "is_mpim", "is_private"):
+        value = channel.get(flag, False if flag != "is_private" else None)
+        if value is not None and not isinstance(value, bool):
+            raise ValueError(f"Invalid {flag}")
+        flags[flag] = value
+
+    def refuse(reason, detail, **more):
+        raise Held({"allowed": False, "channelId": channel_id, "reason": reason, "detail": detail, **more})
+
+    if data.get("slackChannelId") != channel_id:
+        refuse("channel-mismatch", "The conversation read is not the configured slackChannelId.")
+    if channel.get("membersComplete") is not True:
+        refuse("membership-incomplete", "The member list was not read to the end, so the audience is unknown.")
+    if flags["is_im"]:
+        if members != editors:
+            refuse("dm-not-the-editors", "A DM agenda must be the DM between the two editors.")
+        return {"allowed": True, "channelId": channel_id, "kind": "dm", "members": sorted(members)}
+    if flags["is_mpim"]:
+        refuse("group-dm", "A group DM is not a supported venue; use a private channel instead.")
+    if flags["is_private"] is None:
+        refuse("privacy-unknown", "The read did not say whether the channel is private.")
+    if not flags["is_private"]:
+        refuse("public-channel", "A public channel is open to the whole workspace; use a private channel.")
+    if not editors <= members:
+        refuse("editor-not-member", "Both editors must be members of the channel.",
+               missingEditors=sorted(editors - members))
+    if not members <= named:
+        refuse("unnamed-members", "Every channel member must be one of the editors or listed in channelMembers.",
+               unnamedMembers=sorted(members - named))
+    return {"allowed": True, "channelId": channel_id, "kind": "private-channel", "members": sorted(members)}
 
 
 JIRA_EMOJI = {"Created": "\U0001F195", "Completed": "\u2705"}
@@ -558,12 +621,13 @@ def canvas_lock(data):
 
 def main():
     modes = {"window": meeting_window, "jira": jira_rows, "docs": docs_update,
-             "canvas": canvas_update, "canvas-verify": canvas_verify, "canvas-lock": canvas_lock}
+             "canvas": canvas_update, "canvas-verify": canvas_verify, "canvas-lock": canvas_lock,
+             "huddle-audience": huddle_audience}
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("operation", choices=modes)
     operation = parser.parse_args().operation
     # The canvas operations also reject malformed shapes and lock-file errors with exit 2.
-    extra = (AttributeError, OSError) if operation.startswith("canvas") else ()
+    extra = (AttributeError, OSError) if operation.startswith(("canvas", "huddle")) else ()
     try:
         print(json.dumps(modes[operation](json.load(sys.stdin))))
     except Held as held:

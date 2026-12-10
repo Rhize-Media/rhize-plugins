@@ -301,3 +301,21 @@ def test_optional_memo_block():
                     {**memo, "unknown": 1}]:
         config["memo"] = invalid
         assert_invalid(config, schema)
+
+
+def test_meeting_agenda_private_channel_members():
+    schema = load_schema()
+    config = copy.deepcopy(schema["examples"][0])
+    person = next(iter(config["recipients"].values()))
+    huddle = dict(status="ready", label="Team sync", account="lead@example.org",
+                  calendarId="team@example.org", scheduleProvider="google-calendar",
+                  seriesIds=["weekly"], venue="slack-huddle", agendaProvider="slack-canvas",
+                  agendaId="F0CANVAS", slackTeamId="T0TEAM", slackChannelId="C0EXAMPLE01",
+                  canvasWriter="lead@example.org")
+    person["meetingAgenda"] = huddle
+    assert_valid(config, schema)
+    person["meetingAgenda"] = {**huddle, "channelMembers": ["U0EXAMPLE03", "W0EXAMPLE04"]}
+    assert_valid(config, schema)
+    for invalid in ([], ["U0EXAMPLE03", "U0EXAMPLE03"], ["someone"], "U0EXAMPLE03"):
+        person["meetingAgenda"] = {**huddle, "channelMembers": invalid}
+        assert_invalid(config, schema)

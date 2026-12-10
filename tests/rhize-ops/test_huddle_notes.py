@@ -361,3 +361,33 @@ def test_items_rejects_unverified_canvas_and_bad_labels():
     bad = [{"label": "Pair DM", "channelId": DM, "participantLabels": {A: ""}}]
     assert call("parse", {"canvas": {"canvas_id": "F01EXAMPLE1", "markdown_content": notes()},
                           "sources": bad}).returncode == 2
+
+
+def test_channel_only_source_list_works_like_a_dm_source():
+    channel = "C0EXAMPLE01"
+    members = [A, B, C]
+    sources = [{"label": "Private channel", "channelId": channel, "participantSlackUserIds": members,
+                "participantLabels": {A: "Alex"}},
+               {"label": "Second channel", "channelId": "G0EXAMPLE02"}]
+    out = select(sources, [result("F1", title(A, B, C), channel=channel),
+                           result("F2", title(A, B), channel=channel),
+                           result("F3", title(A), channel="G0EXAMPLE02"),
+                           result("F4", title(A, B, C), channel=DM)])
+    assert ids(out) == ["F1", "F3"] and out["rejected"] == 2
+    assert [c["matchedBy"] for c in out["candidates"]] == ["both", "channel"]
+
+    link = f"https://example.slack.com/archives/{channel}/p1796049319503549"
+    body = notes(f"* [ ] <@{A}> send the channel recap [2:00].").replace(PERMALINK, link)
+    body = body.replace(f"with <@{A}> and <@{B}>", f"with <@{A}>, <@{B}> and <@{C}>")
+    parsed = call("parse", {"canvas": {"canvas_id": "F01EXAMPLE1", "markdown_content": body},
+                            "sources": sources, "expectedChannelId": channel})
+    assert parsed.returncode == 0, parsed.stderr
+    verified = json.loads(parsed.stdout)
+    assert verified["channelId"] == channel and verified["label"] == "Private channel"
+    assert verified["matchedBy"] == "both" and verified["participants"] == sorted(members)
+
+    got = call("items", {"canvas": {"canvas_id": "F01EXAMPLE1", "markdown_content": body},
+                         "sources": sources, "labels": {A: "Alex"}, "workspace": "example"})
+    assert got.returncode == 0, got.stderr
+    assert json.loads(got.stdout)["items"] == [
+        {"id": digest(f"<@{A}> send the channel recap"), "text": "Alex send the channel recap", "url": link}]

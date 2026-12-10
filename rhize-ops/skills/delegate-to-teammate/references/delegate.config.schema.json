@@ -180,7 +180,8 @@
         "agendaId": { "type": "string", "minLength": 1 },
         "slackTeamId": { "type": "string", "minLength": 1 },
         "venue": { "enum": ["slack-huddle", "google-meet"], "description": "Where the meeting happens. A Slack huddle keeps its agenda in a Slack canvas in the huddle's channel or DM and attaches nothing to the Calendar event." },
-        "slackChannelId": { "type": "string", "minLength": 1 },
+        "slackChannelId": { "type": "string", "minLength": 1, "description": "The Slack conversation that hosts the huddle and its agenda canvas: the DM between the two editors, or a private channel whose members are all named in this block (the two editors plus `channelMembers`). A public channel is refused." },
+        "channelMembers": { "type": "array", "uniqueItems": true, "minItems": 1, "items": { "type": "string", "pattern": "^[UW][A-Z0-9]{6,}$" }, "description": "Optional Slack user IDs of the other people allowed in a private huddle channel, besides the two editors. Absent means only the two editors may be members." },
         "canvasWriter": { "type": "string", "format": "email", "pattern": "^[^ @]+@[^ @]+$", "description": "The one account that writes to a canvas agenda; other sessions only propose rows." },
         "jiraProjects": { "type": "array", "uniqueItems": true, "items": { "type": "string", "pattern": "^[A-Z][A-Z0-9_]*$" }, "description": "Absent disables the recap. An empty list includes all issues visible to both editors on the configured Jira site." }
       },
