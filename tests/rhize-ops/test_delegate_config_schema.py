@@ -319,3 +319,20 @@ def test_meeting_agenda_private_channel_members():
     for invalid in ([], ["U0EXAMPLE03", "U0EXAMPLE03"], ["someone"], "U0EXAMPLE03"):
         person["meetingAgenda"] = {**huddle, "channelMembers": invalid}
         assert_invalid(config, schema)
+
+
+def test_meeting_agenda_public_channel_opt_in_is_a_boolean():
+    schema = load_schema()
+    config = copy.deepcopy(schema["examples"][0])
+    person = next(iter(config["recipients"].values()))
+    huddle = dict(status="ready", label="Team sync", account="lead@example.org",
+                  calendarId="team@example.org", scheduleProvider="google-calendar",
+                  seriesIds=["weekly"], venue="slack-huddle", agendaProvider="slack-canvas",
+                  agendaId="F0CANVAS", slackTeamId="T0TEAM", slackChannelId="C0EXAMPLE01",
+                  canvasWriter="lead@example.org")
+    for value in (True, False):
+        person["meetingAgenda"] = {**huddle, "allowPublicChannel": value}
+        assert_valid(config, schema)
+    for invalid in ("true", 1, 0, None, [], {}):
+        person["meetingAgenda"] = {**huddle, "allowPublicChannel": invalid}
+        assert_invalid(config, schema)

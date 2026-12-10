@@ -143,8 +143,11 @@ never the document attached to a Calendar event.
    `meetingAgenda.slackChannelId` from the delegate config when its `venue` is `slack-huddle`;
    that may be the DM between the two editors or a private channel. Check it first with the
    [huddle audience rule](../delegate-to-teammate/references/meeting-agenda.md#huddle-audience)
-   and do not share into a conversation that rule refuses. With no such agenda, ask the user
-   where the huddle happens and apply the same rule.
+   and do not share into a conversation that rule refuses. If the rule allows a public channel
+   (only when that reader's `meetingAgenda.allowPublicChannel` is true), show its `warning` to the
+   user in the confirmation, before they confirm the destination: any full workspace member can
+   read the pre-read there. With no such agenda, ask the user where the huddle happens and apply
+   the same rule.
 3. On a later refresh, read the canvas first. If it differs from the note in a way your pending
    edit does not explain, someone edited it in Slack: show the differences and merge what the user
    accepts into the note before writing. Never overwrite a canvas edit silently.
