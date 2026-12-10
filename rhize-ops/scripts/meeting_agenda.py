@@ -68,12 +68,18 @@ def slack_users(values, minimum):
     return set(values)
 
 
+PUBLIC_CHANNEL_WARNING = ("public channel allowed by meetingAgenda.allowPublicChannel: any full workspace "
+                          "member can read the agenda canvas and memo pre-reads")
+
+
 def huddle_audience(data):
     """Decide whether a huddle agenda's Slack conversation has an allowed audience.
 
     Allowed: the DM between the two editors, or a private channel whose members are all named
-    (the two editors plus `channelMembers`) and include both editors. Decided from the
-    conversation facts alone; the ID's prefix is never used to tell a DM from a channel.
+    (the two editors plus `channelMembers`) and include both editors. With `allowPublicChannel`
+    true, a public channel that both editors belong to is also allowed, with a warning; its other
+    members are not checked. Decided from the conversation facts alone; the ID's prefix is never
+    used to tell a DM from a channel.
     """
     channel = data["channel"]
     channel_id = channel["id"]
@@ -85,6 +91,9 @@ def huddle_audience(data):
     extra = data.get("channelMembers")
     named = editors | (slack_users(extra, 1) if extra is not None else set())
     members = slack_users(channel["members"], 0)
+    allow_public = data.get("allowPublicChannel", False)
+    if not isinstance(allow_public, bool):
+        raise ValueError("Invalid allowPublicChannel")
     flags = {}
     for flag in ("is_im", "is_mpim", "is_private"):
         value = channel.get(flag, False if flag != "is_private" else None)
@@ -108,7 +117,13 @@ def huddle_audience(data):
     if flags["is_private"] is None:
         refuse("privacy-unknown", "The read did not say whether the channel is private.")
     if not flags["is_private"]:
-        refuse("public-channel", "A public channel is open to the whole workspace; use a private channel.")
+        if not allow_public:
+            refuse("public-channel", "A public channel is open to the whole workspace; use a private channel.")
+        if not editors <= members:
+            refuse("editor-not-member", "Both editors must be members of the channel.",
+                   missingEditors=sorted(editors - members))
+        return {"allowed": True, "channelId": channel_id, "kind": "public-channel", "members": sorted(members),
+                "warning": PUBLIC_CHANNEL_WARNING}
     if not editors <= members:
         refuse("editor-not-member", "Both editors must be members of the channel.",
                missingEditors=sorted(editors - members))

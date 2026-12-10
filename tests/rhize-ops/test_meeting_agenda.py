@@ -958,12 +958,53 @@ def test_huddle_audience_refuses_with_a_reason(channel, extra, reason):
         assert out["unnamedMembers"] == ["U0EXAMPLE09"]
 
 
+PUBLIC_WARNING = ("public channel allowed by meetingAgenda.allowPublicChannel: any full workspace "
+                  "member can read the agenda canvas and memo pre-reads")
+
+
+def test_huddle_audience_allows_a_public_channel_only_by_opt_in():
+    crowd = EDITOR_IDS + ["U0EXAMPLE09", "W0EXAMPLE10"]
+    public = conversation(members=crowd, is_private=False)
+    for extra in ({}, {"allowPublicChannel": False}):
+        code, out = audience(public, **extra)
+        assert code == 3 and out["reason"] == "public-channel"
+    code, out = audience(public, allowPublicChannel=True)
+    assert code == 0 and out == {"allowed": True, "channelId": "C0EXAMPLE01", "kind": "public-channel",
+                                 "members": sorted(crowd), "warning": PUBLIC_WARNING}
+    # No named-member check for a public channel, so channelMembers does not matter there.
+    code, out = audience(public, allowPublicChannel=True, channelMembers=["U0EXAMPLE03"])
+    assert code == 0 and out["kind"] == "public-channel"
+
+
+def test_huddle_audience_public_opt_in_still_needs_both_editors():
+    code, out = audience(conversation(members=EDITOR_IDS[:1] + ["U0EXAMPLE09"], is_private=False),
+                         allowPublicChannel=True)
+    assert code == 3 and out["reason"] == "editor-not-member" and out["missingEditors"] == ["U0EXAMPLE02"]
+    for channel, reason in ((conversation(), "privacy-unknown"),
+                            (dict(conversation(is_private=False), membersComplete=False), "membership-incomplete")):
+        code, out = audience(channel, allowPublicChannel=True)
+        assert code == 3 and out["reason"] == reason
+
+
+@pytest.mark.parametrize("channel, extra", [
+    (conversation("D0EXAMPLE01", is_im=True), {}),
+    (conversation(is_private=True), {}),
+    (conversation(members=EDITOR_IDS + ["U0EXAMPLE03"], is_private=True), {"channelMembers": ["U0EXAMPLE03"]}),
+    (conversation(members=EDITOR_IDS + ["U0EXAMPLE09"], is_private=True), {}),
+    (conversation("D0EXAMPLE01", members=EDITOR_IDS + ["U0EXAMPLE03"], is_im=True), {}),
+    (conversation("G0EXAMPLE01", is_mpim=True, is_private=True), {}),
+])
+def test_huddle_audience_public_opt_in_has_no_effect_on_other_venues(channel, extra):
+    assert audience(channel, allowPublicChannel=True, **extra) == audience(channel, **extra)
+
+
 @pytest.mark.parametrize("change", [
     {"editors": ["U0EXAMPLE01"]}, {"editors": ["U0EXAMPLE01", "U0EXAMPLE01"]},
     {"editors": ["U0EXAMPLE01", "alex@example.org"]}, {"channelMembers": []},
     {"channelMembers": ["nobody"]}, {"channel": conversation("team", is_private=True)},
     {"channel": dict(conversation(is_private=True), members="U0EXAMPLE01")},
     {"channel": conversation(is_private="yes")}, {"channel": "C0EXAMPLE01"},
+    {"allowPublicChannel": "true"}, {"allowPublicChannel": 1}, {"allowPublicChannel": None},
 ])
 def test_huddle_audience_bad_input_exits_2(change):
     data = {"slackChannelId": "C0EXAMPLE01", "editors": EDITOR_IDS,
