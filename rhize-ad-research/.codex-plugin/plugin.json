@@ -1,6 +1,6 @@
 {
   "name": "rhize-ad-research",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "description": "Research bounded public ads through Meta’s official MCP and build cited public research briefs in Claude Code and Codex, with shared evidence validation and exports.",
   "author": {
     "name": "Rhize Media"
@@ -26,6 +26,7 @@
     ],
     "defaultPrompt": [
       "Set up Rhize Ad Research on this Mac.",
+      "Research a client in one pass: ads, customer voice and landing pages.",
       "Collect or resume Meta Ads Library research.",
       "Build a cited public research brief."
     ],

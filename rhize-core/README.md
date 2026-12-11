@@ -27,6 +27,9 @@ The evaluation inventory includes Wave loan reconciliation in `rhize-ops`; its p
 audit folder is listed in [setup artifacts](docs/setup-artifacts.md). Inventory coverage
 does not establish live accounting/browser execution or install the skill.
 
+The evaluation inventory also includes `rhize-ad-research-study` in `rhize-ad-research`.
+Inventory coverage does not run a Meta search or a public research pass, or install the skill.
+
 `/rhize-core:setup` is itself the fleet-level setup wizard — run it whenever you want to review or
 change which plugins are set up, which plugin guardrail hooks are active in a project, or refresh
 evaluation baselines. Nothing about installing this plugin requires running it first; other

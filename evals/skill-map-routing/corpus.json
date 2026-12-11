@@ -1,7 +1,7 @@
 {
  "counts": {
-  "eval:neg": 135,
-  "eval:pos": 94,
+  "eval:neg": 137,
+  "eval:pos": 95,
   "probe:pos": 17
  },
  "rows": [
@@ -1827,7 +1827,7 @@
    "authored": "eval",
    "group": "eval",
    "id": "rhize-ad-research/setup-positive",
-   "prompt": "Set up Rhize Ad Research for TAG.",
+   "prompt": "Set up Rhize Ad Research for a new client.",
    "should_trigger": true,
    "source": "evals/rhize-ad-research/skill-evals.json",
    "target": "skill:rhize-ad-research/rhize-ad-research-setup"
@@ -1854,7 +1854,7 @@
    "authored": "eval",
    "group": "eval",
    "id": "rhize-ad-research/collect-positive",
-   "prompt": "Collect Meta Ads Library research for detailing.",
+   "prompt": "Collect Meta Ads Library research for new-homes.",
    "should_trigger": true,
    "source": "evals/rhize-ad-research/skill-evals.json",
    "target": "skill:rhize-ad-research/rhize-ad-research-collect"
@@ -1863,7 +1863,7 @@
    "authored": "eval",
    "group": "eval",
    "id": "rhize-ad-research/collect-negative-1@rhize-ad-research-collect",
-   "prompt": "Launch a Meta ceramic coating campaign.",
+   "prompt": "Launch a Meta lead generation campaign for a home builder.",
    "should_trigger": false,
    "source": "evals/rhize-ad-research/skill-evals.json",
    "target": "skill:rhize-ad-research/rhize-ad-research-collect"
@@ -1881,7 +1881,7 @@
    "authored": "eval",
    "group": "eval",
    "id": "rhize-ad-research/brief-positive",
-   "prompt": "Build a bounded research brief about coating objections.",
+   "prompt": "Build a bounded research brief about online coaching objections.",
    "should_trigger": true,
    "source": "evals/rhize-ad-research/skill-evals.json",
    "target": "skill:rhize-ad-research/rhize-research-brief"
@@ -1899,10 +1899,37 @@
    "authored": "eval",
    "group": "eval",
    "id": "rhize-ad-research/brief-negative-2@rhize-research-brief",
-   "prompt": "Launch a coating ad campaign.",
+   "prompt": "Launch a fitness coaching ad campaign.",
    "should_trigger": false,
    "source": "evals/rhize-ad-research/skill-evals.json",
    "target": "skill:rhize-ad-research/rhize-research-brief"
+  },
+  {
+   "authored": "eval",
+   "group": "eval",
+   "id": "rhize-ad-research/study-positive",
+   "prompt": "Research a client: a regional home builder and its competitors.",
+   "should_trigger": true,
+   "source": "evals/rhize-ad-research/skill-evals.json",
+   "target": "skill:rhize-ad-research/rhize-ad-research-study"
+  },
+  {
+   "authored": "eval",
+   "group": "eval",
+   "id": "rhize-ad-research/study-negative-1@rhize-ad-research-study",
+   "prompt": "Write a research plan template for a B2B agency.",
+   "should_trigger": false,
+   "source": "evals/rhize-ad-research/skill-evals.json",
+   "target": "skill:rhize-ad-research/rhize-ad-research-study"
+  },
+  {
+   "authored": "eval",
+   "group": "eval",
+   "id": "rhize-ad-research/study-negative-2@rhize-ad-research-study",
+   "prompt": "Launch a new campaign for this client.",
+   "should_trigger": false,
+   "source": "evals/rhize-ad-research/skill-evals.json",
+   "target": "skill:rhize-ad-research/rhize-ad-research-study"
   },
   {
    "authored": "eval",

@@ -4,6 +4,8 @@
 
 ### Added
 
+- _2026-12-11_ version bump — 1.1.4 → 1.1.5 (patch); marketplace 2.141.0 → 2.141.1.
+- Evaluation inventory now covers 78 published skills, adding `rhize-ad-research-study` under rhize-ad-research; the mirrored `evaluation_setup.py` and catalog stay byte-identical.
 - _2026-12-07_ version bump — 1.1.3 → 1.1.4 (patch); marketplace 2.136.0 → 2.136.1.
 - Evaluation inventory now covers 77 published skills, adding `wave-loan-reconciliation` under Operations; the mirrored `evaluation_setup.py` and catalog match `rhize-ops`.
 - _2026-12-07_ version bump — 1.1.2 → 1.1.3 (patch); marketplace 2.134.1 → 2.134.2.

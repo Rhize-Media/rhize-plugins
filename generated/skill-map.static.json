@@ -705,6 +705,12 @@
     {
       "from": "plugin:rhize-ad-research",
       "source": "marketplace",
+      "to": "command:rhize-ad-research/ads",
+      "type": "contains"
+    },
+    {
+      "from": "plugin:rhize-ad-research",
+      "source": "marketplace",
       "to": "command:rhize-ad-research/brief",
       "type": "contains"
     },
@@ -723,6 +729,12 @@
     {
       "from": "plugin:rhize-ad-research",
       "source": "marketplace",
+      "to": "command:rhize-ad-research/study",
+      "type": "contains"
+    },
+    {
+      "from": "plugin:rhize-ad-research",
+      "source": "marketplace",
       "to": "hook:rhize-ad-research/inline-e1ecae7d",
       "type": "contains"
     },
@@ -736,6 +748,12 @@
       "from": "plugin:rhize-ad-research",
       "source": "marketplace",
       "to": "skill:rhize-ad-research/rhize-ad-research-setup",
+      "type": "contains"
+    },
+    {
+      "from": "plugin:rhize-ad-research",
+      "source": "marketplace",
+      "to": "skill:rhize-ad-research/rhize-ad-research-study",
       "type": "contains"
     },
     {
@@ -2125,6 +2143,24 @@
     },
     {
       "from": "skill:rhize-ad-research/rhize-ad-research-setup",
+      "source": "frontmatter",
+      "to": "tag:topic/workflow-patterns",
+      "type": "topic-tag"
+    },
+    {
+      "from": "skill:rhize-ad-research/rhize-ad-research-study",
+      "source": "frontmatter",
+      "to": "tag:topic/automation",
+      "type": "topic-tag"
+    },
+    {
+      "from": "skill:rhize-ad-research/rhize-ad-research-study",
+      "source": "frontmatter",
+      "to": "tag:topic/evidence",
+      "type": "topic-tag"
+    },
+    {
+      "from": "skill:rhize-ad-research/rhize-ad-research-study",
       "source": "frontmatter",
       "to": "tag:topic/workflow-patterns",
       "type": "topic-tag"
@@ -3708,6 +3744,13 @@
       "path": "project-launcher/commands/write-prd.md"
     },
     {
+      "description": "Collect or inspect ad research",
+      "id": "command:rhize-ad-research/ads",
+      "kind": "command",
+      "name": "ads",
+      "path": "rhize-ad-research/commands/ads.md"
+    },
+    {
       "description": "Build a bounded public research brief",
       "id": "command:rhize-ad-research/brief",
       "kind": "command",
@@ -3715,7 +3758,7 @@
       "path": "rhize-ad-research/commands/brief.md"
     },
     {
-      "description": "Collect or inspect ad research",
+      "description": "Research a client (full study)",
       "id": "command:rhize-ad-research/research",
       "kind": "command",
       "name": "research",
@@ -3727,6 +3770,13 @@
       "kind": "command",
       "name": "setup",
       "path": "rhize-ad-research/commands/setup.md"
+    },
+    {
+      "description": "Run a complete client research study in one pass",
+      "id": "command:rhize-ad-research/study",
+      "kind": "command",
+      "name": "study",
+      "path": "rhize-ad-research/commands/study.md"
     },
     {
       "description": "Run the deterministic context-stack doctor and preserve its evidence-backed result",
@@ -5346,15 +5396,15 @@
       "treeHash": "9bd7b7563b1f90530689f59d16c7b3e4d1d8f85c7b15219b0ac0dd5e60c4b1da"
     },
     {
-      "contentHash": "be179820c8de33eecf818a6821e2ccf2d97957c661e70576bd590b18d6b607ec",
-      "description": "Collect, resume, inspect, or export bounded Meta Ads Library research through Rhize Ad Research. Use for detailing and ceramic coating competitor ad evidence, not campaign launch or private performance reporting.",
+      "contentHash": "5de1983f9ff401d70e5edda6a9909fcd4cf3cdba49d459ccb535c75022341805",
+      "description": "Collect, resume, inspect, or export bounded Meta Ads Library research through Rhize Ad Research. Use for competitor and own-Page ad evidence on a client's topics in any industry, as part A of a client study or alone; not campaign launch or private performance reporting.",
       "fileCount": 2,
       "id": "skill:rhize-ad-research/rhize-ad-research-collect",
       "kind": "skill",
       "name": "rhize-ad-research-collect",
       "path": "rhize-ad-research/skills/rhize-ad-research-collect/SKILL.md",
-      "totalBytes": 3932,
-      "treeHash": "fe16ce199901fc9cf11f363fc05e51e040ec14474732fcf946fa507917049a82"
+      "totalBytes": 4351,
+      "treeHash": "94c0788e74151fd0cc701add29cebff06a37d1abb1ef5ae491c2993448a67de5"
     },
     {
       "contentHash": "25fff96096ed51f3d28451c9af34e2de4d801c520c026f82934d0d1c2aa2d46e",
@@ -5368,15 +5418,26 @@
       "treeHash": "adbf80db7369272fc0a183d2b55f6830f3535dc8e1d4257a2218a59f7e6b0db1"
     },
     {
-      "contentHash": "22a48488035c6828db48e060a41792316ddb9e1dbac8d9cffc52be7f5d9d17ea",
-      "description": "Build a bounded, cited research brief from existing public web or official tools, compare retrieval coverage, and validate the evidence in both Claude Code and Codex. Use for customer objections, content, competitor, product or technical research; optional bounded Agent Reach public adapters without session import.",
+      "contentHash": "77a11dbc0daf7b28b23cf94e3e3c1f64abb806ca2fe5794134a3c29e6064a99e",
+      "description": "Run one complete client ad research study in a single pass through Rhize Ad Research, for any client or industry. Use when asked to research a client, their competitors or their market; covers Meta Ads Library ads, customer voice and competitor landing pages, ending with a completeness ledger. Not campaign launch or private performance reporting.",
+      "fileCount": 2,
+      "id": "skill:rhize-ad-research/rhize-ad-research-study",
+      "kind": "skill",
+      "name": "rhize-ad-research-study",
+      "path": "rhize-ad-research/skills/rhize-ad-research-study/SKILL.md",
+      "totalBytes": 3401,
+      "treeHash": "ef9dba6119b9493f029fd8329539323c5adf4ac1c9e88d8256810c20bd4d2611"
+    },
+    {
+      "contentHash": "aabca40e05400a658ae70242de7dabe15eb6c7b55318e8cf6b70f98689a8da44",
+      "description": "Build a bounded, cited research brief from existing public web or official tools, compare retrieval coverage, and validate the evidence in both Claude Code and Codex. Use for customer objections, content, competitor, product or technical research; optional bounded Agent Reach public adapters without session import. A request to research a whole client goes to rhize-ad-research-study.",
       "fileCount": 2,
       "id": "skill:rhize-ad-research/rhize-research-brief",
       "kind": "skill",
       "name": "rhize-research-brief",
       "path": "rhize-ad-research/skills/rhize-research-brief/SKILL.md",
-      "totalBytes": 6426,
-      "treeHash": "cac0fcde7de1dd6196c79c46498159662d97c5c616abf7a329ea4d6b28a1733b"
+      "totalBytes": 6929,
+      "treeHash": "ba44794bdb22dd85eeb573cb155fe6e5289829a9e91e8f34d8a6ba1f4d299d26"
     },
     {
       "contentHash": "681d3602631ab11e6113c9a309c89e6709b4aa20d907941d0dcfad1c54f3b645",

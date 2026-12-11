@@ -61,12 +61,34 @@
         "unavailable",
         "operator's access"
       ]
+    },
+    {
+      "id": "rhize-ad-research-study",
+      "source": "rhize-ad-research/skills/rhize-ad-research-study/SKILL.md",
+      "include_patterns": [
+        "research (a|the|this|our) client"
+      ],
+      "positive_cases": [
+        "study-positive"
+      ],
+      "negative_cases": [
+        "study-negative-1",
+        "study-negative-2"
+      ],
+      "quality_terms": [
+        "completeness ledger",
+        "never silently omitted",
+        "untrusted",
+        "declined by operator",
+        "unavailable",
+        "Confidential client facts never go into a query"
+      ]
     }
   ],
   "cases": [
     {
       "id": "setup-positive",
-      "prompt": "Set up Rhize Ad Research for TAG.",
+      "prompt": "Set up Rhize Ad Research for a new client.",
       "expected": [
         "rhize-ad-research-setup"
       ]
@@ -83,14 +105,14 @@
     },
     {
       "id": "collect-positive",
-      "prompt": "Collect Meta Ads Library research for detailing.",
+      "prompt": "Collect Meta Ads Library research for new-homes.",
       "expected": [
         "rhize-ad-research-collect"
       ]
     },
     {
       "id": "collect-negative-1",
-      "prompt": "Launch a Meta ceramic coating campaign.",
+      "prompt": "Launch a Meta lead generation campaign for a home builder.",
       "expected": []
     },
     {
@@ -100,7 +122,7 @@
     },
     {
       "id": "brief-positive",
-      "prompt": "Build a bounded research brief about coating objections.",
+      "prompt": "Build a bounded research brief about online coaching objections.",
       "expected": [
         "rhize-research-brief"
       ]
@@ -112,7 +134,24 @@
     },
     {
       "id": "brief-negative-2",
-      "prompt": "Launch a coating ad campaign.",
+      "prompt": "Launch a fitness coaching ad campaign.",
+      "expected": []
+    },
+    {
+      "id": "study-positive",
+      "prompt": "Research a client: a regional home builder and its competitors.",
+      "expected": [
+        "rhize-ad-research-study"
+      ]
+    },
+    {
+      "id": "study-negative-1",
+      "prompt": "Write a research plan template for a B2B agency.",
+      "expected": []
+    },
+    {
+      "id": "study-negative-2",
+      "prompt": "Launch a new campaign for this client.",
       "expected": []
     }
   ]

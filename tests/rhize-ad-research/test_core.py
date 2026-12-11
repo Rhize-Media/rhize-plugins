@@ -255,6 +255,27 @@ class CoreTests(unittest.TestCase):
         code,result=self.invoke('export',*self.scope,'--run',run['id'],'--output',str(self.root/'out'))
         self.assertEqual((code,result['records'],result['coverage']),(0,0,'provider_error'))
         self.assertEqual(before,(self.directory(run)/'manifest.json').read_bytes())
+    def plan_topic(self, *topic):
+        return self.invoke('plan', *self.scope, '--host','codex', *topic, '--search-terms','new homes','--limit','5')
+    def test_topic_label_is_free_text_and_service_alias_kept(self):
+        code,run=self.plan_topic('--topic','new-homes')
+        self.assertEqual((code,run['service']),(0,'new-homes'))
+        code,run=self.plan_topic('--service','detailing')
+        self.assertEqual((code,run['service']),(0,'detailing'))
+    def test_invalid_topic_label_is_controlled_block(self):
+        for label in ('Bad Label!','-lead','','x'*65):
+            self.assertEqual(self.plan_topic('--topic='+label),(2,{'error':'invalid_topic_label'}))
+    def test_plan_requires_topic(self):
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as caught:
+            core.main(['plan', *self.scope, '--host','codex','--search-terms','new homes'])
+        self.assertNotEqual(caught.exception.code,0)
+    def test_topic_label_reaches_export_column(self):
+        _,run=self.plan_topic('--topic','new-homes');self.ingest(run,self.envelope(run))
+        code,_=self.invoke('export',*self.scope,'--run',run['id'],'--output',str(self.root/'out'))
+        self.assertEqual(code,0)
+        import csv
+        with open(self.root/'out'/(run['id']+'-research.csv'),newline='') as handle:
+            self.assertEqual([row['query_service'] for row in csv.DictReader(handle)],['new-homes'])
     def test_local_doctor_does_not_claim_authentication(self):
         self.assertEqual(self.invoke('doctor',*self.scope)[1]['live_access'],'not_checked_by_local_doctor')
         self.assertFalse(self.invoke('provider-check')[1]['pagination_supported'])

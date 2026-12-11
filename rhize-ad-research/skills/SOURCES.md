@@ -17,3 +17,5 @@ Original Rhize workflow. Meta's official MCP supplies public search; native host
 `metadata.rhize.extends`: https://github.com/Panniantong/Agent-Reach/tree/c70ae6da5d39bc90e09ad2ae0575ccc89f31e284
 
 Seven pure parsing/normalization functions are copied verbatim with reduced stdlib imports. Exact original file hashes, retained function line ranges and local runtime hashes are in `../reach/provenance.json`; upstream MIT notice is redistributed in `../reach/LICENSE`. Broker, dispatcher, process isolation and host packaging are original Rhize code. This supersedes the no-copy decision only for this extracted closure; it is not full-package clearance. See [candidate status and setup](../docs/agent-reach-public.md). No upstream installation or browser/session dependencies are included.
+
+**Client research study (2026-12-11):** `rhize-ad-research-study` is an original Rhize workflow that runs the existing collect and brief skills in one pass for any client and ends with a completeness ledger. No upstream code or skill is copied, absorbed or forked, and it adds no tool, provider or dependency.
