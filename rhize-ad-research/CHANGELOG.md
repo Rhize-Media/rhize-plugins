@@ -4,6 +4,8 @@
 
 ### Added
 
+- _2026-12-11_ version bump — 0.5.2 → 0.6.0 (minor); marketplace 2.140.0 → 2.141.0.
+- Added `/rhize-ad-research:study` (`$rhize-ad-research-study`): one-pass client study (Meta ads, customer voice, competitor landing pages) ending with a completeness ledger; `/rhize-ad-research:research` now runs the full study and `/rhize-ad-research:ads` is the ads-only path. `plan --topic` accepts any lowercase-hyphen label (`--service` kept as an alias); skills, docs and evals are industry-neutral.
 - _2026-12-07_ version bump — 0.5.1 → 0.5.2 (patch); marketplace 2.134.9 → 2.134.10.
 - Document every user-data folder in a "Where your data lives" section (README + GUIDE: path, override variable, contents, creating command, safe to delete) and declare the missing folders in `setup/manifest.json` artifacts. No runtime behavior changes.
 - _2026-12-04_ version bump — 0.5.0 → 0.5.1 (patch); marketplace 2.133.5 → 2.133.6.

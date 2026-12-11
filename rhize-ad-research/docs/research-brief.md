@@ -1,6 +1,6 @@
 # Shared research briefs
 
-Invoke `/rhize-ad-research:brief` in Claude Code or `$rhize-research-brief` in Codex. Ask the assistant for a bounded cited brief, e.g. customer objections, content planning, competitor positioning, product questions, technical comparisons or emerging-topic investigation. The host uses its existing approved retrieval tools; Meta ad collection still uses the original protocol. This is a shared evidence workflow, not an Agent Reach integration.
+Invoke `/rhize-ad-research:brief` in Claude Code or `$rhize-research-brief` in Codex. Ask the assistant for a bounded cited brief, e.g. customer objections, content planning, competitor positioning, product questions, technical comparisons or emerging-topic investigation. The host uses its existing approved retrieval tools; Meta ad collection still uses the original protocol. This is a shared evidence workflow, not an Agent Reach integration. In a client study (`/rhize-ad-research:study`, see [study.md](study.md)) this workflow supplies the customer-voice (`customer`) and competitor landing-page (`competitive`) parts, recorded in the study's completeness ledger.
 
 No new account or credentials are needed for public sources. Access failures remain unavailable; there is no browser, bridge, cookie, login or fallback provider in the validator. An arbitrary host with shell/MCP access is not sandboxed by this skill. Keep privileges minimal. The command's tool list is a host convenience, not an OS security boundary.
 
@@ -14,8 +14,8 @@ The assistant prepares JSON, validates it and saves the selected output in your 
   "run_id": "ab1b7ea2-df19-42d3-b544-b810e5653fc7",
   "host": "codex",
   "purpose": "customer",
-  "question": "What concerns should our detailing FAQ address?",
-  "queries": ["professional detailing customer concerns"],
+  "question": "What concerns should our TOPIC FAQ address?",
+  "queries": ["PUBLIC TOPIC TERMS customer concerns"],
   "window": {"start": "2025-11-16", "end": "2026-11-16"},
   "captured_at": "2026-11-17T01:00:00Z",
   "capture_method": "host_transcribed",

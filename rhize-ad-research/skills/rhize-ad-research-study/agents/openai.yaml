@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ad Research Study"
+  short_description: "Run a complete client research study in one pass"
+  default_prompt: "Use $rhize-ad-research-study to research this client in one pass."

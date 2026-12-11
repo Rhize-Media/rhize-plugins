@@ -1,6 +1,6 @@
 {
  "contract": 2,
- "corpus_sha256": "f764b4a579cdae4f31f84b419f2baed5a6c1bd5bcdd52cd704476e3cf1eb95aa",
+ "corpus_sha256": "38c34f15df74c1280761f573525f1fa74cb7e3880cd821b845946344cb57cc7d",
  "expectation_misses": [],
  "fires": [],
  "per_plugin": {
@@ -58,15 +58,15 @@
   "rhize-ad-research": {
    "eval_negatives": {
     "false_trigger": 0,
-    "n": 6,
+    "n": 8,
     "other_cross_plugin": 0,
     "other_same_plugin": 0,
-    "silent": 6
+    "silent": 8
    },
    "eval_positives": {
     "hit": 0,
-    "n": 3,
-    "silent": 3,
+    "n": 4,
+    "silent": 4,
     "wrong": 0
    }
   },
@@ -2008,7 +2008,7 @@
    "group": "eval",
    "id": "rhize-ad-research/setup-positive",
    "outcome": "silent",
-   "prompt": "Set up Rhize Ad Research for TAG.",
+   "prompt": "Set up Rhize Ad Research for a new client.",
    "should_trigger": true,
    "target": "skill:rhize-ad-research/rhize-ad-research-setup",
    "top": null
@@ -2035,7 +2035,7 @@
    "group": "eval",
    "id": "rhize-ad-research/collect-positive",
    "outcome": "silent",
-   "prompt": "Collect Meta Ads Library research for detailing.",
+   "prompt": "Collect Meta Ads Library research for new-homes.",
    "should_trigger": true,
    "target": "skill:rhize-ad-research/rhize-ad-research-collect",
    "top": null
@@ -2044,7 +2044,7 @@
    "group": "eval",
    "id": "rhize-ad-research/collect-negative-1@rhize-ad-research-collect",
    "outcome": "silent",
-   "prompt": "Launch a Meta ceramic coating campaign.",
+   "prompt": "Launch a Meta lead generation campaign for a home builder.",
    "should_trigger": false,
    "target": "skill:rhize-ad-research/rhize-ad-research-collect",
    "top": null
@@ -2062,7 +2062,7 @@
    "group": "eval",
    "id": "rhize-ad-research/brief-positive",
    "outcome": "silent",
-   "prompt": "Build a bounded research brief about coating objections.",
+   "prompt": "Build a bounded research brief about online coaching objections.",
    "should_trigger": true,
    "target": "skill:rhize-ad-research/rhize-research-brief",
    "top": null
@@ -2080,9 +2080,36 @@
    "group": "eval",
    "id": "rhize-ad-research/brief-negative-2@rhize-research-brief",
    "outcome": "silent",
-   "prompt": "Launch a coating ad campaign.",
+   "prompt": "Launch a fitness coaching ad campaign.",
    "should_trigger": false,
    "target": "skill:rhize-ad-research/rhize-research-brief",
+   "top": null
+  },
+  {
+   "group": "eval",
+   "id": "rhize-ad-research/study-positive",
+   "outcome": "silent",
+   "prompt": "Research a client: a regional home builder and its competitors.",
+   "should_trigger": true,
+   "target": "skill:rhize-ad-research/rhize-ad-research-study",
+   "top": null
+  },
+  {
+   "group": "eval",
+   "id": "rhize-ad-research/study-negative-1@rhize-ad-research-study",
+   "outcome": "silent",
+   "prompt": "Write a research plan template for a B2B agency.",
+   "should_trigger": false,
+   "target": "skill:rhize-ad-research/rhize-ad-research-study",
+   "top": null
+  },
+  {
+   "group": "eval",
+   "id": "rhize-ad-research/study-negative-2@rhize-ad-research-study",
+   "outcome": "silent",
+   "prompt": "Launch a new campaign for this client.",
+   "should_trigger": false,
+   "target": "skill:rhize-ad-research/rhize-ad-research-study",
    "top": null
   },
   {
@@ -2541,20 +2568,20 @@
    "top": "skill:rhize-devflow/frontend-development"
   }
  ],
- "rows_sha": "f764b4a579cdae4f",
+ "rows_sha": "38c34f15df74c128",
  "schema": 1,
  "summary": {
   "eval_negatives": {
    "false_trigger": 0,
-   "n": 135,
+   "n": 137,
    "other_cross_plugin": 0,
    "other_same_plugin": 5,
-   "silent": 130
+   "silent": 132
   },
   "eval_positives": {
    "hit": 32,
-   "n": 94,
-   "silent": 58,
+   "n": 95,
+   "silent": 59,
    "wrong": 4
   },
   "long_negatives": {

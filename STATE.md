@@ -2,6 +2,15 @@
 
 ## Verified facts
 
+- 2026-12-11 ad research client study candidate (rhize-ad-research 0.6.0, rhize-core 1.1.5, rhize-ops
+  0.45.1): new `rhize-ad-research-study` skill and `/rhize-ad-research:study` run the Meta ad search, the
+  public research brief and competitor pages in one pass and end with a completeness ledger;
+  `/research` now runs the study, `/ads` is the ads-only path; `plan --topic` takes any lowercase-hyphen
+  label (`--service` kept as an alias). Published-skill count 77 -> 78 in the mirrored evaluation setup.
+  Checks: ad-research unit tests 99 pass (1 skip), its eval runner passes 12 cases, routing gates pass
+  with 0 route changes (baseline and corpus regenerated for the 3 new rows). Not verified: live model
+  routing between study, collect and brief (offline phrase checks only) and a live Meta or public run.
+
 - 2026-12-07 Wave loan reconciliation skill candidate (rhize-ops 0.41.0, rhize-core 1.1.4): the 2026-10-23
   skill was re-applied onto main unchanged, with the published-skill count 76 -> 77, an eval entry
   (one positive, two near-miss negatives, three quality contracts) and a provenance entry. The four

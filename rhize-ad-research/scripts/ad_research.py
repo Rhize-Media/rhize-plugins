@@ -221,6 +221,8 @@ def query_validate(query):
 
 
 def plan(args):
+    if not isinstance(args.service, str) or not re.fullmatch('[a-z0-9][a-z0-9-]{0,63}', args.service):
+        raise Blocked('invalid_topic_label')
     query = {'countries': args.countries, 'limit': args.limit, 'ad_active_status': args.status, 'ad_type': 'ALL'}
     if args.search_terms: query['search_terms'] = args.search_terms
     if args.page_ids: query['page_ids'] = args.page_ids
@@ -474,7 +476,7 @@ def main(argv=None):
     p = sub.add_parser('list'); scope(p)
     sub.add_parser('provider-check').add_argument('--host', choices=['claude', 'codex'], default='unknown')
     p = sub.add_parser('plan'); scope(p, host_required=True)
-    p.add_argument('--service', required=True, choices=['detailing', 'ceramic-coating'])
+    p.add_argument('--topic', '--service', dest='service', metavar='TOPIC', required=True)
     p.add_argument('--search-terms'); p.add_argument('--page-ids', nargs='+')
     p.add_argument('--countries', nargs='+', default=['US']); p.add_argument('--limit', type=int, default=25)
     p.add_argument('--status', choices=['ACTIVE','ALL','INACTIVE'], default='ACTIVE')
