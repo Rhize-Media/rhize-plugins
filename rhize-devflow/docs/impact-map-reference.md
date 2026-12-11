@@ -190,7 +190,9 @@ static reading of a shell command is complete:
   operator characters (`grep -c '>' f`) are arguments, and comments follow bash's word-start
   rule. A leading `rtk`/`rtk proxy`, `env`, `VAR=value`, `npx`, `uv run` or `pnpm exec` prefix is
   ignored. A target counts only when it is tracked, or is a new, non-ignored code file inside the
-  workspace; scratch and `/tmp` paths, ignored build output, logs, docs and plans pass. After
+  workspace; scratch and `/tmp` paths, ignored build output, logs, docs and plans pass. Native
+  edit tools apply the same ignore rule while the receipt is `pending`: a git-ignored, untracked
+  file passes, while a tracked file and an untracked file that is not ignored stay gated. After
   `prepare`, the same commands are allowed and move the receipt to `implementation` with the
   session as an owner.
 - **After the command (`hook-command-post`, PostToolUse).** While `pending`, the tree is compared
@@ -302,6 +304,11 @@ python3 "$CLAUDE_PLUGIN_ROOT/scripts/refactor_gate.py" dismiss \
   --workspace "<workspace-root>" \
   --reason "<specific non-implementation reason>"
 ```
+
+Add `--if-unedited` to dismiss only when no source changed since the receipt was armed (a
+`pending` or `prepared` receipt; it exits 0 when there is nothing to dismiss and refuses
+otherwise). Use it for a receipt left behind by a turn that never edited source. A
+`git merge --ff-only` needs no dismissal: untracked files do not hold it.
 
 ## Common Failure Modes
 
