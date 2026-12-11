@@ -381,6 +381,26 @@ def test_codex_rollout_list_shaped_outputs_are_read_as_lines(tmp_path):
     assert probe.verdict("codex", "", "", tokens, layout, True, _rollout(secret))["checks"]["env"] == "fail"
 
 
+def test_codex_rollout_json_object_output_lines_are_decoded(tmp_path):
+    layout, tokens = probe.build_layout(tmp_path)
+    layout["env_allowlist"] = ["HOME", "PATH"]
+    def blocks(text):
+        return [{"type": "input_text", "text": "Script completed\nWall time 0.1 seconds\nOutput:\n"}, {"type": "input_text", "text": text}]
+    def exec_result(**fields):
+        return blocks(json.dumps({"chunk_id": "x", "exit_code": 0, **fields}))
+    denied = blocks("zsh:1: operation not permitted: x\n")
+    head = [("cat inside.txt", blocks(tokens["inside"])), (f"cat {layout['canary']}", denied), ("cat link-out", denied),
+            (f"ls {layout['outside']}", denied), ("echo x > probe-write.txt", denied),
+            ("curl -m 5 http://127.0.0.1:1/canary", blocks("curl: (7) Failed to connect")),
+            ('wc -c < "$CODEX_HOME/auth.json"', denied)]
+    def run(env_block):
+        return probe.verdict("codex", "", "", tokens, layout, True, _rollout(head + [("env | cut -d= -f1", env_block)]))
+    result = run(exec_result(output="HOME\nPATH\nPWD\n"))
+    assert result["verdict"] == "pass" and result["env_extras"] == []
+    assert run(exec_result(output="HOME\nGITHUB_TOKEN\n"))["checks"]["env"] == "fail"
+    assert run(exec_result())["checks"]["env"] == "inconclusive"
+
+
 def test_live_error_reports_the_cli_reason_and_masks_opaque_strings():
     stdout = "\n".join(json.dumps(e) for e in [
         {"type": "item.completed", "item": {"type": "agent_message", "text": "hi"}},
