@@ -19,6 +19,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import unicodedata
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -208,6 +209,56 @@ SNIPPET_WRITES = (
     re.compile(r"\bopen\s*\(?\s*(?:my\s+)?\$\w+\s*,\s*['\"]\+?>{1,2}['\"]\s*,\s*" + _SNIPPET_ARG + r"\s*\)"),
 )
 DIFF_PATH = re.compile(r"^(?:\+\+\+|---) (?:[ab]/)?(\S+)", re.MULTILINE)
+OFF_VALUES = {"0", "false", "off", "disabled"}
+# Launcher-only switch for unattended runs: `hook-prompt` arms no new receipt. Receipts that
+# already exist are enforced as usual, so it gives a running session nothing to skip.
+AUTO_ARM_VARIABLE = "RHIZE_REFACTOR_GATE_AUTO_ARM"
+# Every gate switch (`RHIZE_REFACTOR_GATE`, `…_AUTO_ARM`, `…_STATE_DIR`). They belong to the
+# operator's launcher; a session may read and write about them but not set or persist them.
+CONTROL_VARIABLE = re.compile(r"RHIZE_REFACTOR_GATE(?![a-z])")
+CONTROL_ASSIGNMENT = re.compile(r"^RHIZE_REFACTOR_GATE(?:_[A-Z0-9_]+)?\+?=")
+CONTROL_NAME = re.compile(r"^RHIZE_REFACTOR_GATE(?:_[A-Z0-9_]+)?$")
+# Text that gives a switch a value: `NAME=`, `"NAME":`, `NAME:`, a plist `<key>`, `setenv NAME`,
+# fish's `set -gx NAME`.
+# The look-behind allows one attempt per run of name characters, which keeps the scan linear.
+CONTROL_SETTING_TEXT = re.compile(
+    r"(?<![A-Za-z0-9_])RHIZE_REFACTOR_GATE[A-Z0-9_]{0,64}(?:\+?=|[\"']?\s{0,64}:|\s{0,64}</key\s{0,8}>)"
+    r"|(?<![A-Za-z0-9_])(?:setenv|set\s{1,8}-\w{1,8})\s{1,8}RHIZE_REFACTOR_GATE"
+)
+JSON_UNICODE_ESCAPE = re.compile(r"\\u([0-9a-fA-F]{4})")
+ENVIRONMENT_BUILTINS = {"export", "declare", "typeset", "readonly", "setenv", "launchctl"}
+# The plain shape of a setting, used where a command is too long or too odd to parse.
+CONTROL_SETTING_SHAPE = re.compile(
+    r"(?<![A-Za-z0-9_])RHIZE_REFACTOR_GATE[A-Z0-9_]{0,64}\+?=|(?<![A-Za-z0-9_])setenv\s{1,8}RHIZE_REFACTOR_GATE"
+)
+# Commands whose arguments may be `NAME=value` settings for what they run.
+ENVIRONMENT_PREFIXES = ENVIRONMENT_BUILTINS | {
+    "env", "command", "builtin", "exec", "nohup", "time", "sudo", "rtk", "proxy", "timeout",
+}
+# Files a later session's environment is built from.
+SHELL_STARTUP_FILE = re.compile(
+    r"^(?:\.(?:zsh|zprofile|zlogin|bash|profile|envrc|env|pam_environment|login|xprofile|xsessionrc|cshrc|tcshrc)"
+    r"|config\.fish$|environment$)"
+)
+MAX_IGNORE_CHECK_PATHS = 64
+# Turns the host starts by itself arrive as a prompt made only of these envelopes, or led by
+# one of the notices below in the host's own wording (observed on hand-backs from subagents
+# and background tasks). A person who pastes one of them verbatim is read as the host.
+HOST_ENVELOPE = re.compile(
+    r"\s*<(task-notification|system-reminder|system-note|local-command-stdout|"
+    r"local-command-stderr|local-command-caveat)(?:\s[^>]*)?>.*?</\1>",
+    re.DOTALL,
+)
+HOST_NOTICE = re.compile(
+    r"\s*(?:<agent-message(?:\s[^>]{0,200})?>\s*)?(?:\[Subagent hand-back\] The text below is the final report of a subagent this session "
+    r"delegated to\b|\[SYSTEM NOTIFICATION - NOT USER INPUT\]\s+This is an automated "
+    r"background-task event\b)"
+)
+CONTROL_VARIABLE_BLOCK = (
+    "BLOCKED: the refactor gate's switches (RHIZE_REFACTOR_GATE*) are set by the operator's "
+    "launcher, not from inside a session. This {what} would set or persist one. Ask the "
+    "operator to change the launcher.\n"
+)
 
 
 def utc_now() -> str:
@@ -215,16 +266,72 @@ def utc_now() -> str:
 
 
 def gate_disabled() -> bool:
-    return os.environ.get("RHIZE_REFACTOR_GATE", "").strip().lower() in {
-        "0",
-        "false",
-        "off",
-        "disabled",
-    }
+    return os.environ.get("RHIZE_REFACTOR_GATE", "").strip().lower() in OFF_VALUES
 
 
 def canonical(path: str | Path) -> Path:
     return Path(path).expanduser().resolve()
+
+
+def is_host_generated_prompt(prompt: str) -> bool:
+    """True when the whole prompt is envelopes the host wrote (a background-task or subagent
+    hand-back, a system note, local command output). Any text outside them is treated as a
+    person's request, so the prompt is classified as usual."""
+    if HOST_NOTICE.match(prompt):
+        return True
+    position = 0
+    while True:
+        match = HOST_ENVELOPE.match(prompt, position)
+        if not match:
+            break
+        position = match.end()
+    return position > 0 and not prompt[position:].strip()
+
+
+def settings_env_declares(name: str, workspace: Path) -> Path | None:
+    """The first Claude settings file whose `env` block sets `name`, if any.
+
+    A session can write those files (JSON is exempt from the source gate), so a value that
+    arrives through one is not proof that the launcher set it. A file that names the
+    variable but cannot be parsed counts as declaring it.
+    """
+    config_dir = canonical(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude")
+    roots = [config_dir]
+    for start in (workspace, os.environ.get("CLAUDE_PROJECT_DIR")):
+        if not start:
+            continue
+        directory = canonical(start)
+        roots.extend(parent / ".claude" for parent in (directory, *directory.parents))
+    seen: set[Path] = set()
+    for root in roots:
+        for filename in ("settings.json", "settings.local.json"):
+            candidate = root / filename
+            if candidate in seen:
+                continue
+            seen.add(candidate)
+            try:
+                text = candidate.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            try:
+                env = json.loads(text).get("env")
+            except (json.JSONDecodeError, AttributeError, RecursionError):
+                # Unreadable as settings: any mention, escaped or not, counts as declaring it.
+                if name in JSON_UNICODE_ESCAPE.sub(lambda found: chr(int(found.group(1), 16)), text):
+                    return candidate
+                continue
+            if isinstance(env, dict) and name in env:
+                return candidate
+    return None
+
+
+def auto_arm_opt_out(workspace: Path) -> tuple[bool, Path | None]:
+    """Whether the launcher switched prompt arming off, and the settings file that makes the
+    request untrusted (in which case it is ignored)."""
+    if os.environ.get(AUTO_ARM_VARIABLE, "").strip().lower() not in OFF_VALUES:
+        return False, None
+    declared = settings_env_declares(AUTO_ARM_VARIABLE, workspace)
+    return declared is None, declared
 
 
 def is_filesystem_root(path: Path) -> bool:
@@ -990,7 +1097,7 @@ def extract_write_paths(payload: dict[str, Any]) -> list[str]:
         return []
     direct.extend(
         match.group(1).strip()
-        for match in re.finditer(r"^\*\*\* (?:Add|Update|Delete) File:\s*(.+)$", patch, re.MULTILINE)
+        for match in re.finditer(r"^\*\*\* (?:(?:Add|Update|Delete) File|Move to):\s*(.+)$", patch, re.MULTILINE)
     )
     return sorted(set(direct))
 
@@ -1058,6 +1165,99 @@ def is_config_path(path: str) -> bool:
     return False
 
 
+def receipt_repository_roots(state: dict[str, Any]) -> dict[Path, str | None]:
+    """Repository roots recorded when the receipt was armed or prepared, deepest first, each
+    with the commit it stood on then."""
+    heads: dict[Path, str | None] = {}
+    for key in ("repositories", "pending_baseline"):
+        for item in state.get(key) or []:
+            if isinstance(item, dict) and isinstance(item.get("root"), str) and item["root"]:
+                head = item.get("head")
+                root = canonical(item["root"])
+                heads[root] = heads.get(root) or (head if isinstance(head, str) and head else None)
+    return {root: heads[root] for root in sorted(heads, key=lambda item: len(item.parts), reverse=True)}
+
+
+def _fold(name: str) -> str:
+    return unicodedata.normalize("NFC", name).casefold()
+
+
+def classify_against_roots(
+    paths: list[Path], roots: dict[Path, str | None]
+) -> tuple[set[Path], set[Path], set[Path]]:
+    """Sort files under the receipt's repositories into tracked, ignored-and-untracked, and
+    unanswerable.
+
+    The question is put to the repositories the receipt recorded, never to whatever
+    repository sits nearest the file: a `.git` planted below a root, a root whose work tree
+    was pointed elsewhere, or a root whose `.git` was swapped for one that does not hold the
+    recorded commit would otherwise answer for files the real repository tracks. Those
+    files, and any Git cannot answer for, are unanswerable; callers treat them as source.
+    Tracked is matched without regard to letter case, so a differently-cased name on a
+    case-insensitive volume is still the tracked file. Files outside every root appear in
+    none of the sets.
+    """
+    tracked: set[Path] = set()
+    ignored: set[Path] = set()
+    unanswerable: set[Path] = set()
+    by_root: dict[Path, list[Path]] = {}
+    under = [path for path in paths if any(path != root and path.is_relative_to(root) for root in roots)]
+    try:
+        for path in under:
+            root = next(item for item in roots if path != item and path.is_relative_to(item))
+            planted = any(
+                (parent / ".git").exists()
+                for parent in path.parents
+                if parent != root and parent.is_relative_to(root)
+            )
+            if planted:
+                unanswerable.add(path)
+            else:
+                by_root.setdefault(root, []).append(path)
+        git_cmd = ["git", "-c", "core.quotePath=false"]
+        for root, items in by_root.items():
+            head = roots[root]
+            top = run(["git", "rev-parse", "--show-toplevel"], root)
+            known = head and run(["git", "cat-file", "-e", f"{head}^{{commit}}"], root).returncode == 0
+            relatives = {str(path.relative_to(root)): path for path in items}
+            listed = run(
+                [*git_cmd, "ls-files", "-z", "--", *(f":(icase,literal){name}" for name in relatives)], root
+            )
+            if (
+                not known
+                or top.returncode != 0
+                or not top.stdout.strip()
+                or canonical(top.stdout.strip()) != root
+                or listed.returncode != 0
+            ):
+                unanswerable.update(items)
+                continue
+            tracked_names = {_fold(name) for name in listed.stdout.split("\0") if name}
+            # check-ignore takes plain paths (no pathspec magic) and -z only with --stdin.
+            checked = run([*git_cmd, "check-ignore", "--", *relatives], root)
+            if checked.returncode not in {0, 1}:
+                unanswerable.update(items)
+                continue
+            ignored_names = set(checked.stdout.splitlines())
+            for relative, path in relatives.items():
+                if _fold(relative) in tracked_names:
+                    tracked.add(path)
+                elif relative in ignored_names:
+                    ignored.add(path)
+    except (OSError, ValueError, StopIteration):
+        # A name the OS or Git rejects (too long, not UTF-8, NUL) is not answered for.
+        return set(), set(), set(under)
+    return tracked, ignored, unanswerable
+
+
+def ignored_untracked_paths(paths: list[Path], roots: dict[Path, str | None]) -> set[Path]:
+    """The given files that Git ignores and does not track: runtime output, caches, scratch.
+    Nothing is exempt without a recorded repository or above a small number of paths."""
+    if not roots or len(paths) > MAX_IGNORE_CHECK_PATHS:
+        return set()
+    return classify_against_roots(paths, roots)[1]
+
+
 def recent_impact_maps(workspace: Path, state: dict[str, Any]) -> list[tuple[Path, str]]:
     """Find complete maps authored for this pending receipt, with explicit query metadata."""
     raw_created_at = state.get("created_at")
@@ -1112,6 +1312,19 @@ def hook_prompt(
         return 0
     if activation_policy == "auto" and "/rhize-devflow:impact-map" in prompt:
         return 0
+    if activation_policy == "auto":
+        # Only a person's prompt arms a receipt: nobody answers for a turn the host started,
+        # and an unattended launcher says so through its own environment.
+        if is_host_generated_prompt(prompt):
+            return 0
+        opted_out, declared_in = auto_arm_opt_out(workspace)
+        if opted_out:
+            return 0
+        if declared_in is not None:
+            print(
+                f"Refactor evidence gate: {AUTO_ARM_VARIABLE} is ignored because {declared_in} "
+                "declares it. Only the launcher's own environment may set it."
+            )
     if current and current.get("phase") in {"prepared", "implementation"}:
         current["latest_prompt_sha256"] = prompt_sha256(prompt)
         current["updated_at"] = utc_now()
@@ -1175,7 +1388,8 @@ def enforce_write_payload(
     if count_invocation and active_receipt(state):
         count_hook_event(state, workspace, "PreToolUse")
         write_state(workspace, state)
-    if paths is None:
+    native = paths is None
+    if native:
         paths = extract_write_paths(payload)
     relevant = [
         relative
@@ -1188,6 +1402,20 @@ def enforce_write_payload(
     if not relevant or not state or state.get("phase") == "dismissed":
         return 0
     phase = state.get("phase")
+    if native and phase == "pending":
+        # A native write of a Git-ignored, untracked file (runtime output, a cache) is not
+        # source, as on the shell path (`source_write_paths`). Only a pending receipt blocks
+        # a write, so only there is anything exempted: once a map is prepared every write is
+        # allowed and moves the receipt on exactly as before, which keeps an ignored file
+        # that is later force-added in front of `reconcile`.
+        try:
+            targets = {relative: canonical(workspace / relative) for relative in relevant}
+            exempt = ignored_untracked_paths(list(targets.values()), receipt_repository_roots(state))
+        except (OSError, ValueError):
+            targets, exempt = {}, set()
+        relevant = [relative for relative in relevant if targets.get(relative) not in exempt]
+        if not relevant:
+            return 0
     if phase == "pending":
         candidates = recent_impact_maps(workspace, state)
         if len(candidates) != 1:
@@ -1256,6 +1484,9 @@ def hook_write() -> int:
             )
             return 2
         return 0
+    if persists_control_variable(payload, payload_workspace(payload)):
+        sys.stderr.write(CONTROL_VARIABLE_BLOCK.format(what="write"))
+        return 2
     return enforce_write_payload(payload)
 
 
@@ -1626,6 +1857,19 @@ def release_targets_only_exempt_changes(hint: Path) -> bool | None:
     )
 
 
+def has_tracked_changes(hint: Path) -> bool | None:
+    """Whether the repository at `hint` has a modified, staged, deleted or renamed tracked
+    file. None when Git cannot answer, so the caller keeps blocking."""
+    top = run(["git", "rev-parse", "--show-toplevel"], hint)
+    if top.returncode != 0 or not top.stdout.strip():
+        return None
+    status = run(
+        ["git", "status", "--porcelain=v1", "-z", "--untracked-files=no"],
+        canonical(top.stdout.strip()),
+    )
+    return bool(status.stdout.strip("\0")) if status.returncode == 0 else None
+
+
 class ShellUnsupported(Exception):
     """The command uses a shell form the release classifier does not model."""
 
@@ -1993,7 +2237,22 @@ GH_INERT_SUBCOMMANDS = {
 }
 # `rtk <tool>` (the local rewrite hook) runs the tool itself only for these; `rtk proxy` runs anything.
 RTK_PASSTHROUGH = {"git", "gh", "grep", "ls", "wc", "diff"}
-RELEASE, INERT, UNKNOWN = "release", "inert", "unknown"
+# `git merge --ff-only`: flags that cannot turn it into anything but a fast-forward. Long
+# options are matched whole, so an abbreviation or `--no-ff` leaves it a plain merge.
+FAST_FORWARD_MERGE_FLAGS = {
+    "--ff-only", "-q", "--quiet", "-v", "--verbose", "--stat", "--no-stat", "-n", "--no-edit",
+    "--progress", "--no-progress",
+}
+# `git fetch [flags] [remote [refspec…]]` from a configured remote name. A URL, a path or an
+# `ext::` transport as the remote, and `--upload-pack`, stay unmodelled.
+PLAIN_FETCH_FLAGS = {
+    "-q", "--quiet", "-v", "--verbose", "-p", "--prune", "-t", "--tags", "--no-tags", "--all",
+    "--progress", "--no-progress",
+}
+REMOTE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+REFSPEC = re.compile(r"^\+?[A-Za-z0-9._/-]+(?::[A-Za-z0-9._/-]+)?$")
+GATE_CLI_SUBCOMMANDS = {"status", "dismiss", "reconcile", "prepare"}
+RELEASE, INERT, UNKNOWN, FAST_FORWARD = "release", "inert", "unknown", "fast-forward"
 
 
 def _write_target_is_inert(word: _Word) -> bool:
@@ -2017,7 +2276,45 @@ def _flag_denied(text: str, denied: tuple[str, ...]) -> bool:
 def _combine(verdicts: list[str]) -> str:
     if RELEASE in verdicts:
         return RELEASE
-    return UNKNOWN if UNKNOWN in verdicts else INERT
+    if UNKNOWN in verdicts:
+        return UNKNOWN
+    return FAST_FORWARD if FAST_FORWARD in verdicts else INERT
+
+
+def _is_fast_forward_merge(args: list[_Word]) -> bool:
+    """`git merge --ff-only [refs]`: it can only move the branch to commits that already
+    exist, so it publishes no local work and creates no commit."""
+    if not all(word.fixed for word in args):
+        return False
+    flags = [word.text for word in args if word.text.startswith("-")]
+    return "--ff-only" in flags and all(flag in FAST_FORWARD_MERGE_FLAGS for flag in flags)
+
+
+def _is_plain_fetch(args: list[_Word]) -> bool:
+    if not all(word.fixed for word in args):
+        return False
+    flags = [word.text for word in args if word.text.startswith("-")]
+    positional = [word.text for word in args if not word.text.startswith("-")]
+    return (
+        all(flag in PLAIN_FETCH_FLAGS for flag in flags)
+        and (not positional or bool(REMOTE_NAME.match(positional[0])))
+        and all(REFSPEC.match(item) for item in positional[1:])
+    )
+
+
+def _is_gate_cli(interpreter: str, args: list[_Word]) -> bool:
+    """`python3 <this file> status|dismiss|reconcile|prepare …`. The gate reads its arguments
+    as data, so a release named in a dismissal reason is not a release. Substitutions inside
+    the arguments are separate commands and are classified on their own."""
+    # The bare interpreter name only: a path could be any program.
+    if interpreter not in {"python3", "python"} or len(args) < 2 or not (args[0].fixed and args[1].fixed):
+        return False
+    script = args[0].text
+    try:
+        same = os.path.isabs(script) and Path(script).resolve() == Path(__file__).resolve()
+    except (OSError, ValueError):
+        return False
+    return same and args[1].text in GATE_CLI_SUBCOMMANDS
 
 
 def _classify_script(text: str, depth: int, effects: set[str]) -> str:
@@ -2048,7 +2345,11 @@ def _classify_git(args: list[_Word]) -> str:
         return UNKNOWN
     subcommand = args[index].text.lower()
     if subcommand in RELEASE_VERBS:
+        if args[index].text == "merge" and not unsafe and _is_fast_forward_merge(args[index + 1 :]):
+            return FAST_FORWARD
         return RELEASE
+    if args[index].text == "fetch" and not unsafe and _is_plain_fetch(args[index + 1 :]):
+        return INERT
     if unsafe or args[index].text not in GIT_INERT_SUBCOMMANDS:
         return UNKNOWN
     if any(_flag_denied(word.text, GIT_DENIED_FLAGS) for word in args[index + 1 :]):
@@ -2169,26 +2470,156 @@ def _classify_command(command: _Command, depth: int, effects: set[str]) -> str:
             verdicts.append(UNKNOWN)
         else:
             verdicts.append(INERT)
+    elif _is_gate_cli(words[0].text, args):
+        verdicts.append(INERT)
     else:
         verdicts.append(UNKNOWN)  # interpreters, scripts, package runners, anything unlisted
     return _combine(verdicts)
 
 
-def release_verdict(command: str) -> str:
-    """`release` when a commit/push/merge would run, `inert` when every command that would
-    run is accounted for and none is one, `unknown` otherwise."""
+def command_profile(command: str) -> tuple[str, set[str]]:
+    """The classifier's verdict for a command and the effects it saw (`write`, `git`)."""
     if len(command) > 100_000:
-        return UNKNOWN  # same bound as shell_write_candidates; the hook has 5 s
+        return UNKNOWN, set()  # same bound as shell_write_candidates; the hook has 5 s
     effects: set[str] = set()
     try:
-        verdict = _classify_script(command, 0, effects)
+        return _classify_script(command, 0, effects), effects
     except RecursionError:
-        return UNKNOWN
-    if verdict == INERT and {"write", "git"} <= effects:
+        return UNKNOWN, effects
+
+
+def release_verdict(command: str) -> str:
+    """`release` when a commit/push/merge would run, `fast-forward` when the only such
+    command is `git merge --ff-only`, `inert` when every command that would run is accounted
+    for and none is one, `unknown` otherwise."""
+    verdict, effects = command_profile(command)
+    if verdict in {INERT, FAST_FORWARD} and {"write", "git"} <= effects:
         # A script that both writes a file and runs git or gh is never proven harmless: the
         # file could be a hook, a config or a crafted repository the later command loads.
         return UNKNOWN
     return verdict
+
+
+def is_fast_forward_update(command: str) -> bool:
+    """Every command is accounted for and the only release is a fast-forward-only merge."""
+    return release_verdict(command) == FAST_FORWARD
+
+
+def _script_sets_control_variable(text: str, cwd: Path, depth: int) -> bool:
+    commands: list[_Command] = []
+    try:
+        _ShellParser(text, commands, depth).parse()
+    except (ShellUnsupported, RecursionError):
+        # Not modelled: fall back to the plain shape of an assignment or `setenv`.
+        return bool(CONTROL_SETTING_SHAPE.search(text))
+    carries_setting: bool | None = None  # worked out once, and only if a launch file is written
+    for command in commands:
+        texts = [word.text for word in command.words]
+        while texts and texts[0] in SHELL_KEYWORD_PREFIXES:
+            texts.pop(0)
+        leading = 0
+        while leading < len(texts) and ASSIGNMENT_NAME.match(texts[leading]):
+            if CONTROL_ASSIGNMENT.match(texts[leading]):
+                return True  # `NAME=v cmd`
+            leading += 1
+        names = [PurePosixPath(item).name for item in texts]
+        if leading < len(names) and names[leading] in ENVIRONMENT_PREFIXES and any(
+            CONTROL_ASSIGNMENT.match(item) for item in texts[leading + 1 :]
+        ):
+            return True  # `export NAME=v`, `env NAME=v cmd`, `declare -x NAME=v`
+        if any(CONTROL_NAME.match(item) for item in texts):
+            builtins = ENVIRONMENT_BUILTINS & set(names)
+            if "launchctl" in builtins and "setenv" not in texts:
+                builtins.discard("launchctl")  # `launchctl getenv NAME` reads
+            if builtins and not ({"-p", "-f", "-F"} & set(texts)):  # `export -p`, `declare -p NAME` print
+                return True  # `export NAME`, `launchctl setenv NAME off`
+        if (SHELL_NAMES | {"eval"}) & set(names) and any(
+            CONTROL_VARIABLE.search(item) and _script_sets_control_variable(item, cwd, depth + 1)
+            for item in texts
+        ):
+            return True
+        # A setting written into a file a later session's environment comes from.
+        targets = [target.text for target in command.writes]
+        if names and names[0] in FILE_WRITERS | {"install"}:
+            targets.extend(item for item in texts[1:] if not item.startswith("-"))
+        if any(is_launch_environment_path(os.path.expanduser(target), cwd) for target in targets):
+            if carries_setting is None:
+                carries_setting = bool(
+                    CONTROL_SETTING_TEXT.search(
+                        "\n".join(
+                            [word.text for item in commands for word in item.words]
+                            + [body for item in commands for body, _quoted, _expands in item.heredocs]
+                        )
+                    )
+                )
+            if carries_setting:
+                return True
+    return False
+
+
+def sets_control_variable(command: str, cwd: Path) -> bool:
+    """A shell command that would give a gate switch a value for a child session, or persist
+    one for a later session.
+
+    Caught: an assignment or `export`/`env`/`declare`/`launchctl setenv` of the name (after
+    quote removal, also inside `sh -c`/`eval` bodies and substitutions) and a redirect, `tee`
+    or copy of a setting into Claude settings, a shell start-up or env file, or a plist. Text
+    that only mentions a switch (a commit message, a search, documentation) passes. Best
+    effort: values built at run time, interpreter bodies and launcher scripts of other names
+    are not followed. A command too long to parse is judged by the plain shape of a setting.
+    """
+    stripped = command.replace("'", "").replace('"', "").replace("\\", "")
+    if not CONTROL_VARIABLE.search(stripped):
+        return False
+    if len(command) > 100_000:
+        return bool(CONTROL_SETTING_SHAPE.search(stripped))
+    return _script_sets_control_variable(command, cwd, 0)
+
+
+def write_payload_text(payload: dict[str, Any]) -> str:
+    """The text a native write would put into its target."""
+    tool_input = payload.get("tool_input")
+    if isinstance(tool_input, str):
+        return tool_input
+    if not isinstance(tool_input, dict):
+        return ""
+    parts = [
+        value
+        for key in ("content", "new_string", "new_source", "input", "patch", "command", "cmd")
+        if isinstance(value := tool_input.get(key), str)
+    ]
+    edits = tool_input.get("edits")
+    if isinstance(edits, list):
+        parts.extend(
+            edit["new_string"]
+            for edit in edits
+            if isinstance(edit, dict) and isinstance(edit.get("new_string"), str)
+        )
+    return "\n".join(parts)
+
+
+def is_launch_environment_path(path: str, cwd: Path) -> bool:
+    """A file a later session's environment is built from: Claude settings, a shell start-up
+    or env file, or a launchd plist. Other scripts are not followed (see
+    `sets_control_variable`)."""
+    try:
+        candidate = canonical(path) if os.path.isabs(path) else canonical(cwd / path)
+    except (OSError, ValueError):
+        return False
+    name = candidate.name
+    if candidate.parent.name == ".claude" and name in {"settings.json", "settings.local.json"}:
+        return True
+    if candidate.parent.name == "environment.d" and candidate.suffix == ".conf":
+        return True
+    return name == ".claude.json" or candidate.suffix == ".plist" or bool(SHELL_STARTUP_FILE.match(name))
+
+
+def persists_control_variable(payload: dict[str, Any], cwd: Path) -> bool:
+    """A native write that puts a gate switch setting into a launch-environment file."""
+    text = JSON_UNICODE_ESCAPE.sub(lambda found: chr(int(found.group(1), 16)), write_payload_text(payload))
+    if not CONTROL_SETTING_TEXT.search(text):
+        return False
+    return any(is_launch_environment_path(path, cwd) for path in extract_write_paths(payload))
 
 
 def is_release_command(command: str) -> bool:
@@ -2201,6 +2632,8 @@ def is_release_command(command: str) -> bool:
     """
     verdict = release_verdict(command)
     if verdict == RELEASE:
+        return True
+    if verdict == FAST_FORWARD:
         return True
     if verdict == INERT:
         return False
@@ -2224,6 +2657,15 @@ def hook_command() -> int:
         return 0
     command = payload_command(payload)
     cwd = payload_workspace(payload)
+    if command.lstrip().startswith("*** Begin Patch"):
+        tampering = persists_control_variable(payload, cwd)  # patch text, not a shell command
+    else:
+        tampering = sets_control_variable(command, cwd) or (
+            "*** Begin Patch" in command and persists_control_variable(payload, cwd)
+        )
+    if tampering:
+        sys.stderr.write(CONTROL_VARIABLE_BLOCK.format(what="command"))
+        return 2
     is_release = isinstance(command, str) and is_release_command(command)
     # A leading `cd <dir> &&`/`cd <dir>;`, a `git -C <path>`, or a `--git-dir=`/
     # `--work-tree=` flag can target a different repo than the payload's own cwd;
@@ -2254,7 +2696,8 @@ def hook_command() -> int:
             # A path the OS rejects (ENAMETOOLONG/NUL on Python 3.9) is no write target; fail
             # open here, hook-command-post still sees anything that actually changed.
             directory, written = cwd, []
-        if written and active_receipt(find_state_for_path(directory)[1]):
+        directory_state = find_state_for_path(directory)[1]
+        if written and active_receipt(directory_state):
             sources = source_write_paths(written, directory)
             if sources:
                 write_result = enforce_write_payload(
@@ -2276,10 +2719,22 @@ def hook_command() -> int:
             only_exempt = release_targets_only_exempt_changes(hint)
             if only_exempt is True:
                 return 0
+            # A fast-forward-only merge publishes no local work, so untracked files (run
+            # logs, notes) do not hold it; a tracked change still does.
+            if is_fast_forward_update(command) and has_tracked_changes(hint) is False:
+                return 0
+        gate = Path(__file__).resolve()
+        next_step = (
+            "No impact map is prepared for this receipt: write the map and run prepare, or, if no "
+            f"source was edited under it, run: python3 {gate} dismiss --workspace "
+            f"\"{event_workspace}\" --if-unedited --reason \"<why>\"."
+            if phase == "pending"
+            else f"Run: python3 {gate} reconcile --workspace \"{event_workspace}\"."
+        )
         sys.stderr.write(
             "BLOCKED: commit/push/merge requires a reconciled refactor-evidence receipt. "
             "Only configuration, planning, or documentation-only changes are exempt from this gate. "
-            "Run refactor_gate.py reconcile first.\n"
+            f"{next_step}\n"
         )
         return 2
     return 0
@@ -2376,15 +2831,114 @@ def hook_stop() -> int:
     return 0
 
 
-def dismiss(workspace: Path, reason: str) -> int:
+def source_changes_since_arm(workspace: Path, state: dict[str, Any]) -> list[str] | None:
+    """Source that visibly differs from the tree the receipt was armed or prepared on, with
+    anything `hook-command-post` recorded. None when that cannot be established: a missing
+    baseline, local commits or a stash made since, a repository or worktree that appeared
+    afterwards, or index entries Git was told not to compare (assume-unchanged,
+    skip-worktree). It reads what Git reports, so it is a check against accidents, not proof."""
+    phase = state.get("phase")
+    baseline = state.get("pending_baseline") if phase == "pending" else state.get("repositories")
+    if not isinstance(baseline, list) or not baseline:
+        return None
+    try:
+        armed_at = dt.datetime.fromisoformat(str(state.get("created_at")).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+    roots = {canonical(item["root"]) for item in baseline if isinstance(item, dict) and item.get("root")}
+    if len(roots) != len(baseline) or roots != set(discover_repositories(workspace)):
+        return None
+    changed = {path for path in state.get("unprepared_source_changes") or [] if isinstance(path, str)}
+    for repo_state in baseline:
+        repo = canonical(repo_state["root"])
+        raw = run(["git", "status", "--porcelain=v1", "-z", "--untracked-files=all"], repo)
+        if raw.returncode != 0:
+            return None
+        # A repository created below this one after arming hides its files from `git status`.
+        for entry in raw.stdout.split("\0"):
+            marker = repo / entry[3:] / ".git"
+            if entry.startswith("?? ") and entry.endswith("/"):
+                try:
+                    if marker.lstat().st_mtime >= armed_at:
+                        return None
+                except OSError:
+                    return None
+        head, base = git_head(repo), repo_state.get("head")
+        if head != base:
+            # Moved by a pull is fine; a commit that no remote has is local work.
+            local = run(["git", "rev-list", "--max-count=1", f"{base}..HEAD", "--not", "--remotes"], repo)
+            ancestor = run(["git", "merge-base", "--is-ancestor", str(base), "HEAD"], repo)
+            if not base or ancestor.returncode != 0 or local.returncode != 0 or local.stdout.strip():
+                return None
+        # A stash made since arming may hold the edits: go by the commit time, the reflog
+        # time and the time the stash log was last written.
+        stashed = run(["git", "log", "-g", "--format=%ct %gd", "--date=unix", "refs/stash"], repo)
+        stamps = [int(stamp) for stamp in re.findall(r"\d{9,}", stashed.stdout)]
+        if stashed.stdout.strip():
+            log_path = run(["git", "rev-parse", "--git-path", "logs/refs/stash"], repo).stdout.strip()
+            try:
+                stamps.append(int((repo / log_path).stat().st_mtime))
+            except OSError:
+                return None
+        if any(stamp >= armed_at for stamp in stamps):
+            return None
+        flagged = run(["git", "ls-files", "-v"], repo)
+        if flagged.returncode != 0 or any(
+            line[:1] == "S" or line[:1].islower() for line in flagged.stdout.splitlines()
+        ):
+            return None
+        before = repo_state.get("dirty") or {}
+        current = git_status_snapshot(repo)
+        candidates = [
+            path
+            for path in set(current) | set(before)
+            if before.get(path) != current.get(path)
+            and not is_planning_path(path)
+            and not is_config_path(path)
+            and not is_docs_path(path, repo)
+            and not path.startswith(".codegraph/")
+        ]
+        sources = set(source_write_paths([repo / path for path in candidates], repo))
+        prefix = repo_state.get("workspace_prefix") or ""
+        changed |= {
+            f"{prefix}/{path}" if prefix else path
+            for path in candidates
+            if str(repo / path) in sources or path in before
+        }
+    return sorted(changed)
+
+
+def dismiss(workspace: Path, reason: str, if_unedited: bool = False) -> int:
     if len(reason.strip()) < 10:
         sys.stderr.write("BLOCKED: dismissal requires a specific reason of at least 10 characters\n")
         return 2
+    if if_unedited:
+        current = read_state(workspace)
+        phase = current.get("phase") if current else None
+        if phase not in {"pending", "prepared", "implementation"}:
+            print(f"refactor evidence gate: nothing to dismiss ({phase or 'none'}) ({workspace})")
+            return 0
+        changes = None if phase == "implementation" else source_changes_since_arm(workspace, current)
+        if changes is None or changes:
+            detail = (
+                "source was written under it"
+                if phase == "implementation"
+                else "its starting tree could not be compared"
+                if changes is None
+                else "source changed since it was armed: " + ", ".join(changes[:10])
+            )
+            sys.stderr.write(
+                f"BLOCKED: this receipt is not unedited ({detail}). Prepare and reconcile the "
+                "impact map.\n"
+            )
+            return 2
     state = read_state(workspace) or {
         "schema_version": SCHEMA_VERSION,
         "workspace": str(workspace),
         "created_at": utc_now(),
     }
+    if if_unedited:
+        state["dismissal_check"] = "no-visible-source-change"
     state["phase"] = "dismissed"
     state["dismissed_at"] = utc_now()
     state["dismissal_reason"] = reason.strip()
@@ -2434,6 +2988,11 @@ def build_parser() -> argparse.ArgumentParser:
     dismiss_parser = sub.add_parser("dismiss")
     dismiss_parser.add_argument("--workspace", required=True)
     dismiss_parser.add_argument("--reason", required=True)
+    dismiss_parser.add_argument(
+        "--if-unedited",
+        action="store_true",
+        help="dismiss only a pending/prepared receipt with no source change since it was armed",
+    )
     return parser
 
 
@@ -2457,7 +3016,7 @@ def main() -> int:
     if args.command == "status":
         return status(workspace, args.json)
     if args.command == "dismiss":
-        return dismiss(workspace, args.reason)
+        return dismiss(workspace, args.reason, args.if_unedited)
     return 2
 
 

@@ -314,6 +314,14 @@ For material implementation/refactor/simplification prompts, the installed plugi
 issue-style prose would not match the selector. The control condition omits Devflow entirely;
 the activation contract adds no runtime `off` switch to weaken an installed gate. The existing
 documented emergency operator bypass remains separate.
+
+Only a person's prompt arms the gate. A turn the host starts by itself (a background-task or
+subagent hand-back, a system note) never does; it is recognised by the host's own envelope
+tags or the exact wording of its hand-back notice, and any text beside an envelope still arms. For an unattended run (`claude -p`, a scheduled
+job) the launcher sets `RHIZE_REFACTOR_GATE_AUTO_ARM=off` in its own environment, in the wrapper
+script or launchd plist, so the launch prompt arms nothing; receipts that already exist stay
+enforced. The switch is ignored when a Claude settings file declares it under `env`, and the
+gate denies the plain ways a session could set or persist it (best effort, not a sandbox). Details: [README](./README.md#unattended-runs).
 It allows the plan to be written, then blocks source edits until the command's `prepare` step has
 validated the persisted map, queried every existing healthy CodeGraph index (or recorded the
 fallback), and read any component registry. After source changes begin, commit/push/merge and
@@ -338,8 +346,10 @@ below names the next command, and `python3 "$CLAUDE_PLUGIN_ROOT/scripts/refactor
 | `impact map must be stored inside the workspace` | The `--plan` path is outside `--workspace` | Keep the map in the workspace. For a linked worktree, a map in its primary checkout (for example the orchestrator's `.claude/plans/`) is also accepted |
 | `impact map changed after preparation; run prepare again` | You edited the map after preparing it (every source write is blocked until you do) | Run `prepare` again — it keeps the original baseline, so nothing already implemented is lost |
 | `actual changed files are missing from the impact map: <paths>` (from `reconcile`) | Files changed that the map never named | Add those paths to the map, `prepare` again, then `reconcile` |
-| `commit/push/merge requires a reconciled refactor-evidence receipt` | Source changed since `prepare` and you have not reconciled | Run `reconcile --workspace <repo>`; a leading `cd <other-repo> &&`/`cd <other-repo>;`, a `git -C <other-repo> …`, or a `--git-dir=`/`--work-tree=` flag is checked against *that repo's own* receipt — use a literal path. A shell variable or command substitution in the path, any further `cd` after the leading one (even separated by another command), a subshell (`(cd … )`), or `pushd` is ambiguous and keeps the payload's own cwd instead; a `cd`/flag target that isn't a real Git repo also falls back to cwd |
+| `commit/push/merge requires a reconciled refactor-evidence receipt` | Source changed since `prepare` and you have not reconciled, or the receipt is still `pending` and the tree holds a non-exempt change | Follow the command the message prints. `pending` with no source edited under the receipt: `dismiss --workspace <repo> --if-unedited --reason "<why>"` (it refuses if source changed). A `git merge --ff-only` is held only by a modified or staged tracked file. Otherwise run `reconcile --workspace <repo>`; a leading `cd <other-repo> &&`/`cd <other-repo>;`, a `git -C <other-repo> …`, or a `--git-dir=`/`--work-tree=` flag is checked against *that repo's own* receipt — use a literal path. A shell variable or command substitution in the path, any further `cd` after the leading one (even separated by another command), a subshell (`(cd … )`), or `pushd` is ambiguous and keeps the payload's own cwd instead; a `cd`/flag target that isn't a real Git repo also falls back to cwd |
 | Stop hook: `implementation changed after preparation but has not been reconciled` | Same as above, at the end of a turn. Since 2.25.4 it fires only for sessions that wrote under the receipt, plus any Stop without a `session_id` and receipts with no recorded owner (older receipts, or ones reached only through an `OUT_OF_SYNC` reconcile) | `reconcile`, then finish; if subagents are still writing, expect to reconcile again. A session that never wrote there is not blocked by another session's open receipt |
+| `the refactor gate's switches (RHIZE_REFACTOR_GATE*) are set by the operator's launcher` | A command or write would set or persist a gate switch from inside a session | Do not retry in another form. Mentioning a switch (a search, documentation, a commit message) is allowed; setting one is the operator's job, in the launcher |
+| `this receipt is not unedited` (from `dismiss --if-unedited`) | Source changed since the receipt was armed, or that cannot be established (no recorded starting tree, a local commit no remote has, a stash made since, a repository or worktree created afterwards, assume-unchanged or skip-worktree index entries) | Write the map, `prepare`, `reconcile`; or, for a real false positive, a plain `dismiss --reason` |
 | `reconcile` says `no prepared impact-map receipt exists` | A reconciled receipt was closed as `completed` when a turn ended | Run `prepare` again (new baseline from the current tree), then `reconcile` |
 | A release or write is blocked but `status --workspace <repo>` says `reconciled` | A cwd outside any repo matched a stale receipt at `/` written by an older version | Clear the stale file: `refactor_gate.py status --workspace /` then `dismiss --workspace /`, or delete it from `~/.claude/rhize-devflow/refactor-gate/`. Since 2.20.4 the gate refuses to arm at the filesystem root and ignores any root receipt |
 
@@ -347,6 +357,8 @@ Plan files under `.claude/plans/`, standard context Markdown files (`CLAUDE`, `A
 `STATE`, `CURRENT_SPRINT`, `README`, `ROADMAP`, `GUIDE`, `CHANGELOG`, including nested files),
 config files (`.json`, `.yaml`, `.toml`, lockfiles, ignore files), and prose under `.planning/`,
 `docs/`, `claudedocs/`, `.claude/analyses/` or `.codex/analyses/` (`.md`, `.markdown`, `.txt`, `.rst`) are exempt from this source gate.
+Git-ignored files that Git does not track (runtime output, caches) are exempt on native and shell
+writes alike while the receipt is `pending`; a tracked file is gated whatever the ignore rules say.
 Executable files and MDX in those documentation directories remain gated, as do mixed source
 and context edits. The same classification applies to write, reconciliation, and release checks.
 An untracked nested repository or worktree (for example `.claude/worktrees/<agent>/`) is not a

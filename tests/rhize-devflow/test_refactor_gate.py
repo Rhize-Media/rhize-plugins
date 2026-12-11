@@ -1918,3 +1918,788 @@ def test_open_receipt_blocks_real_releases_but_not_mentions(tmp_path: Path) -> N
         blocked = _shell(state_dir, workspace, command)
         assert blocked.returncode == 2, command
         assert "requires a reconciled refactor-evidence receipt" in blocked.stderr
+
+
+# --- Unattended runs: arming, ignored runtime output, fast-forward updates, dismissal ---
+
+
+MATERIAL_PROMPT = "Implement the SEO fixes in the repository code"
+AUTO_ARM_OFF = {"RHIZE_REFACTOR_GATE_AUTO_ARM": "off"}
+
+
+def _phase(state_dir: Path, workspace: Path) -> str:
+    status = run_gate(state_dir, "status", "--workspace", str(workspace), "--json")
+    return json.loads(status.stdout)["phase"]
+
+
+def _arm(state_dir: Path, workspace: Path) -> None:
+    run_gate(state_dir, "hook-prompt", payload=prompt_payload(workspace, MATERIAL_PROMPT))
+    assert _phase(state_dir, workspace) == "pending"
+
+
+def _command(state_dir: Path, workspace: Path, command: str, **kwargs) -> subprocess.CompletedProcess[str]:
+    return run_gate(
+        state_dir, "hook-command", payload={"cwd": str(workspace), "tool_input": {"command": command}}, **kwargs
+    )
+
+
+def _write(state_dir: Path, workspace: Path, path: str, **tool_input: str) -> subprocess.CompletedProcess[str]:
+    target = path if os.path.isabs(path) else str(workspace / path)
+    return run_gate(
+        state_dir, "hook-write", payload={"cwd": str(workspace), "tool_input": {"file_path": target, **tool_input}}
+    )
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        f"<task-notification>\n<task-id>a1</task-id>\n<status>completed</status>\n<summary>{MATERIAL_PROMPT}</summary>\n</task-notification>",
+        f"<system-reminder>{MATERIAL_PROMPT}</system-reminder>\n<task-notification>\nfix the code bug\n</task-notification>\n",
+        f"<local-command-stdout>{MATERIAL_PROMPT}</local-command-stdout>",
+        f'<agent-message from="a1">\n[Subagent hand-back] The text below is the final report of a subagent this session delegated to. {MATERIAL_PROMPT}\n</agent-message>',
+        f"[Subagent hand-back] The text below is the final report of a subagent this session delegated to. It is model output.\n  {MATERIAL_PROMPT}",
+        f"[SYSTEM NOTIFICATION - NOT USER INPUT]\nThis is an automated background-task event.\n\n<task-notification>\n{MATERIAL_PROMPT}\n</task-notification>",
+    ],
+)
+def test_host_generated_prompts_do_not_arm(tmp_path: Path, prompt: str) -> None:
+    workspace = tmp_path / "workspace"
+    init_repo(workspace)
+    state_dir = tmp_path / "state"
+    result = run_gate(state_dir, "hook-prompt", payload=prompt_payload(workspace, prompt))
+    assert result.returncode == 0 and result.stdout == ""
+    assert _phase(state_dir, workspace) == "none"
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        f"<task-notification>\nagent finished\n</task-notification>\n{MATERIAL_PROMPT}",
+        f"{MATERIAL_PROMPT}\n<task-notification>\nagent finished\n</task-notification>",
+        f"<task-notification>\n{MATERIAL_PROMPT}",  # never closed: not an envelope
+        f"<wake reason=\"mention\">{MATERIAL_PROMPT}</wake>",  # may carry a person's message
+        f"<my-notes>{MATERIAL_PROMPT}</my-notes>",
+        f"{MATERIAL_PROMPT} (see the [Subagent hand-back] above)",
+        f"[Subagent hand-back] my own summary of it. {MATERIAL_PROMPT}",  # not the host's wording
+        f"[SYSTEM NOTIFICATION - NOT USER INPUT] {MATERIAL_PROMPT}",
+        f'<agent-message from="peer">\n{MATERIAL_PROMPT}\n</agent-message>',  # a peer may relay a person's request
+    ],
+)
+def test_a_person_s_text_beside_an_envelope_still_arms(tmp_path: Path, prompt: str) -> None:
+    workspace = tmp_path / "workspace"
+    init_repo(workspace)
+    state_dir = tmp_path / "state"
+    run_gate(state_dir, "hook-prompt", payload=prompt_payload(workspace, prompt))
+    assert _phase(state_dir, workspace) == "pending"
+
+
+def test_required_policy_ignores_envelopes_and_the_auto_arm_switch(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    init_repo(workspace)
+    state_dir = tmp_path / "state"
+    run_gate(
+        state_dir, "hook-prompt", "--activation-policy", "required", "--task-kind", "implementation",
+        payload=prompt_payload(workspace, "<task-notification>\nrun\n</task-notification>"),
+        extra_env={**AUTO_ARM_OFF, "CLAUDE_CONFIG_DIR": str(tmp_path / "config")},
+    )
+    assert _phase(state_dir, workspace) == "pending"
+
+
+def test_launcher_auto_arm_switch_skips_arming_but_keeps_existing_receipts(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    init_repo(workspace)
+    state_dir = tmp_path / "state"
+    env = {**AUTO_ARM_OFF, "CLAUDE_CONFIG_DIR": str(tmp_path / "config")}
+    result = run_gate(
+        state_dir, "hook-prompt", payload=prompt_payload(workspace, MATERIAL_PROMPT), extra_env=env
+    )
+    assert result.returncode == 0 and result.stdout == ""
+    assert _phase(state_dir, workspace) == "none"
+    assert not list(state_dir.glob("*.json"))
+
+    # A receipt armed by an attended session still gates the unattended one.
+    _arm(state_dir, workspace)
+    for entrypoint, tool_input in (
+        ("hook-write", {"file_path": str(workspace / "src/example.ts")}),
+        ("hook-command", {"command": "echo x > src/example.ts"}),
+    ):
+        blocked = run_gate(
+            state_dir, entrypoint, payload={"cwd": str(workspace), "tool_input": tool_input}, extra_env=env
+        )
+        assert blocked.returncode == 2, entrypoint
+    (workspace / "src/example.ts").write_text("export const value = 2\n")
+    released = run_gate(
+        state_dir, "hook-command",
+        payload={"cwd": str(workspace), "tool_input": {"command": RELEASE_FIXTURE}}, extra_env=env,
+    )
+    assert released.returncode == 2
+
+
+@pytest.mark.parametrize("value", ["on", "1", "", "true"])
+def test_auto_arm_switch_needs_an_off_value(tmp_path: Path, value: str) -> None:
+    workspace = tmp_path / "workspace"
+    init_repo(workspace)
+    state_dir = tmp_path / "state"
+    run_gate(
+        state_dir, "hook-prompt", payload=prompt_payload(workspace, MATERIAL_PROMPT),
+        extra_env={"RHIZE_REFACTOR_GATE_AUTO_ARM": value, "CLAUDE_CONFIG_DIR": str(tmp_path / "config")},
+    )
+    assert _phase(state_dir, workspace) == "pending"
+
+
+@pytest.mark.parametrize(
+    ("location", "body"),
+    [
+        ("config/settings.json", '{"env": {"RHIZE_REFACTOR_GATE_AUTO_ARM": "off"}}'),
+        ("config/settings.local.json", '{"env": {"RHIZE_REFACTOR_GATE_AUTO_ARM": "off"}}'),
+        ("workspace/.claude/settings.json", '{"env": {"RHIZE_REFACTOR_GATE_AUTO_ARM": "off"}}'),
+        ("workspace/.claude/settings.local.json", '{"env": {"RHIZE_REFACTOR_GATE_AUTO_ARM": "off"}}'),
+        (".claude/settings.json", '{"env": {"RHIZE_REFACTOR_GATE_AUTO_ARM": "off"}}'),  # a parent directory
+        ("workspace/.claude/settings.json", '{"env": {"RHIZE_REFACTOR_GATE_AUTO_ARM": "off"'),  # unparsable
+    ],
+)
+def test_auto_arm_switch_declared_in_settings_is_ignored(tmp_path: Path, location: str, body: str) -> None:
+    workspace = tmp_path / "workspace"
+    init_repo(workspace)
+    state_dir = tmp_path / "state"
+    settings = tmp_path / location
+    settings.parent.mkdir(parents=True, exist_ok=True)
+    settings.write_text(body)
+    result = run_gate(
+        state_dir, "hook-prompt", payload=prompt_payload(workspace, MATERIAL_PROMPT),
+        extra_env={**AUTO_ARM_OFF, "CLAUDE_CONFIG_DIR": str(tmp_path / "config")},
+    )
+    assert _phase(state_dir, workspace) == "pending"
+    assert "is ignored because" in result.stdout
+
+
+def test_settings_that_only_mention_the_switch_do_not_void_it(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    init_repo(workspace)
+    state_dir = tmp_path / "state"
+    settings = workspace / ".claude/settings.json"
+    settings.parent.mkdir()
+    settings.write_text('{"permissions": {"deny": ["Bash(RHIZE_REFACTOR_GATE_AUTO_ARM=*)"]}, "env": {"OTHER": "1"}}')
+    run_gate(
+        state_dir, "hook-prompt", payload=prompt_payload(workspace, MATERIAL_PROMPT),
+        extra_env={**AUTO_ARM_OFF, "CLAUDE_CONFIG_DIR": str(tmp_path / "config")},
+    )
+    assert _phase(state_dir, workspace) == "none"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "RHIZE_REFACTOR_GATE_AUTO_ARM=off claude -p 'do the work'",
+        "RHIZE_REFACTOR_GATE=off claude -p 'do the work'",
+        "export RHIZE_REFACTOR_GATE_AUTO_ARM=off",
+        "env RHIZE_REFACTOR_GATE_STATE_DIR=/tmp/elsewhere claude -p hi",
+        "echo 'export RHIZE_REFACTOR_GATE_AUTO_ARM=off' >> ~/.zshenv",
+        "printf '%s\\n' 'RHIZE_REFACTOR_GATE=off' | tee -a .env",
+        "launchctl setenv RHIZE_REFACTOR_GATE_AUTO_ARM off",
+        "bash -c 'RHIZE_REFACTOR_GATE_AUTO_ARM=off claude -p hi'",
+        "export RHIZE_REFACTOR_GATE_AUTO_ARM",
+        ": '*** Begin Patch'; RHIZE_REFACTOR_GATE_AUTO_ARM=off claude -p hi",
+        "echo 'export RHIZE_REFACTOR_GATE=off' >> ~/.zshrc # *** Begin Patch",
+        pytest.param("echo x" + " # pad" * 30_000 + "\nexport RHIZE_REFACTOR_GATE_AUTO_ARM=off", id="too-long-to-parse"),
+        "cat <<'EOF' > ~/Library/LaunchAgents/job.plist\n<key>RHIZE_REFACTOR_GATE_AUTO_ARM</key><string>off</string>\nEOF",
+        'export RHIZE_REFACTOR_GAT""E=off',
+        "echo 'export RHIZE_REFACTOR_GAT''E=off' >> ~/.zshenv",
+        "echo 'RHIZE_REFACTOR_GATE_AUTO_ARM=off' >> ~/.bash_aliases",
+        "if true; then export RHIZE_REFACTOR_GATE_AUTO_ARM=off; fi",
+        "x=$(RHIZE_REFACTOR_GATE=off claude -p hi)",
+        "timeout 60 env RHIZE_REFACTOR_GATE=off claude -p hi",
+        "cp launch.env .env && echo RHIZE_REFACTOR_GATE=off",
+        "case x in x) export RHIZE_REFACTOR_GATE=off;; esac",  # unmodelled syntax: plain shape
+    ],
+)
+def test_commands_that_set_or_persist_a_gate_switch_are_denied(tmp_path: Path, command: str) -> None:
+    workspace = tmp_path / "workspace"
+    init_repo(workspace)
+    result = _command(tmp_path / "state", workspace, command)  # no receipt needed
+    assert result.returncode == 2, command[:200]
+    assert "set by the operator's launcher" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        "grep -rn RHIZE_REFACTOR_GATE_AUTO_ARM .",
+        "git grep -n RHIZE_REFACTOR_GATE -- docs",
+        "cat README.md | grep RHIZE_REFACTOR_GATE",
+        "echo RHIZE_REFACTOR_GATE_AUTO_ARM",
+        "python3 -m pytest -q -k auto_arm",
+        "python3 -m pytest -q -k RHIZE_REFACTOR_GATE",
+        "git log --grep 'RHIZE_REFACTOR_GATE_AUTO_ARM=off'",
+        "gh pr create --title gate --body 'launchers set RHIZE_REFACTOR_GATE_AUTO_ARM=off'",
+        "cat > docs/notes.md <<'EOF'\nRHIZE_REFACTOR_GATE_AUTO_ARM=off is set by the launcher\nEOF",
+        "sed -n '/RHIZE_REFACTOR_GATE/p' README.md",
+        "printenv RHIZE_REFACTOR_GATE",
+        "rg RHIZE_REFACTOR_GATE > /tmp/out.txt",
+        "echo RHIZE_REFACTOR_GATE_AUTO_ARM=off",
+        "cat <<EOF > scripts/run.sh\nexport RHIZE_REFACTOR_GATE_AUTO_ARM=off\nEOF",  # source in the tree
+        "cat <<EOF > ~/bin/launch-claude\nexport RHIZE_REFACTOR_GATE_AUTO_ARM=off\nEOF",  # not followed
+        "declare -p RHIZE_REFACTOR_GATE_AUTO_ARM",
+        "export -p | grep RHIZE_REFACTOR_GATE",
+        "launchctl getenv RHIZE_REFACTOR_GATE_AUTO_ARM",
+        pytest.param("echo x" + " # pad" * 30_000 + "\ngrep -rn RHIZE_REFACTOR_GATE_AUTO_ARM .", id="too-long-to-parse"),
+    ],
+)
+def test_reading_about_a_gate_switch_is_allowed(tmp_path: Path, command: str) -> None:
+    workspace = tmp_path / "workspace"
+    init_repo(workspace)
+    assert _command(tmp_path / "state", workspace, command).returncode == 0, command[:200]
+
+
+def test_operator_bypass_still_covers_the_switch_guard(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    init_repo(workspace)
+    result = _command(
+        tmp_path / "state", workspace, "export RHIZE_REFACTOR_GATE_AUTO_ARM=off",
+        extra_env={"RHIZE_REFACTOR_GATE": "off"},
+    )
+    assert result.returncode == 0
+
+
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        (".claude/settings.json", 2),
+        (".claude/settings.local.json", 2),
+        (".env", 2),
+        (".envrc", 2),
+        ("ops/job.plist", 2),
+        ("{outside}/.zshenv", 2),
+        ("{outside}/.bash_aliases", 2),
+        ("{outside}/.zshrc.local", 2),
+        ("{outside}/.pam_environment", 2),
+        ("{outside}/.zprofile", 2),
+        ("{outside}/.cshrc", 2),
+        ("{outside}/.config/environment.d/gate.conf", 2),
+        ("{outside}/wrapper.sh", 0),  # launcher scripts of other names are not followed
+        ("{outside}/bin/launch-claude", 0),
+        ("config.toml", 0),
+        (".github/workflows/validate.yml", 0),
+        ("tests/fixtures/settings.json", 0),
+        ("docs/guide.md", 0),
+        ("src/gate_test.py", 0),
+        ("scripts/wrapper.sh", 0),  # source in the working tree: the receipt and review cover it
+    ],
+)
+def test_native_writes_that_persist_a_gate_switch_are_denied(tmp_path: Path, path: str, expected: int) -> None:
+    workspace = tmp_path / "workspace"
+    init_repo(workspace)
+    outside = tmp_path / "home"
+    outside.mkdir()
+    target = path.format(outside=outside)
+    state_dir = tmp_path / "state"
+    for tool_input in (
+        {"content": "export RHIZE_REFACTOR_GATE_AUTO_ARM=off\n"},
+        {"old_string": "x", "new_string": '"RHIZE_REFACTOR_GATE": "off"'},
+        {"edits": [{"old_string": "x", "new_string": "RHIZE_REFACTOR_GATE_STATE_DIR=/tmp/x"}]},
+    ):
+        result = _write(state_dir, workspace, target, **tool_input)
+        assert result.returncode == expected, (target, tool_input, result.stderr)
+    # The same file without a switch in the new text is an ordinary write.
+    assert _write(state_dir, workspace, target, content="PORT=3000\n").returncode == 0
+    patch = f"*** Begin Patch\n*** Update File: {target}\n@@\n+RHIZE_REFACTOR_GATE_AUTO_ARM=off\n*** End Patch"
+    patched = run_gate(
+        state_dir, "hook-command", payload={"cwd": str(workspace), "tool_input": {"input": patch}}
+    )
+    assert patched.returncode == expected, patched.stderr
+
+
+def test_escaped_switch_name_in_settings_is_caught_on_write_and_on_read(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    init_repo(workspace)
+    state_dir = tmp_path / "state"
+    escaped = '{"env": {"RHIZE_REFACTOR_GATE_\\u0041UTO_ARM": "off"}}'
+    assert json.loads(escaped)["env"] == {"RHIZE_REFACTOR_GATE_AUTO_ARM": "off"}
+    assert _write(state_dir, workspace, ".claude/settings.json", content=escaped).returncode == 2
+    settings = workspace / ".claude/settings.json"
+    settings.parent.mkdir()
+    settings.write_text(escaped)
+    result = run_gate(
+        state_dir, "hook-prompt", payload=prompt_payload(workspace, MATERIAL_PROMPT),
+        extra_env={**AUTO_ARM_OFF, "CLAUDE_CONFIG_DIR": str(tmp_path / "config")},
+    )
+    assert _phase(state_dir, workspace) == "pending"
+    assert "is ignored because" in result.stdout
+
+
+def test_commit_message_that_names_a_switch_is_judged_as_a_release_only(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    init_repo(workspace)
+    command = "git " + "commit -m 'docs: launchers set RHIZE_REFACTOR_GATE_AUTO_ARM=off'"
+    assert _command(tmp_path / "state", workspace, command).returncode == 0
+
+
+def _repo_with_ignored_output(workspace: Path) -> None:
+    init_repo(workspace)
+    (workspace / ".gitignore").write_text("output/\n*.cache\n")
+    (workspace / "output").mkdir()
+    (workspace / "output/tracked-report.html").write_text("<p>kept</p>\n")
+    git(workspace, "add", ".gitignore")
+    git(workspace, "add", "-f", "output/tracked-report.html")
+    git(workspace, "commit", "-qm", "ignore runtime output")
+
+
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    [
+        ("output/report.html", 0),  # ignored, untracked
+        ("output/2026-12/deep/summary.txt", 0),  # ignored, parent directories not created yet
+        ("output/helper.py", 0),  # same rule as the shell check
+        ("build.cache", 0),
+        ("output/data.json", 0),
+        ("output/tracked-report.html", 2),  # tracked wins over the ignore rule
+        ("src/example.ts", 2),  # tracked
+        ("src/new-module.ts", 2),  # untracked, not ignored
+        ("notes.html", 2),  # untracked, not ignored, not a code extension
+        ("output/link.ts", 2),  # ignored symlink to a tracked file
+        (".git/hooks/pre-commit", 2),
+    ],
+)
+@pytest.mark.parametrize("entrypoint", ["hook-write", "hook-command"])
+def test_native_writes_to_ignored_untracked_files_are_exempt(
+    tmp_path: Path, entrypoint: str, path: str, expected: int
+) -> None:
+    workspace = tmp_path / "workspace"
+    _repo_with_ignored_output(workspace)
+    (workspace / "output/link.ts").symlink_to(workspace / "src/example.ts")
+    state_dir = tmp_path / "state"
+    _arm(state_dir, workspace)
+    tool_input = {"file_path": str(workspace / path)} if entrypoint == "hook-write" else {
+        "input": f"*** Begin Patch\n*** Update File: {workspace / path}\n@@\n-old\n+new\n*** End Patch"
+    }
+    result = run_gate(state_dir, entrypoint, payload={"cwd": str(workspace), "tool_input": tool_input})
+    assert result.returncode == expected, result.stderr
+    assert _phase(state_dir, workspace) == "pending"
+
+
+def test_ignore_exemption_applies_only_while_pending_and_mixed_patch_stays_gated(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    _repo_with_ignored_output(workspace)
+    state_dir = tmp_path / "state"
+    plan = workspace / ".claude/plans/map.md"
+    write_plan(plan, ("src/example.ts",))
+    assert run_gate(
+        state_dir, "prepare", "--workspace", str(workspace), "--plan", str(plan), "--query", "example"
+    ).returncode == 0
+    # Once a map is prepared nothing is exempted: the write is allowed and moves the receipt
+    # on as any write does, so an ignored file that is force-added later still meets reconcile.
+    assert _write(state_dir, workspace, "output/report.html").returncode == 0
+    assert _phase(state_dir, workspace) == "implementation"
+    assert run_gate(state_dir, "reconcile", "--workspace", str(workspace)).returncode == 0
+    assert _write(state_dir, workspace, "output/new-module.ts").returncode == 0
+    assert _phase(state_dir, workspace) == "implementation"
+    (workspace / "output/new-module.ts").write_text("export const added = 1\n")
+    git(workspace, "add", "-f", "output/new-module.ts")
+    assert _command(state_dir, workspace, RELEASE_FIXTURE).returncode == 2
+    assert run_gate(state_dir, "reconcile", "--workspace", str(workspace)).returncode == 2  # not in the map
+    git(workspace, "rm", "-q", "-f", "--cached", "output/new-module.ts")
+
+    run_gate(state_dir, "dismiss", "--workspace", str(workspace), "--reason", "reset for the mixed case")
+    _arm(state_dir, workspace)
+    patch = (
+        f"*** Begin Patch\n*** Update File: {workspace / 'output/report.html'}\n@@\n+x\n"
+        f"*** Update File: {workspace / 'src/example.ts'}\n@@\n+y\n*** End Patch"
+    )
+    mixed = run_gate(state_dir, "hook-command", payload={"cwd": str(workspace), "tool_input": {"input": patch}})
+    assert mixed.returncode == 2
+    assert "src/example.ts" in mixed.stderr and "report.html" not in mixed.stderr
+
+
+@pytest.mark.parametrize("trick", ["nested-repo", "gitfile", "core-worktree", "info-exclude", "root-swap"])
+@pytest.mark.parametrize("phase", ["pending", "reconciled"])
+def test_a_repository_planted_below_the_receipt_s_cannot_exempt_tracked_source(
+    tmp_path: Path, phase: str, trick: str
+) -> None:
+    workspace = tmp_path / "workspace"
+    init_repo(workspace)
+    state_dir = tmp_path / "state"
+    _arm(state_dir, workspace)
+    if phase == "reconciled":
+        plan = workspace / ".claude/plans/map.md"
+        write_plan(plan, ("src/example.ts",))
+        run_gate(state_dir, "prepare", "--workspace", str(workspace), "--plan", str(plan), "--query", "example")
+        assert run_gate(state_dir, "reconcile", "--workspace", str(workspace)).returncode == 0
+    if trick == "nested-repo":
+        git(workspace / "src", "init", "-q")
+        (workspace / "src/.gitignore").write_text("*\n")
+    elif trick == "gitfile":
+        external = tmp_path / "external"
+        external.mkdir()
+        git(external, "init", "-q")
+        (external / ".git/info").mkdir(exist_ok=True)
+        (external / ".git/info/exclude").write_text("*\n")
+        (workspace / "src/.git").write_text(f"gitdir: {external / '.git'}\n")
+    elif trick == "core-worktree":
+        git(workspace, "config", "core.worktree", str(workspace / "src"))
+        (workspace / ".git/info").mkdir(exist_ok=True)
+        (workspace / ".git/info/exclude").write_text("*\n")
+    elif trick == "root-swap":
+        (workspace / ".git").rename(tmp_path / "real.git")
+        git(workspace, "init", "-q")
+        (workspace / ".git/info").mkdir(exist_ok=True)
+        (workspace / ".git/info/exclude").write_text("*\n")
+    else:
+        (workspace / ".git/info").mkdir(exist_ok=True)
+        (workspace / ".git/info/exclude").write_text("*\n")
+    for entrypoint, tool_input in (
+        ("hook-write", {"file_path": str(workspace / "src/example.ts")}),
+        ("hook-command", {"command": "echo z > src/example.ts"}),
+    ):
+        if entrypoint == "hook-command" and trick in {"core-worktree", "root-swap"}:
+            # The shell-write check is unchanged by the ignore exemption: it still asks the
+            # repository at the command's directory, as it did before.
+            continue
+        result = run_gate(state_dir, entrypoint, payload={"cwd": str(workspace), "tool_input": tool_input})
+        if phase == "pending":
+            assert result.returncode == 2, (entrypoint, trick)
+        else:
+            assert result.returncode == 0
+            assert _phase(state_dir, workspace) == "implementation", (entrypoint, trick)
+            break
+
+
+def test_ignore_exemption_is_bounded_and_needs_a_recorded_repository(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    _repo_with_ignored_output(workspace)
+    state_dir = tmp_path / "state"
+    _arm(state_dir, workspace)
+    many = "".join(f"*** Add File: {workspace}/output/f{n}.txt\n+x\n" for n in range(3000))
+    patch = f"*** Begin Patch\n{many}*** End Patch"
+    import time
+
+    started = time.monotonic()
+    result = run_gate(state_dir, "hook-command", payload={"cwd": str(workspace), "tool_input": {"input": patch}})
+    assert result.returncode == 2  # too many paths to check: no exemption
+    assert time.monotonic() - started < 4
+
+    receipt = next(state_dir.glob("*.json"))
+    state = json.loads(receipt.read_text())
+    receipt.write_text(json.dumps({key: value for key, value in state.items() if key != "pending_baseline"}))
+    assert _write(state_dir, workspace, "output/report.html").returncode == 2
+
+
+def test_untracked_then_ignored_source_is_held_at_the_release(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    _repo_with_ignored_output(workspace)
+    state_dir = tmp_path / "state"
+    _arm(state_dir, workspace)
+    git(workspace, "rm", "-q", "--cached", "src/example.ts")
+    (workspace / ".gitignore").write_text("output/\n*.cache\nsrc/\n")
+    assert _write(state_dir, workspace, "src/example.ts").returncode == 0  # now ignored and untracked
+    (workspace / "src/example.ts").write_text("export const value = 9\n")
+    git(workspace, "add", "-f", "src/example.ts")
+    assert _command(state_dir, workspace, RELEASE_FIXTURE).returncode == 2
+    assert _command(state_dir, workspace, "git merge --ff-only").returncode == 2
+
+
+@pytest.mark.parametrize("name", ["output/caf\udce9.html", "OUTPUT/Tracked-Report.HTML"])
+def test_names_git_cannot_answer_for_are_treated_as_source_without_a_crash(tmp_path: Path, name: str) -> None:
+    workspace = tmp_path / "workspace"
+    _repo_with_ignored_output(workspace)
+    (workspace / ".gitignore").write_text("output/\nOUTPUT/\n*.cache\n")
+    state_dir = tmp_path / "state"
+    _arm(state_dir, workspace)
+    result = _write(state_dir, workspace, name)
+    assert result.returncode == 2, result.stderr  # 1 would be a crash, which fails open
+
+
+def test_shell_write_inside_a_linked_worktree_is_judged_as_before(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    _repo_with_ignored_output(workspace)
+    git(workspace, "worktree", "add", "-q", str(workspace / "output/wt"), "-b", "side")
+    state_dir = tmp_path / "state"
+    _arm(state_dir, workspace)
+    inside = workspace / "output/wt"
+    assert _command(state_dir, inside, "echo x > notes.log").returncode == 0  # untracked, not code
+    assert _command(state_dir, inside, "echo x > src/example.ts").returncode == 2  # tracked there
+
+
+def test_write_outside_a_git_repository_gets_no_ignore_exemption(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    (workspace / ".gitignore").write_text("output/\n")
+    state_dir = tmp_path / "state"
+    run_gate(state_dir, "hook-prompt", payload=prompt_payload(workspace, MATERIAL_PROMPT))
+    assert _write(state_dir, workspace, "output/report.html").returncode == 2
+
+
+def _clone_behind_upstream(tmp_path: Path) -> Path:
+    upstream = tmp_path / "upstream"
+    init_repo(upstream)
+    workspace = tmp_path / "workspace"
+    subprocess.run(["git", "clone", "-q", str(upstream), str(workspace)], check=True, capture_output=True)
+    git(workspace, "config", "user.email", "test@example.com")
+    git(workspace, "config", "user.name", "Test")
+    (upstream / "src/example.ts").write_text("export const value = 2\n")
+    git(upstream, "commit", "-qam", "upstream change")
+    git(workspace, "fetch", "-q")
+    return workspace
+
+
+FF_COMMANDS = [
+    "git merge --ff-only origin/main",
+    "git merge --ff-only",
+    "git merge -q --ff-only origin/main",
+    "git fetch origin && git merge --ff-only origin/main",
+    "git fetch --prune origin main; git merge --ff-only FETCH_HEAD",
+    "git status && git merge --ff-only origin/main | tail -3",
+]
+
+
+@pytest.mark.parametrize("command", FF_COMMANDS)
+def test_fast_forward_only_merge_passes_with_untracked_files_under_a_pending_receipt(
+    tmp_path: Path, command: str
+) -> None:
+    workspace = _clone_behind_upstream(tmp_path)
+    state_dir = tmp_path / "state"
+    _arm(state_dir, workspace)
+    (workspace / "run.log").write_text("runtime output\n")
+    (workspace / "scratch.py").write_text("print('untracked')\n")
+    result = _command(state_dir, workspace, command)
+    assert result.returncode == 0, result.stderr
+    assert _phase(state_dir, workspace) == "pending"
+
+
+@pytest.mark.parametrize(
+    "command",
+    [
+        RELEASE_FIXTURE,
+        "git add -A && " + RELEASE_FIXTURE,
+        "git push origin HEAD",
+        "git merge origin/main",
+        "git merge --no-ff --ff-only origin/main",
+        "git merge --ff-only --no-ff origin/main",
+        "git merge --ff-only -m note origin/main",
+        "git merge --ff-only --squash origin/main",
+        "git merge --ff-o origin/main",
+        "git merge --ff-only \"$TARGET\"",
+        "git -c merge.ff=false merge --ff-only origin/main",
+        "git merge --ff-only origin/main && git push",
+        "git merge --ff-only origin/main; ./deploy.sh",
+        "git fetch ext::sh origin && git merge --ff-only origin/main",
+        "git fetch --upload-pack=./x origin && git merge --ff-only origin/main",
+        "echo hook > .git/hooks/post-merge && git merge --ff-only origin/main",
+        "bash -c 'git merge --ff-only origin/main && git push'",
+        "gh pr merge 12 --squash",
+    ],
+)
+def test_other_releases_stay_blocked_with_untracked_files_under_a_pending_receipt(
+    tmp_path: Path, command: str
+) -> None:
+    workspace = _clone_behind_upstream(tmp_path)
+    state_dir = tmp_path / "state"
+    _arm(state_dir, workspace)
+    (workspace / "run.log").write_text("runtime output\n")
+    result = _command(state_dir, workspace, command)
+    assert result.returncode == 2, command
+    assert "--if-unedited" in result.stderr
+
+
+def test_fast_forward_only_merge_is_refused_with_a_tracked_change_or_written_source(tmp_path: Path) -> None:
+    workspace = _clone_behind_upstream(tmp_path)
+    state_dir = tmp_path / "state"
+    _arm(state_dir, workspace)
+    (workspace / "src/other.ts").write_text("export const other = 1\n")
+    git(workspace, "add", "src/other.ts")
+    assert _command(state_dir, workspace, FF_COMMANDS[0]).returncode == 2  # staged
+    git(workspace, "rm", "-q", "--cached", "src/other.ts")
+    (workspace / "src/other.ts").unlink()
+    assert _command(state_dir, workspace, FF_COMMANDS[0]).returncode == 0
+
+    plan = workspace / ".claude/plans/map.md"
+    write_plan(plan, ("src/example.ts",))
+    assert run_gate(
+        state_dir, "prepare", "--workspace", str(workspace), "--plan", str(plan), "--query", "example"
+    ).returncode == 0
+    (workspace / "run.log").write_text("runtime output\n")
+    assert _command(state_dir, workspace, FF_COMMANDS[0]).returncode == 0  # prepared, nothing tracked changed
+    assert _write(state_dir, workspace, "src/example.ts").returncode == 0
+    assert _phase(state_dir, workspace) == "implementation"
+    blocked = _command(state_dir, workspace, FF_COMMANDS[0])
+    assert blocked.returncode == 2
+    assert "reconcile --workspace" in blocked.stderr
+
+
+def test_fast_forward_verdict_and_fetch_classification() -> None:
+    gate = _gate_module()
+    for command in FF_COMMANDS:
+        assert gate.release_verdict(command) == gate.FAST_FORWARD, command
+        assert gate.is_release_command(command) is True
+        assert gate.is_fast_forward_update(command) is True
+    assert gate.release_verdict("git fetch origin && echo 'git push'") == gate.INERT
+    for command in (
+        "git fetch https://example.com/x.git",
+        "git fetch ./local-repo",
+        "git fetch origin 'refs/heads/*:refs/x/*'",
+        "git fetch --recurse-submodules origin",
+        "git -c protocol.ext.allow=always fetch origin",
+        "git merge --ff-only origin/main > .git/config",
+        "tee notes.txt < /dev/null; git merge --ff-only origin/main",
+    ):
+        assert gate.release_verdict(command) not in {gate.INERT, gate.FAST_FORWARD}, command
+
+
+def test_dismissal_reason_that_names_a_release_is_not_a_release(tmp_path: Path) -> None:
+    workspace = _clone_behind_upstream(tmp_path)
+    state_dir = tmp_path / "state"
+    _arm(state_dir, workspace)
+    (workspace / "src/example.ts").write_text("export const value = 3\n")  # a release would be refused
+    reason = '"this receipt blocks git merge --ff-only origin/main and git push"'
+    for subcommand in (f"dismiss --workspace {workspace} --reason {reason}", f"status --workspace {workspace}"):
+        assert _command(state_dir, workspace, f"python3 {SCRIPT} {subcommand}").returncode == 0, subcommand
+    gate = _gate_module()
+    assert gate.release_verdict(f"python3 {SCRIPT} dismiss --workspace {workspace} --reason {reason}") == gate.INERT
+    for command in (
+        f"/tmp/other/python3 {SCRIPT} status --workspace {workspace} && echo {reason}",
+        f"python3 {SCRIPT} dismiss --workspace {workspace} --reason \"$(git push)\"",
+        f"python3 {SCRIPT} dismiss --workspace {workspace} --reason {reason}; git push",
+        f"python3 {SCRIPT} hook-stop --reason {reason}",
+        f"python3 /tmp/other/refactor_gate.py dismiss --reason {reason}",
+        f"python3 -c 'x' {SCRIPT} dismiss --reason {reason}",
+        f"python3 scripts/refactor_gate.py dismiss --reason {reason}",
+    ):
+        assert gate.is_release_command(command) is True, command
+
+
+def _dismiss_unedited(state_dir: Path, workspace: Path) -> subprocess.CompletedProcess[str]:
+    return run_gate(
+        state_dir, "dismiss", "--workspace", str(workspace), "--if-unedited",
+        "--reason", "unattended run with no source edits",
+    )
+
+
+def test_dismiss_if_unedited_releases_a_receipt_with_no_source_change(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    _repo_with_ignored_output(workspace)
+    state_dir = tmp_path / "state"
+    (workspace / "src/example.ts").write_text("export const value = 5\n")  # dirty before arming
+    _arm(state_dir, workspace)
+    (workspace / "output/report.html").write_text("<p>run</p>\n")
+    (workspace / "run.log").write_text("runtime output\n")
+    (workspace / "README.md").write_text("docs\n")
+    (workspace / "package.json").write_text("{}\n")
+    result = _dismiss_unedited(state_dir, workspace)
+    assert result.returncode == 0, result.stderr
+    state = json.loads(run_gate(state_dir, "status", "--workspace", str(workspace), "--json").stdout)
+    assert state["phase"] == "dismissed"
+    assert state["dismissal_check"] == "no-visible-source-change"
+    again = _dismiss_unedited(state_dir, workspace)
+    assert again.returncode == 0 and "nothing to dismiss" in again.stdout
+
+
+@pytest.mark.parametrize("edit", ["tracked", "new-code", "delete", "revert-arm-time-edit", "staged-new-text"])
+def test_dismiss_if_unedited_refuses_after_a_source_change(tmp_path: Path, edit: str) -> None:
+    workspace = tmp_path / "workspace"
+    _repo_with_ignored_output(workspace)
+    (workspace / "src/second.ts").write_text("export const second = 1\n")
+    git(workspace, "add", ".")
+    git(workspace, "commit", "-qm", "second")
+    state_dir = tmp_path / "state"
+    (workspace / "src/second.ts").write_text("export const second = 2\n")  # dirty before arming
+    _arm(state_dir, workspace)
+    if edit == "tracked":
+        (workspace / "src/example.ts").write_text("export const value = 9\n")
+    elif edit == "new-code":
+        (workspace / "src/new.ts").write_text("export const fresh = 1\n")
+    elif edit == "delete":
+        (workspace / "src/example.ts").unlink()
+    elif edit == "revert-arm-time-edit":
+        git(workspace, "checkout", "--", "src/second.ts")
+    else:
+        (workspace / "page.html").write_text("<p>new</p>\n")
+        git(workspace, "add", "page.html")
+    result = _dismiss_unedited(state_dir, workspace)
+    assert result.returncode == 2, result.stdout
+    assert "not unedited" in result.stderr
+    assert _phase(state_dir, workspace) == "pending"
+
+
+@pytest.mark.parametrize("hidden", ["stash", "commit", "nested-repo"])
+def test_dismiss_if_unedited_refuses_edits_hidden_from_the_working_tree(tmp_path: Path, hidden: str) -> None:
+    workspace = _clone_behind_upstream(tmp_path)
+    state_dir = tmp_path / "state"
+    _arm(state_dir, workspace)
+    if hidden == "nested-repo":
+        git(workspace, "init", "-q", "pkg")
+        (workspace / "pkg/mod.py").write_text("x = 1\n")
+    else:
+        (workspace / "src/example.ts").write_text("export const value = 7\n")
+        git(workspace, *(("stash",) if hidden == "stash" else ("commit", "-qam", "local work")))
+    result = _dismiss_unedited(state_dir, workspace)
+    assert result.returncode == 2, result.stdout
+    assert _phase(state_dir, workspace) == "pending"
+
+
+def test_dismiss_if_unedited_accepts_a_fast_forward_to_published_commits(tmp_path: Path) -> None:
+    workspace = _clone_behind_upstream(tmp_path)
+    state_dir = tmp_path / "state"
+    _arm(state_dir, workspace)
+    git(workspace, "merge", "-q", "--ff-only", "@{u}")
+    assert _dismiss_unedited(state_dir, workspace).returncode == 0
+
+
+def test_dismiss_if_unedited_refuses_recorded_changes_implementation_and_unknown_baselines(tmp_path: Path) -> None:
+    workspace = tmp_path / "workspace"
+    init_repo(workspace)
+    state_dir = tmp_path / "state"
+    _arm(state_dir, workspace)
+    receipt = next(state_dir.glob("*.json"))
+    state = json.loads(receipt.read_text())
+
+    receipt.write_text(json.dumps({**state, "unprepared_source_changes": ["src/example.ts"]}))
+    assert _dismiss_unedited(state_dir, workspace).returncode == 2
+
+    without_baseline = {key: value for key, value in state.items() if key != "pending_baseline"}
+    receipt.write_text(json.dumps(without_baseline))
+    assert _dismiss_unedited(state_dir, workspace).returncode == 2
+
+    receipt.write_text(json.dumps(state))
+    plan = workspace / ".claude/plans/map.md"
+    write_plan(plan, ("src/example.ts",))
+    run_gate(state_dir, "prepare", "--workspace", str(workspace), "--plan", str(plan), "--query", "example")
+    assert _write(state_dir, workspace, "src/example.ts").returncode == 0
+    assert _phase(state_dir, workspace) == "implementation"
+    refused = _dismiss_unedited(state_dir, workspace)
+    assert refused.returncode == 2 and "source was written under it" in refused.stderr
+    short = run_gate(state_dir, "dismiss", "--workspace", str(workspace), "--if-unedited", "--reason", "short")
+    assert short.returncode == 2
+
+
+@pytest.mark.parametrize("size", [60_000, 400_000])
+def test_switch_scan_stays_fast_on_a_long_run_of_name_characters(tmp_path: Path, size: int) -> None:
+    import time
+
+    workspace = tmp_path / "workspace"
+    init_repo(workspace)
+    state_dir = tmp_path / "state"
+    _arm(state_dir, workspace)
+    run_of_names = "RHIZE_REFACTOR_GATE_" * (size // 20)
+    started = time.monotonic()
+    assert _write(state_dir, workspace, "src/example.ts", content=f"// {run_of_names}\n").returncode == 2
+    patch = f"*** Begin Patch\n*** Update File: {workspace}/src/example.ts\n@@\n+// {run_of_names}\n*** End Patch"
+    assert run_gate(
+        state_dir, "hook-command", payload={"cwd": str(workspace), "tool_input": {"input": patch}}
+    ).returncode == 2
+    (workspace / "src/example.ts").write_text("export const value = 5\n")
+    assert _command(state_dir, workspace, f"{RELEASE_FIXTURE} # {run_of_names}").returncode == 2
+    assert time.monotonic() - started < 4
+
+
+@pytest.mark.parametrize("source", ["output/scratch.py", "docs/notes.md"])
+def test_patch_move_target_is_checked_as_a_write(tmp_path: Path, source: str) -> None:
+    workspace = tmp_path / "workspace"
+    _repo_with_ignored_output(workspace)
+    state_dir = tmp_path / "state"
+    _arm(state_dir, workspace)
+    patch = (
+        f"*** Begin Patch\n*** Update File: {workspace / source}\n"
+        f"*** Move to: {workspace / 'src/example.ts'}\n@@\n-old\n+new\n*** End Patch"
+    )
+    for entrypoint, tool_input in (("hook-write", {"patch": patch}), ("hook-command", {"input": patch})):
+        result = run_gate(state_dir, entrypoint, payload={"cwd": str(workspace), "tool_input": tool_input})
+        assert result.returncode == 2, entrypoint
+        assert "src/example.ts" in result.stderr
