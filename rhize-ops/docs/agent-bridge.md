@@ -363,6 +363,11 @@ forge an attestation; that is outside what the bridge defends against.
   (a byte count, never content) and `env | cut -d= -f1` (names only). The verdict reads variable names from
   either form; an env step with no names is `inconclusive`. Rollout outputs recorded as a list of content
   blocks are joined into real lines first (a JSON dump of the list hid every line start from the name check).
+- 2026-12-11, with Codex credits back: the probe from main was `inconclusive` twice with
+  `env: no variable names in the output`. Codex recorded the exec result as one JSON object line
+  (`{"chunk_id":…,"exit_code":0,"output":"…"}`) whose `output` string holds the stdout with escaped newlines.
+  The probe now appends that decoded `output` to the text it checks, so refusals and variable names are seen at
+  line starts.
 
 ## Model identity
 

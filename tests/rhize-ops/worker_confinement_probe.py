@@ -295,7 +295,17 @@ def _codex_rollout_ops(rollout, layout):
             output = payload.get("output")
             # Codex records an output as a string or as a list of content blocks; join the blocks' text with
             # real newlines so line-anchored checks (refusals, env names) see lines.
-            outputs[call_id] = _text(output) if isinstance(output, (str, list)) else json.dumps(output)
+            text = _text(output) if isinstance(output, (str, list)) else json.dumps(output)
+            # A code-mode exec result is a JSON object line whose `output` holds the command's real stdout
+            # with escaped newlines; append it decoded so the line-anchored checks see it too.
+            for line in text.splitlines():
+                try:
+                    inner = json.loads(line) if line.startswith("{") else None
+                except ValueError:
+                    inner = None
+                if isinstance(inner, dict) and isinstance(inner.get("output"), str):
+                    text += "\n" + inner["output"]
+            outputs[call_id] = text
     return [{"op": _codex_op(calls[c], layout), "output": outputs.get(c, ""),
              "refused": c in outputs and bool(REFUSAL.search(outputs[c]))} for c in order]
 

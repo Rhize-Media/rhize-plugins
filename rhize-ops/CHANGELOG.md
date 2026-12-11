@@ -11,6 +11,8 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-11_ version bump — 0.45.0 → 0.45.1 (patch); marketplace 2.141.0 → 2.141.1.
+- _2026-12-11_ confinement probe: a Codex exec result recorded as one JSON object line has its `output` string decoded and appended before the line-anchored checks, so the env step's variable names are seen (the probe was `inconclusive` with `env: no variable names in the output`).
 - _2026-12-10_ version bump — 0.44.0 → 0.45.0 (minor); marketplace 2.139.0 → 2.140.0.
 - _2026-12-10_ huddle agenda in a public channel, by opt-in only: new optional boolean `meetingAgenda.allowPublicChannel` (absent = false). When true and `slackChannelId` is a public channel, `meeting_agenda.py huddle-audience` (stdin key `allowPublicChannel`) allows it with `kind: "public-channel"` and a `warning` that any full workspace member can read the agenda canvas and memo pre-reads; both editors must still be members (`editor-not-member` otherwise), and no named-member check applies. Absent or false keeps the `public-channel` refusal; the flag has no effect on a DM, group DM or private channel; a non-boolean is a schema error (helper exit 2). Setup never offers it by default and documents it as an explicit choice with its trade-off; decision-memo shows the warning before the user confirms a public pre-read destination.
 - _2026-12-10_ version bump — 0.43.2 → 0.44.0 (minor); marketplace 2.138.2 → 2.139.0.
