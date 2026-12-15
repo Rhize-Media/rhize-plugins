@@ -40,12 +40,14 @@ point-in-time record.
 
 ### Added
 
+- _2026-12-15_ version bump — **rhize-context-manager** 0.54.0 → 0.55.0 (minor); marketplace 2.143.4 → 2.144.0.
 - _2026-12-15_ version bump — **rhize-ops** 0.45.1 → 0.45.2 (patch); marketplace 2.143.3 → 2.143.4.
 - _2026-12-15_ version bump — **seo-aeo-geo** 1.7.1 → 1.7.2 (patch); marketplace 2.143.2 → 2.143.3.
 - _2026-12-15_ version bump — **obsidian-second-brain** 1.10.1 → 1.10.2 (patch); marketplace 2.143.1 → 2.143.2.
 - _2026-12-15_ version bump — **perplexity-research** 0.2.2 → 0.2.3 (patch); marketplace 2.143.0 → 2.143.1.
-- _2026-12-15_ version bump — **rhize-devflow** 2.37.0 → 2.38.0 (minor); marketplace 2.142.0 → 2.143.0.
-- _2026-12-15_ version bump — **rhize-context-manager** 0.53.2 → 0.54.0 (minor); marketplace 2.141.1 → 2.142.0.
+- _2026-12-15_ version bump — **rhize-devflow** 2.37.1 → 2.38.0 (minor); marketplace 2.142.0 → 2.143.0.
+- _2026-12-15_ version bump — **rhize-context-manager** 0.53.2 → 0.54.0 (minor); marketplace 2.141.2 → 2.142.0.
+- _2026-12-15_ version bump — **rhize-devflow** 2.37.0 → 2.37.1 (patch); marketplace 2.141.1 → 2.141.2.
 - _2026-12-11_ version bump — **rhize-ops** 0.45.0 → 0.45.1 (patch); marketplace 2.141.0 → 2.141.1.
 - _2026-12-11_ version bump — **rhize-devflow** 2.36.0 → 2.37.0 (minor); marketplace 2.140.0 → 2.141.0.
 - _2026-12-10_ version bump — **rhize-ops** 0.44.0 → 0.45.0 (minor); marketplace 2.139.0 → 2.140.0.

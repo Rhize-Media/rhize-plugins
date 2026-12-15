@@ -2,6 +2,19 @@
 
 ## Verified facts
 
+- 2026-12-15. A Codex exec rollout can carry `thread_source=user`. The optional
+  advice trial also checks creation time, originator, surface and session identity.
+  Native UserMessage and task_complete evidence can join a completed task. Only
+  a separate review can establish its quality. Package installation and first
+  native exposure must be verified separately from source tests.
+
+- 2026-12-15. ECC 2.2.3 global analysis looked like a material refactor because
+  its template includes code examples and file-writing instructions. An isolated
+  hook comparison with the observer launcher markers reproduced 59 instructions
+  on the prior Claude hook and zero on the scoped fix. Required, mixed-prompt and
+  existing write protections still apply. Recheck the whole normalized template
+  if upstream changes it. Activation requires a separate closed-host update.
+
 - 2026-12-07 Wave loan reconciliation skill candidate (rhize-ops 0.41.0, rhize-core 1.1.4): the 2026-10-23
   skill was re-applied onto main unchanged, with the published-skill count 76 -> 77, an eval entry
   (one positive, two near-miss negatives, three quality contracts) and a provenance entry. The four

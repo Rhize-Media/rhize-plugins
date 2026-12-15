@@ -325,6 +325,30 @@ def settings_env_declares(name: str, workspace: Path) -> Path | None:
     return None
 
 
+# ECC 2.2.3 observer-loop.sh, global job only. Hash the whole template so
+# mixed requests and upstream changes fall back to the ordinary selector.
+ECC_GLOBAL_OBSERVER_SHA256 = "67ce729edbdb814e3df95cdac047494f118206c8181ff66c2d9a728eb79e948e"
+
+
+def is_ecc_global_observer(prompt: str, workspace: Path) -> bool:
+    """Recognize the non-interactive learning pass without exempting a directory."""
+    if os.environ.get("ECC_SKIP_OBSERVE") != "1" or os.environ.get("ECC_HOOK_PROFILE") != "minimal":
+        return False
+    root = Path.home() / ".local/share/ecc-homunculus"
+    if workspace != root or any((parent / ".git").exists() for parent in (root, *root.parents)):
+        return False
+    if any(settings_env_declares(key, workspace) for key in ("ECC_SKIP_OBSERVE", "ECC_HOOK_PROFILE")):
+        return False
+    if prompt.count(str(root)) != 4:
+        return False
+    normalized = prompt.replace(str(root), "ROOT")
+    files = re.findall(r"ROOT/\.observer-tmp/ecc-observer-analysis\.jsonl\.[A-Za-z0-9]{6}", normalized)
+    if len(files) != 2 or files[0] != files[1]:
+        return False
+    template = normalized.replace(files[0], "ROOT/.observer-tmp/ecc-observer-analysis.jsonl.ABC123")
+    return prompt_sha256(template) == ECC_GLOBAL_OBSERVER_SHA256
+
+
 def auto_arm_opt_out(workspace: Path) -> tuple[bool, Path | None]:
     """Whether the launcher switched prompt arming off, and the settings file that makes the
     request untrusted (in which case it is ignored)."""
@@ -1315,7 +1339,7 @@ def hook_prompt(
     if activation_policy == "auto":
         # Only a person's prompt arms a receipt: nobody answers for a turn the host started,
         # and an unattended launcher says so through its own environment.
-        if is_host_generated_prompt(prompt):
+        if is_host_generated_prompt(prompt) or is_ecc_global_observer(prompt, workspace):
             return 0
         opted_out, declared_in = auto_arm_opt_out(workspace)
         if opted_out:

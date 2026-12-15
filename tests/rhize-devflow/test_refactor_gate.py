@@ -2703,3 +2703,56 @@ def test_patch_move_target_is_checked_as_a_write(tmp_path: Path, source: str) ->
         result = run_gate(state_dir, entrypoint, payload={"cwd": str(workspace), "tool_input": tool_input})
         assert result.returncode == 2, entrypoint
         assert "src/example.ts" in result.stderr
+
+
+def test_ecc_global_observer_needs_complete_template_and_launcher(tmp_path, monkeypatch, capsys):
+    """Use a short synthetic template to exercise the boundary without copying ECC's prompt."""
+    gate = _gate_module()
+    home = tmp_path.resolve()
+    workspace = home / ".local/share/ecc-homunculus"
+    workspace.mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("RHIZE_REFACTOR_GATE_STATE_DIR", str(home / "state"))
+    monkeypatch.setenv("ECC_SKIP_OBSERVE", "1")
+    monkeypatch.setenv("ECC_HOOK_PROFILE", "minimal")
+    sample = ".observer-tmp/ecc-observer-analysis.jsonl"
+    template = (
+        f"Read ROOT/{sample}.ABC123 and implement the code changes. "
+        f"Write ROOT/instincts/personal/<id>.md under ROOT/instincts/personal/. "
+        f"Check ROOT/{sample}.ABC123"
+    )
+    prompt = template.replace("ROOT", str(workspace)).replace("ABC123", "aZ07B9")
+    assert gate.is_material_prompt(prompt)
+    assert not gate.is_ecc_global_observer(prompt, workspace)
+    monkeypatch.setattr(gate, "ECC_GLOBAL_OBSERVER_SHA256", gate.prompt_sha256(template))
+    assert gate.is_ecc_global_observer(prompt, workspace)
+    assert not gate.is_ecc_global_observer(prompt, home)
+    assert not gate.is_ecc_global_observer(prompt + "\nRefactor the API.", workspace)
+    assert not gate.is_ecc_global_observer(prompt.replace("aZ07B9", "ABC111", 1), workspace)
+    for key in ("ECC_SKIP_OBSERVE", "ECC_HOOK_PROFILE"):
+        with monkeypatch.context() as env:
+            env.delenv(key)
+            assert not gate.is_ecc_global_observer(prompt, workspace)
+    settings = home / ".claude/settings.json"
+    settings.parent.mkdir()
+    settings.write_text('{"env":{"ECC_SKIP_OBSERVE":"1"}}')
+    assert not gate.is_ecc_global_observer(prompt, workspace)
+    settings.unlink()
+
+    payload = prompt_payload(workspace, prompt)
+    monkeypatch.setattr(gate, "read_payload", lambda: payload)
+    assert gate.hook_prompt() == 0
+    assert not capsys.readouterr().out and gate.read_state(workspace) is None
+    assert gate.hook_prompt("required", "implementation") == 0
+    assert "impact-map" in capsys.readouterr().out
+    prior = gate.read_state(workspace)
+    assert gate.hook_prompt() == 0
+    assert not capsys.readouterr().out
+    assert gate.read_state(workspace)["lifecycle"]["trial_id"] == prior["lifecycle"]["trial_id"]
+    assert gate.enforce_write_payload({"cwd": str(workspace)}, paths=["src/live.py"]) == 2
+    capsys.readouterr()
+    payload["prompt"] = "Refactor the authentication API implementation"
+    assert gate.hook_prompt() == 0
+    assert "impact-map" in capsys.readouterr().out
+    (workspace / ".git").mkdir()
+    assert not gate.is_ecc_global_observer(prompt, workspace)

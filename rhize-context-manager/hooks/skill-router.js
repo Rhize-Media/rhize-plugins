@@ -64,6 +64,8 @@
 // expiry, any exception) the precomputed incumbent payload is emitted unchanged. The
 // payload is settled exactly once and flushed before any logging or exit, and
 // one decision record (no prompt text) is appended per eligible prompt.
+// Opted-in trials keep their own records and may append an optional line
+// through the shared study protocol while the registry remains in shadow.
 //
 // HOSTS AND PACKAGING (plan 2026-10-11 section 7): the host (claude|codex|unknown) is detected from
 // RHIZE_HOST, then the transcript_path location, then thread_id / CLAUDE_CODE_ENTRYPOINT; records and
@@ -244,7 +246,7 @@ function detectHost(payload, env = process.env, home = os.homedir()) {
 // Codex user-thread gate (F1). Reads ONLY the first line of the rollout (bounded, no symlinks, regular
 // file under the Codex roots) and returns { user, id }: user is true only for a session_meta whose
 // payload.thread_source is exactly 'user'. null when the file is missing, unsafe, oversized or not JSON.
-function readCodexThread(transcriptPath, home = os.homedir()) {
+function readCodexThread(transcriptPath, home = os.homedir(), includeMeta = false) {
   const abs = codexRolloutPath(transcriptPath, home);
   if (!abs) return null;
   try {
@@ -258,6 +260,7 @@ function readCodexThread(transcriptPath, home = os.homedir()) {
     const meta = JSON.parse(line);
     const payload = isObject(meta) ? meta.payload : null;
     if (!isObject(payload)) return null;
+    if (includeMeta) return meta.type === 'session_meta' && real === abs ? payload : null;
     const isMeta = meta.type === 'session_meta' || Object.prototype.hasOwnProperty.call(payload, 'thread_source');
     if (!isMeta) return null;
     return { user: payload.thread_source === 'user', id: isNonEmptyString(payload.id) ? payload.id : null };
@@ -816,6 +819,11 @@ async function main() {
     try { turn = study && study.startTurn(data); } catch (_) { /* study absent */ }
     state = prepare(raw, data);
     if (state && turn && state.host === 'claude' && !state.observer) state.study = turn;
+    if (state && study && state.host === 'codex' && !state.observer) {
+      try {
+        state.study = require('./lib/codex-study').startTurn(data, state, readCodexThread);
+      } catch (_) { /* optional study failure leaves normal routing intact */ }
+    }
   } catch (_err) {
     state = null; // fail-silent contract: never surface an error to the user or Claude
   }

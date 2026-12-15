@@ -505,3 +505,5 @@ and operational deadline benchmarks retain their existing budgets and default ad
 Waiting and unavailable responses do not establish model speed, acceptance or earned authority.
 
 The opt-in trial admits new Claude Code terminal or local macOS Desktop conversations. The private report breaks down assignments, suggestions and verified answers by surface and group. For activation and rollback, see the [Claude skill-advice study](../docs/typed-decisions/claude-skill-advice-study.md).
+
+With a matching Claude trial open, use `node scripts/skill_study_admin.js --codex start live END_IN_UTC` from Context Manager. Use the Claude end time. Run `python3 scripts/codex_study.py` to join completed local turns and return a review queue without group labels. To end Codex participation early, run `node scripts/skill_study_admin.js --codex stop`. Compare results separately. Neither an emitted suggestion nor a completed turn establishes task success.

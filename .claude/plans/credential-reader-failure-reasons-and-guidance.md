@@ -303,3 +303,22 @@ unreleased 0.54.0 entry only; no version change).
 Tests: each prompt above, plus every existing case stays green; each new case fails on the old code.
 Agreed with Codex in design job 95d2edc5. Accepted limit L9: the hook is advisory wording matching; a miss falls back to the clarification procedure,
 and the real gate is `kc-put --delete-old`.
+
+## Main brought in (2026-12-15, main 65029bc)
+
+Main gained rhize-devflow 2.37.1 and rhize-context-manager 0.54.0 while this branch was open, so the branch
+no longer applied cleanly. Main is brought into the branch (no rebase, no force push). Conflicts and their
+resolution, in .claude-plugin/marketplace.json, CHANGELOG.md, README.md, docs/README.md,
+rhize-context-manager/CHANGELOG.md, rhize-context-manager/.claude-plugin/plugin.json,
+rhize-context-manager/.codex-plugin/plugin.json, rhize-devflow/.claude-plugin/plugin.json,
+rhize-devflow/.codex-plugin/plugin.json, rhize-devflow/CHANGELOG.md and the generated skill map and docs:
+- rhize-devflow stays 2.38.0 here, now recorded as 2.37.1 to 2.38.0; main's 2.37.1 entry sits below it.
+- rhize-context-manager: main already released 0.54.0 with other content, so this branch's entries move to
+  a new minor version made with `scripts/bump_version.py --plugin rhize-context-manager --level minor`
+  (0.54.0 to 0.55.0); main's 0.54.0 entry is kept as it is.
+- The marketplace version continues from this branch's number.
+Files that main changed and this branch did not (refactor_gate.py, the Codex study files, STATE.md) come in
+unchanged. The five Context Doctor files pinned by claude-routines are untouched by main.
+Checks after: the 14 node tests, the relevant pytest folders, validate_plugin_configs.py,
+validate_skill_map.py --check-stale, setup_artifacts.py --check, render_skill_map_docs.py,
+bump_version.py --check --since origin/main.

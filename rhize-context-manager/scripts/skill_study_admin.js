@@ -3,7 +3,8 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const study = require('../hooks/lib/skill-study');
+const codex = process.argv[2] === '--codex';
+const study = require(codex ? '../hooks/lib/codex-study' : '../hooks/lib/skill-study');
 const { sha256Hex, instrumentSha256 } = require('../hooks/lib/laya-instrument');
 const { readIndexes } = require('../hooks/lib/route-core');
 const { defaultRoot } = require('../hooks/lib/typed-decisions');
@@ -27,13 +28,20 @@ function start(population, end, validationSession) {
     end: new Date(end).toISOString(), allocation: 'sha256-session-50-50', runtime: study.fingerprints(),
     index: sha256Hex(JSON.stringify(index)), modelRevision, registryRevision: config.registryRevision,
     instrument: instrumentSha256(), ...(validationSession ? { validationSession } : {}) };
+  if (codex && population === 'live') {
+    const peer = study.peer();
+    if (!study.compatiblePeer(result, peer) || process.env.RHIZE_LAYA_ENDPOINT) {
+      throw Error('requires an active matching Claude trial with the same end');
+    }
+    result.peerConfig = sha256Hex(JSON.stringify(peer));
+  }
   study.write(path.join(root, 'config.json'), result);
   return result;
 }
 
 if (require.main === module) {
   try {
-    const [action, ...args] = process.argv.slice(2);
+    const [action, ...args] = process.argv.slice(codex ? 3 : 2);
     const file = path.join(study.root(), 'config.json');
     if (action === 'start') console.log(JSON.stringify(start(...args)));
     else if (action === 'stop') {
