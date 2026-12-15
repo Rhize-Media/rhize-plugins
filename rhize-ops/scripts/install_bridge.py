@@ -32,6 +32,9 @@ NAME = "rhize-bridge"
 TOOLS = {"request_review", "request_task", "job_status", "cancel_job"}
 SOURCE = "rhize-ops/scripts/agent_bridge.py"
 MANIFEST = "rhize-ops/.claude-plugin/plugin.json"
+RUNNING = ("Claude Desktop is running: quit it first (it rewrites its config from memory), "
+           "or pass --wait-for-quit")
+POLL_SECONDS = 0.5  # wait mode: an app update relaunched Desktop about 4 s after it quit
 
 
 class InstallError(Exception):
@@ -351,39 +354,48 @@ def mirror_desktop(opts):
         return 0
 
     was_running = desktop_running()
-    if was_running:
-        for _ in range(-(-opts.wait_for_quit // 2)):
-            time.sleep(2)
-            if not desktop_running():
-                break
-        if desktop_running():
-            raise InstallError("Claude Desktop is running: quit it first (it rewrites its config from memory), "
-                               "or pass --wait-for-quit")
-        time.sleep(2)  # Desktop may write its config on the way out: read both entries fresh
-        doc, entry = desktop_entry()
-        claude = json.loads(claude_json().read_text()).get("mcpServers", {}).get(NAME)
-        if not entry or not claude:
-            print(f"Claude Desktop or Claude Code has no {NAME} entry any more; nothing to mirror")
-            return 0
-        want = mirrored(entry, claude)
-        if want == entry:
-            print(f"Claude Desktop's {NAME} entry already mirrors the Claude Code entry")
-            return 0
-
+    if was_running and not opts.wait_for_quit:
+        raise InstallError(RUNNING)
+    base = release_base(claude)
     stamp = f"{datetime.datetime.now(datetime.UTC):%Y%m%dT%H%M%S.%fZ}"
-    version = release_version(claude["args"][0])
-    base = releases() / version if version and (releases() / version).is_dir() else None
     if base:
         evidence = private_mkdir(base / "evidence" / f"desktop-{stamp}")
     else:
         evidence = Path(tempfile.mkdtemp(prefix="rhize-bridge-desktop-"))
     print(f"desktop: {probe(want, 'claude', evidence, None)}")
+    if was_running:
+        return wait_and_mirror(opts, want, evidence)
+    print(f"backup: {write_desktop(entry, want, base)}\nClaude Desktop reads this file at launch.")
+    return 0
 
+
+class DesktopRace(InstallError):
+    """Desktop started again, or its config changed, between reading the file and writing it."""
+
+
+def release_base(claude):
+    version = release_version(claude["args"][0])
+    return releases() / version if version and (releases() / version).is_dir() else None
+
+
+def fresh_entries():
+    """(Desktop entry, mirrored entry) read fresh from both files; None when either entry is gone."""
+    _, entry = desktop_entry()
+    claude = json.loads(claude_json().read_text()).get("mcpServers", {}).get(NAME)
+    if not entry or not claude:
+        return None
+    return entry, mirrored(entry, claude)
+
+
+def write_desktop(entry, want, base):
+    """Replace Desktop's entry (read as `entry`) with `want` while Desktop is quit; return the backup path.
+    Raises DesktopRace, having written nothing, when Desktop started or the file changed first."""
+    stamp = f"{datetime.datetime.now(datetime.UTC):%Y%m%dT%H%M%S.%fZ}"
     path = desktop_json()
     original_bytes = path.read_bytes()
     original = json.loads(original_bytes)
     if (original.get("mcpServers") or {}).get(NAME) != entry:
-        raise InstallError("Claude Desktop's config changed during the run; nothing written, run it again")
+        raise DesktopRace("Claude Desktop's config changed during the run; nothing written, run it again")
     expect = copy.deepcopy(original)
     expect["mcpServers"][NAME] = want
     backup = private_mkdir((base or releases()) / f"config-before-desktop-{stamp}")
@@ -391,7 +403,7 @@ def mirror_desktop(opts):
     os.chmod(backup / path.name, 0o600)
     mode = stat.S_IMODE(path.stat().st_mode)
     if desktop_running() or path.read_bytes() != original_bytes:
-        raise InstallError("Claude Desktop started again or its config changed; nothing written")
+        raise DesktopRace("Claude Desktop started again or its config changed; nothing written")
     write_atomic(path, desktop_text(expect).encode(), mode)
     try:
         got = json.loads(path.read_text())
@@ -400,10 +412,57 @@ def mirror_desktop(opts):
     if got != expect:
         write_atomic(path, original_bytes, mode)
         raise InstallError(f"Claude Desktop config did not read back as expected; restored it from {backup}")
-    # Reopen only an app this run saw running and that is still closed; never open one the owner had closed.
-    if opts.reopen and was_running and not desktop_running():
-        reopen_desktop()
-    print(f"backup: {backup / path.name}\nClaude Desktop reads this file at launch.")
+    return backup / path.name
+
+
+def wait_and_mirror(opts, probed, evidence):
+    """Wait mode: write at each quit of Desktop until the entry mirrors, up to --wait-for-quit seconds.
+    The handshake already ran for `probed`; a different entry read after a quit is handshaken again."""
+    deadline = time.monotonic() + opts.wait_for_quit
+    written = False
+    handled = False  # this quit was already acted on; wait for Desktop to run and quit again
+    while True:
+        if desktop_running():
+            handled = False
+        elif not handled:
+            handled = True
+            fresh = fresh_entries()  # Desktop may have written its config on the way out
+            if not fresh:
+                print(f"Claude Desktop or Claude Code has no {NAME} entry any more; nothing to mirror")
+                return 0
+            entry, want = fresh
+            if want == entry and not written:
+                print(f"Claude Desktop's {NAME} entry already mirrors the Claude Code entry")
+                return 0
+            if want != entry:
+                if want != probed:
+                    print(f"desktop: {probe(want, 'claude', evidence, None)}")
+                    probed = want
+                try:
+                    backup = write_desktop(entry, want, release_base(want))
+                except DesktopRace:
+                    print("Claude Desktop came back before the write; waiting for its next quit")
+                    handled = False
+                else:
+                    written = True
+                    print(f"backup: {backup}\nClaude Desktop reads this file at launch.")
+                    if not desktop_running():
+                        # Reopen only an app this run saw running and that is still closed.
+                        if opts.reopen:
+                            reopen_desktop()
+                        return 0
+                    print("note: Claude Desktop started again by itself around the write; "
+                          "watching for it to revert the entry until the wait ends")
+        if time.monotonic() >= deadline:
+            break
+        time.sleep(POLL_SECONDS)
+    if not written:
+        raise InstallError(RUNNING)
+    fresh = fresh_entries()
+    if fresh and fresh[0] != fresh[1]:
+        raise InstallError(f"Claude Desktop reverted its {NAME} entry after the write; "
+                           "run --mirror-desktop again with Desktop quit")
+    print(f"Claude Desktop's {NAME} entry still mirrors the Claude Code entry at the end of the wait")
     return 0
 
 

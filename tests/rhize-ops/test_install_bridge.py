@@ -213,11 +213,21 @@ def add_desktop(env, entry=True):
 def mirror(env, monkeypatch):
     """In-process --mirror-desktop with HOME redirected and no real process checks, handshakes or app launches."""
     monkeypatch.setenv("HOME", str(env["home"]))
-    calls = {"running": [], "probe": [], "open": 0, "sleep": 0}
-    monkeypatch.setattr(ib, "desktop_running", lambda: calls["running"].pop(0) if calls["running"] else False)
-    monkeypatch.setattr(ib, "probe", lambda entry, origin, evidence, model: calls["probe"].append((entry, origin, evidence, model)) or {"handshake": "ok"})
+    calls = {"running": [], "probe": [], "open": 0, "sleep": 0, "clock": 0.0, "log": []}
+
+    def running():
+        calls["log"].append("running")
+        return calls["running"].pop(0) if calls["running"] else False
+
+    def sleep(seconds):  # a fake clock: sleeping advances time.monotonic, so waits are instant
+        calls["sleep"] += 1
+        calls["clock"] += seconds
+
+    monkeypatch.setattr(ib, "desktop_running", running)
+    monkeypatch.setattr(ib, "probe", lambda entry, origin, evidence, model: calls["log"].append("probe") or calls["probe"].append((entry, origin, evidence, model)) or {"handshake": "ok"})
     monkeypatch.setattr(ib, "reopen_desktop", lambda: calls.__setitem__("open", calls["open"] + 1))
-    monkeypatch.setattr(ib.time, "sleep", lambda s: calls.__setitem__("sleep", calls["sleep"] + 1))
+    monkeypatch.setattr(ib.time, "sleep", sleep)
+    monkeypatch.setattr(ib.time, "monotonic", lambda: calls["clock"])
     return calls
 
 
@@ -269,9 +279,12 @@ def test_mirror_desktop_refuses_while_running(env, mirror, capsys):
     mirror["running"] = [True] * 10
     assert ib.main(["--mirror-desktop"]) == 1
     assert "Claude Desktop is running" in capsys.readouterr().err and path.read_bytes() == before
-    mirror["running"] = [True] * 10
-    assert ib.main(["--mirror-desktop", "--wait-for-quit", "4"]) == 1 and path.read_bytes() == before
     assert not mirror["probe"]
+    mirror["running"] = [True] * 10  # the first check, then polls at 0, 0.5, ... 4.0 s
+    assert ib.main(["--mirror-desktop", "--wait-for-quit", "4"]) == 1 and path.read_bytes() == before
+    assert "Claude Desktop is running" in capsys.readouterr().err and mirror["clock"] == 4.0
+    assert len(mirror["probe"]) == 1  # wait mode handshakes before it waits
+    assert not list(Path(env["old"]).parent.glob("config-before-desktop-*"))
 
 
 def test_mirror_desktop_waits_for_quit_and_reopens(env, mirror, capsys):
@@ -279,7 +292,79 @@ def test_mirror_desktop_waits_for_quit_and_reopens(env, mirror, capsys):
     mirror["running"] = [True, True, False]
     assert ib.main(["--mirror-desktop", "--wait-for-quit", "10", "--reopen"]) == 0, capsys.readouterr().err
     assert json.loads(path.read_text())["mcpServers"]["rhize-bridge"]["args"] == claude_entry(env)["args"]
-    assert mirror["open"] == 1 and mirror["sleep"] == 3  # two polls, then the settle wait before re-reading
+    assert mirror["open"] == 1 and mirror["sleep"] == 1  # one 0.5 s poll; the write follows the quit at once
+    assert mirror["log"][:2] == ["running", "probe"]  # (a) the handshake runs before the first wait
+
+
+def desktop_args(path):
+    return json.loads(path.read_text())["mcpServers"]["rhize-bridge"]["args"]
+
+
+def backups(env):
+    return sorted(Path(env["old"]).parent.glob("config-before-desktop-*/claude_desktop_config.json"))
+
+
+def test_mirror_desktop_keeps_waiting_when_desktop_comes_back_before_the_write(env, mirror, capsys):
+    path = add_desktop(env)
+    before = path.read_bytes()
+    # start, poll (running), poll (quit), pre-write re-check (back again), polls, quit, pre-write, post-write
+    mirror["running"] = [True, True, False, True, True, True, False, False, False]
+    assert ib.main(["--mirror-desktop", "--wait-for-quit", "30", "--reopen"]) == 0, capsys.readouterr().err
+    out = capsys.readouterr().out
+    assert out.count("came back before the write; waiting for its next quit") == 1
+    assert desktop_args(path) == claude_entry(env)["args"] and mirror["open"] == 1
+    # the abandoned attempt had already backed up the (unchanged) file, as every attempt does before writing
+    assert len(backups(env)) == 2 and all(b.read_bytes() == before for b in backups(env))
+    assert len(mirror["probe"]) == 1 and not mirror["running"]
+
+
+def test_mirror_desktop_deadline_with_desktop_never_staying_quit(env, mirror, capsys):
+    path = add_desktop(env)
+    before = path.read_bytes()
+    # every quit is followed by Desktop back before the write; after 3 s it stays running
+    mirror["running"] = [True, False, True, True, False, True] + [True] * 10
+    assert ib.main(["--mirror-desktop", "--wait-for-quit", "3", "--reopen"]) == 1
+    captured = capsys.readouterr()
+    assert captured.out.count("came back before the write") == 2 and "Claude Desktop is running" in captured.err
+    assert path.read_bytes() == before and mirror["open"] == 0 and mirror["clock"] == 3.0
+
+
+def test_mirror_desktop_rewrites_after_desktop_reverts_the_entry(env, mirror, monkeypatch, capsys):
+    path = add_desktop(env)
+    before = json.loads(path.read_text())
+    # start, poll (quit), pre-write, post-write (running again by itself), polls, quit (reverted), pre-write
+    mirror["running"] = [True, False, False, True, True, True]
+    real_running = ib.desktop_running
+
+    def running():  # Desktop rewrites the file from memory just before its second quit
+        if mirror["log"].count("running") == 6:
+            path.write_text(json.dumps(before, indent=2) + "\n")
+        return real_running()
+
+    monkeypatch.setattr(ib, "desktop_running", running)
+    assert ib.main(["--mirror-desktop", "--wait-for-quit", "10", "--reopen"]) == 0, capsys.readouterr().err
+    out = capsys.readouterr().out
+    assert out.count("started again by itself") == 1 and out.count("backup: ") == 2
+    assert desktop_args(path) == claude_entry(env)["args"]
+    assert len(backups(env)) == 2 and all(json.loads(b.read_text()) == before for b in backups(env))
+    # the second write left Desktop closed: --reopen starts it and the run ends before the deadline
+    assert mirror["open"] == 1 and mirror["clock"] < 10 and len(mirror["probe"]) == 1
+
+
+def test_mirror_desktop_reports_a_revert_at_the_deadline(env, mirror, monkeypatch, capsys):
+    path = add_desktop(env)
+    before = path.read_text()
+    mirror["running"] = [True, False, False, True] + [True] * 30
+    real_running = ib.desktop_running
+
+    def running():  # reverted while Desktop runs, and it never quits again before the deadline
+        if mirror["log"].count("running") == 6:
+            path.write_text(before)
+        return real_running()
+
+    monkeypatch.setattr(ib, "desktop_running", running)
+    assert ib.main(["--mirror-desktop", "--wait-for-quit", "5"]) == 1
+    assert "reverted" in capsys.readouterr().err and path.read_text() == before
 
 
 def test_mirror_desktop_aborts_if_desktop_starts_again(env, mirror, capsys):
@@ -330,3 +415,22 @@ def test_activate_warns_about_stale_desktop_entry_and_still_succeeds(env):
     path.write_text("{not json")
     r = run(env, "--rollback")
     assert r.returncode == 0 and "stale" not in r.stderr, r.stderr
+
+
+def test_mirror_desktop_handshakes_again_when_the_entry_changed_during_the_wait(env, mirror, monkeypatch, capsys):
+    path = add_desktop(env)
+    mirror["running"] = [True, True, False]
+    real_running = ib.desktop_running
+    claude_json = env["home"] / ".claude.json"
+
+    def running():  # the Claude Code entry gains a flag while Desktop is still running
+        if mirror["log"].count("running") == 1:
+            doc = json.loads(claude_json.read_text())
+            doc["mcpServers"]["rhize-bridge"]["args"].append("--inspect-root")
+            claude_json.write_text(json.dumps(doc))
+        return real_running()
+
+    monkeypatch.setattr(ib, "desktop_running", running)
+    assert ib.main(["--mirror-desktop", "--wait-for-quit", "10"]) == 0, capsys.readouterr().err
+    assert [e["args"][-1] for e, *_ in mirror["probe"]] == ["/c", "--inspect-root"]
+    assert desktop_args(path) == claude_entry(env)["args"] and desktop_args(path)[-1] == "--inspect-root"
