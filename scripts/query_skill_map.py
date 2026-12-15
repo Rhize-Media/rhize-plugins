@@ -93,7 +93,8 @@ def run_steps(doc: dict, start_id: str, steps: list[dict]) -> dict:
                 matches.append(edge["from"])
         kind = step.get("endpointKind")
         if kind:
-            matches = [item for item in matches if item.startswith(kind + ":")]
+            prefix = kind + ("/" if ":" in kind else ":")
+            matches = [item for item in matches if item.startswith(prefix)]
         result[key] = sorted(set(matches))
     return result
 

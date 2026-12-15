@@ -22,6 +22,7 @@ def test_follows_points_forward_through_hook(tmp_path):
     expected = query.run_query({"edges": edges}, "what-follows", query.load_queries()["what-follows"], left)
     assert expected["followedBy"] == [right]
     index = builder.build_resolved_indexes({}, edges * 2)
+    assert index["schemaVersion"] == "1.2.1"
     assert index["succession"][left]["follows"] == expected["followedBy"]
 
     def invoke(skill):
@@ -44,6 +45,10 @@ def test_augment_targets_have_distinct_roles():
     doc = query.load_map(False)
     spec = query.load_queries()["what-augments"]
     result = query.run_query(doc, "what-augments", spec, "skill:rhize-devflow/frontend-development")
+    for edge in doc["edges"]:
+        if edge["type"] == "augments":
+            assert edge["to"].startswith(("tag:topic/", "skill:", "external:"))
+    assert result == query.run_query(doc, "what-augments", spec, "rhize-devflow/frontend-development")
     assert not result["augmentsTags"]
     assert "skill:rhize-devflow/dev-flow-foundations" in result["augmentsSkills"]
     assert "external:frontend-gsap" in result["optionalCapabilities"]

@@ -210,8 +210,8 @@ skill with zero inferred tags therefore has a name-only entry, which cannot qual
 own through implicit scoring (see the next paragraph).
 Declared (rhize) skills' existing signal entries — produced by the static compiler, already in
 `generated/skill-map.indexes.json` — are copied through into the resolved file but never mutated.
-This addition is why the resolved indexes carry their own `schemaVersion` (currently `"1.2.0"`,
-bumped for the additive `tag-inferred` kind), tracked independently of the static indexes'
+This addition is why the resolved indexes carry their own `schemaVersion` (currently `"1.2.1"`
+for forward succession, following `"1.2.0"` for `tag-inferred`), tracked independently of the static indexes'
 (`scripts/build_skill_map.py`'s `SCHEMA_VERSION`, `"1.1.0"`) — nothing in the committed
 `generated/skill-map.indexes.json` changes.
 

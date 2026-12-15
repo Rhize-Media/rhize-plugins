@@ -16,8 +16,9 @@ const QUESTION = 'Would one alternative materially improve the next action beyon
 const digest = value => instrument.sha256Hex(instrument.canonicalJson(value));
 const hosts = ['claude', 'codex'];
 
+class InputError extends Error {}
 function check(condition, message) {
-  if (!condition) throw Error(message);
+  if (!condition) throw new InputError(message);
 }
 
 function add(map, key, value) {
@@ -37,7 +38,7 @@ function compile(graph, router) {
   for (const { from, to, type } of graph.edges) {
     check(nodes.has(from) && nodes.has(to), 'dangling edge');
     if (type === 'depends-on') add(requires, from, to);
-    if (type === 'topic-tag') add(topics, from, to);
+    if (type === 'topic-tag' && to.startsWith('tag:topic/')) add(topics, from, to);
     if (type === 'augments' && skill(from) && to.startsWith('tag:topic/')) add(boosters, to, from);
     if (type === 'replaces' || type === 'supersedes') retired.add(to);
     if (!skill(from) || !skill(to)) continue;
@@ -63,7 +64,8 @@ function compile(graph, router) {
 }
 
 function usable(map, available, excluded, id, path = new Set()) {
-  if (!available.has(id) || excluded.has(id) || map.retired.has(id) || path.has(id)) return false;
+  if (!available.has(id) || excluded.has(id) || map.retired.has(id)) return false;
+  if (path.has(id)) return true; // All members encountered so far passed the inventory checks.
   const next = new Set(path).add(id);
   return [...(map.requires.get(id) || [])].every(dep => usable(map, available, excluded, dep, next));
 }
@@ -76,7 +78,10 @@ function prepare(map, available, row) {
   }
   if (!Array.isArray(excluded) || !excluded.every(id => map.nodes.has(id))) return { hold: 'exclusions' };
   // Explicit routing belongs to the host. Decline compound prohibitions and slash commands too.
-  if (/^\s*\/|\b(?:do not|don't|don’t|never)\s+(?:use|invoke|run|load)\b/i.test(task)) return { hold: 'explicit' };
+  if (/^\s*\/|\b(?:avoid|without|skip|exclude|do not|don['’]?t|never|not to)\b/i.test(task)
+      || /\b(?:use|invoke|run|load)\s+(?:the\s+)?(?:[\w:./-]+-[\w.-]+|[\w.-]+\s+skill)\b/i.test(task)) {
+    return { hold: 'explicit' };
+  }
   const tokens = core.tokenize(task);
   const match = core.routeFromIndex(map.router, tokens, task);
   if (!match) return { hold: 'no_route' };
@@ -88,13 +93,17 @@ function prepare(map, available, row) {
   const menu = core.lexicalShortlist(map.router, tokens, incumbent, 5);
   const choices = menu.filter(id => id !== incumbent && canUse(id));
   if (!choices.length) return { hold: 'no_alternative' };
-  const built = instrument.buildChoiceRequest(task,
-    choices.map(skillId => ({ skillId, description: map.nodes.get(skillId).description })));
-  const { request, keyMap } = built;
+  let request, keyMap;
+  try {
+    ({ request, keyMap } = instrument.buildChoiceRequest(task,
+      choices.map(skillId => ({ skillId, description: map.nodes.get(skillId).description }))));
+    request.state.existing = instrument.criterionText(incumbent, map.nodes.get(incumbent).description);
+  } catch {
+    return { hold: 'invalid_candidate' };
+  }
   // Avoid presenting ambiguous third-party names as the same skill.
   const names = [incumbent, ...choices].map(id => id.split('/').pop().toLowerCase());
   if (new Set(names).size !== names.length) return { hold: 'ambiguous_name' };
-  request.state.existing = instrument.criterionText(incumbent, map.nodes.get(incumbent).description);
   request.questions.skill.instructions = QUESTION;
   request.questions.skill.criteria.none = 'Keep the current path without another suggestion';
   const relations = {};
@@ -119,6 +128,25 @@ function checkInventory(map, inventories) {
   });
 }
 
+function checkScoring(endpoint) {
+  const registry = require('../catalog/decision-registry.json');
+  const port = url => Number(new URL(url).port || 80);
+  const reserved = Object.values(registry.decisions).map(d => d.endpoint).filter(Boolean).map(port);
+  check(isLoopbackEndpoint(endpoint) && port(endpoint) !== 8000 && !reserved.includes(port(endpoint))
+    && !process.env.RHIZE_LAYA_ENDPOINT, 'dedicated loopback evaluation endpoint required');
+  // Never score during a local live study, even via a different port. No session data is read.
+  for (const study of [require('../hooks/lib/skill-study'), require('../hooks/lib/codex-study')]) {
+    let cfg;
+    try {
+      cfg = load(study.productionRoot() + '/config.json', 8192);
+    } catch (err) {
+      if (err.code === 'ENOENT') continue;
+      throw err;
+    }
+    check(cfg.enabled === false || Date.parse(cfg.end) <= Date.now(), 'study still open or end unknown');
+  }
+}
+
 async function compare(map, batch, endpoint) {
   check(batch.version === VERSION && batch.graph === map.graph && batch.index === map.index,
     'unbound map/index');
@@ -128,26 +156,33 @@ async function compare(map, batch, endpoint) {
   const tasks = new Set();
   const hostCoverage = { claude: {}, codex: {} };
   const plans = batch.cases.map(row => {
-    for (const [host, inventory] of [['claude', claude], ['codex', codex]]) {
-      const status = prepare(map, inventory, row).hold || 'eligible';
+    const native = [claude, codex].map(inventory => prepare(map, inventory, row));
+    for (const [i, host] of hosts.entries()) {
+      const status = native[i].hold || 'eligible';
       hostCoverage[host][status] = (hostCoverage[host][status] || 0) + 1;
     }
-    const task = digest(row.task);
-    check(!tasks.has(task), 'duplicate task');
-    tasks.add(task);
-    const plan = prepare(map, common, row);
-    if (!plan.hold && row.expected !== undefined) {
-      check(row.expected === 'none' || Object.values(plan.keyMap).includes(row.expected), 'invalid expected option');
+    const task = typeof row.task === 'string' ? digest(row.task) : null;
+    let plan = prepare(map, common, row);
+    if (plan.hold !== 'task_context') {
+      const key = digest(row.task.trim().replace(/\s+/gu, ' ').toLowerCase());
+      check(!tasks.has(key), 'duplicate task');
+      tasks.add(key);
+    }
+    if (!plan.hold && native.some(p => p.hold || digest(p) !== digest(plan))) {
+      plan = { hold: 'host_menu_mismatch' };
+    }
+    if (!plan.hold && row.expected !== undefined && row.expected !== 'none') {
+      check(map.nodes.get(row.expected)?.kind === 'skill' && row.expected !== plan.incumbent,
+        'expected must name a known alternative or none');
+      if (!Object.values(plan.keyMap).includes(row.expected)) plan = { hold: 'expected_unavailable' };
     }
     return { task, plan, expected: row.expected };
   });
-  if (endpoint !== undefined) {
-    check(isLoopbackEndpoint(endpoint) && Number(endpoint.split(':').pop()) !== 8000,
-      'dedicated loopback evaluation endpoint required');
-  }
+  if (endpoint !== undefined) checkScoring(endpoint);
   const report = { version: VERSION, graph: map.graph, index: map.index, cohort: digest(batch),
-    implementation: instrument.sha256Hex(fs.readFileSync(__filename, 'utf8')),
-    question: digest(QUESTION), model: instrument.MODEL, mode: endpoint ? 'isolated_scores' : 'dry_run',
+    implementation: digest([__filename, ...['route-core', 'laya-client', 'laya-instrument']
+      .map(name => require.resolve('../hooks/lib/' + name))].map(file => fs.readFileSync(file, 'utf8'))),
+    question: digest(QUESTION), model: instrument.MODEL, mode: endpoint ? 'paired_scores' : 'dry_run',
     hostCoverage, commonInventory: common.size, cases: [], held: {}, paired: 0, incomplete: 0,
     labeledPairs: 0, plainOnlyCorrect: 0, annotatedOnlyCorrect: 0 };
   for (const { task, plan, expected } of plans) {
@@ -164,6 +199,7 @@ async function compare(map, batch, endpoint) {
     const order = parseInt(task[0], 16) % 2 ? ['annotated', 'plain'] : ['plain', 'annotated'];
     entry.answers = {};
     for (const arm of order) {
+      checkScoring(endpoint); // Recheck if a local study opens during a long batch.
       const answer = await callChoice({ endpoint, model: instrument.MODEL, request: plan[arm], keyMap,
         deadlineAt: performance.now() + 800, healthCachePath: null });
       const { status, choice, latencyMs } = answer;
@@ -200,7 +236,8 @@ async function main([graph, indexes, file, flag, endpoint, ...extra]) {
 }
 
 module.exports = { VERSION, compile, prepare, compare };
-if (require.main === module) main(process.argv.slice(2)).catch(() => {
-  process.stderr.write('Advisor comparison unavailable. Check input schema, bindings and isolated endpoint.\n');
+if (require.main === module) main(process.argv.slice(2)).catch(err => {
+  const reason = err instanceof InputError ? err.message : 'check files and input schema';
+  process.stderr.write('Advisor comparison unavailable (' + reason + ').\n');
   process.exitCode = 1;
 });

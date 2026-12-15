@@ -13,8 +13,9 @@
     "what-augments": {
       "description": "Separate topic and skill targets from optional external capabilities. List incoming augmenters.",
       "arg": "nodeId",
+      "normalizeArg": "skillId",
       "steps": [
-        { "edge": "augments", "direction": "out", "endpointKind": "tag", "as": "augmentsTags" },
+        { "edge": "augments", "direction": "out", "endpointKind": "tag:topic", "as": "augmentsTags" },
         { "edge": "augments", "direction": "out", "endpointKind": "skill", "as": "augmentsSkills" },
         { "edge": "augments", "direction": "out", "endpointKind": "external", "as": "optionalCapabilities" },
         { "edge": "augments", "direction": "in", "as": "augmentedBy" }

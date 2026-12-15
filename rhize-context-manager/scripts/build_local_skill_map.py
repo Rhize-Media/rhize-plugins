@@ -1040,7 +1040,8 @@ def build(
 # folding in _words_of() (2026-10) changes which slugs a skill infers, not the
 # document's shape or signal kinds, and `name-partial` signals are computed at
 # match time and never written here — so neither bumped the version.
-RESOLVED_INDEXES_SCHEMA_VERSION = "1.2.0"
+# 1.2.1 distinguishes forward learned succession from the previous reversed lookup.
+RESOLVED_INDEXES_SCHEMA_VERSION = "1.2.1"
 
 
 def build_resolved_indexes(
