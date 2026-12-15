@@ -7,7 +7,9 @@ credential steps that arise after task intake. Its `credential-procedure` regist
 `credential-cli-v1`, with fixed procedures in `catalog/credential-workflows.json`: authenticated
 service CLI first, necessary private Keychain CLI lookup, explicitly authorized storage, a rename
 of a Keychain item name, a deletion of one, or clarification. Rename and delete prompts or commands
-(`rename`, `repoint`, `delete-generic-password`, or delete/remove with a Keychain item or credential,
+(`rename` or `repoint` followed on the same line by a credential object such as a Keychain item,
+service, token or reader, or the passive "token was renamed"; `delete-generic-password`; or
+delete/remove with a Keychain item, credential or stored password/token,
 in a text that already names the Keychain, a stored credential or a `security` password command)
 select only their own procedure or clarification: list every reader first, repoint and verify each, and
 delete the old item only through a guarded delete command when one is installed, never a raw `security`

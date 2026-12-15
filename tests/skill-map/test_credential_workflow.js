@@ -97,6 +97,15 @@ async function main() {
   for (const command of ["remove the credentials: 'include' option from the fetch call", 'delete the credentials block from config.example.yml']) {
     assert.strictEqual(workflow.signalFor({ ...event, tool_input: { command } }), null, command);
   }
+  // Delete wording with a stored-credential object, and a rename verb needs a credential object.
+  for (const [operation, command] of [
+    ['delete', 'Delete the stored token'],
+    ['delete', 'remove the stored passwords for the old CRM'],
+    ['lookup', 'Look up the Keychain item before I rename the config file'],
+    ['rename', 'rename the Keychain item'],
+    ['rename', 'repoint the readers of the old Keychain service'],
+    ['rename', 'the Keychain token was renamed last month'],
+  ]) assert.strictEqual(workflow.signalFor({ ...event, tool_input: { command } }).operation, operation, command);
 
   const prompt = { hook_event_name: 'UserPromptSubmit', prompt: 'Use stored Keychain credentials', session_id: 'fixture' };
   assert((await workflow.run(prompt, { ...options, call: async () => ({ status: 'ok', choice: 'clarify' }) }))

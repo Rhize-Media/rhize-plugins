@@ -471,7 +471,7 @@ class DoctorContractTests(unittest.TestCase):
             return check_in(config,self.context['run_id'],'ok')
 
     def test_monitor_credential_exit_codes_map_to_reasons_with_service(self):
-        for code,reason in ((44,'monitor_credential_missing'),(36,'monitor_credential_locked'),
+        for code,reason in ((44,'monitor_credential_missing'),(36,'monitor_credential_interaction_not_allowed'),
                             (51,'monitor_credential_denied'),(128,'monitor_credential_denied')):
             outcome=self.monitor_outcome(return_value=subprocess.CompletedProcess([],code,stdout=b'secret-value',stderr=b''))
             self.assertEqual(outcome,{'status':'failed','reason':reason,'service':'claude-code:EXAMPLE_DSN'})

@@ -11,7 +11,7 @@ import uuid
 
 # Low byte of the OSStatus that `security` returns: 44 item not found, 36 interaction not
 # allowed (locked), 51 authorization failed, 128 user cancelled. Any other code stays generic.
-CREDENTIAL_REASONS = {44:'monitor_credential_missing', 36:'monitor_credential_locked',
+CREDENTIAL_REASONS = {44:'monitor_credential_missing', 36:'monitor_credential_interaction_not_allowed',
                       51:'monitor_credential_denied', 128:'monitor_credential_denied'}
 
 

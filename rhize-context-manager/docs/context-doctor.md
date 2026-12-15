@@ -63,7 +63,8 @@ completion delivery is accepted. Normal console output includes both transport
 phases and their fixed failure codes. A Keychain lookup that exits 44 reports
 `monitor_credential_missing`: no item has the configured name, so it was renamed or
 deleted, and the fix is the `keychain_service` name in the monitor config. Exit 36
-(`monitor_credential_locked`), 51 or 128 (`monitor_credential_denied`) and a lookup
+(`monitor_credential_interaction_not_allowed`: the Keychain could not ask for access in this
+session, so unlock it or allow the tool once from an interactive session), 51 or 128 (`monitor_credential_denied`) and a lookup
 timeout (`monitor_credential_timeout`) prove only that access was unavailable in that
 execution context, not that the credential was deleted or expired; any other exit
 keeps `monitor_credential_unavailable`. The failed result and the console line name the

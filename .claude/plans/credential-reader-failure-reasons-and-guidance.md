@@ -180,3 +180,52 @@ Deviations:
 4. Hook catalog and selection, tests. 5. Skill, impact-map reference, review command.
 6. Store-instruction docs, shim hint, jira hint and test. 7. Bumps, changelogs, generated docs.
 8. Full acceptance run.
+
+## Fix round 2026-12-15 (code review findings)
+
+Source: an independent code review of this branch (three medium findings, one low). Each was checked
+against the code at 6c22588 before it was adopted. Files this round changes:
+`rhize-context-manager/hooks/credential-workflow.js`, `tests/skill-map/test_credential_workflow.js`,
+`rhize-context-manager/docs/workflow-selection.md`,
+`rhize-context-manager/scripts/context_doctor_monitor.py`,
+`tests/rhize-context-manager/test_context_doctor.py`, `rhize-context-manager/docs/context-doctor.md`,
+`rhize-context-manager/CHANGELOG.md` (the wording of this branch's own unreleased entry only; no
+version line changes), this plan. No new version bump: the six bumps on this branch already cover
+the change (`python3 scripts/bump_version.py --check --since origin/main` must stay green).
+
+H1. Delete wording. "Delete the stored token" passes the gate through `stored token`, misses the
+delete pattern and is classed as a lookup. The delete pattern also accepts a delete or remove verb
+followed within 60 characters on the same line by `stored credential(s)`, `stored password(s)` or
+`stored token(s)`. The gate itself is unchanged: bare "remove the credentials option" wording with
+no Keychain, stored-credential or `security` mention still returns null.
+
+H2. Rename object. "Look up the Keychain item before I rename the config file" is classed as a
+rename because the verb matches anywhere. A rename needs its object: the verb (`rename`, `renaming`,
+`renamed`, `repoint`, `repointing`, `repointed`) followed within 60 characters on the same line by a
+credential noun (`keychain`, `credential`, `secret`, `token`, `password`, `item`, `service`,
+`loader`, `reader`, each with an optional `s`), or the passive form (a credential noun, then `was`,
+`were`, `is`, `got`, `has been`, `have been`, `being` or `to be`, then `renamed` or `repointed`).
+A rename verb whose object is something else leaves the other classes to decide (that example is a
+lookup).
+
+H3. Reason code. `security` exit 36 is `errSecInteractionNotAllowed`: a prompt could not be shown,
+which also happens with an unlocked Keychain in a non-interactive session. Rename the reason
+`monitor_credential_locked` to `monitor_credential_interaction_not_allowed` in the monitor, its
+test, the doctor doc and this branch's changelog entry; the doc sentence says what the code means
+(the Keychain could not ask for access in this session; unlock it or allow the tool once from an
+interactive session). The pinned files `context_doctor_monitor.py` and `test_context_doctor.py`
+change, so claude-routines' release pin gets new digests in the same deploy (coordinator).
+
+Tests (`tests/skill-map/test_credential_workflow.js`): "Delete the stored token" and "remove the
+stored passwords for the old CRM" give `delete`; "Look up the Keychain item before I rename the
+config file" gives `lookup`; "rename the Keychain item", "repoint the readers of the old Keychain
+service", "the Keychain token was renamed last month" give `rename`; the two bare-wording null cases
+stay null. `tests/rhize-context-manager/test_context_doctor.py` asserts the new reason for exit 36.
+
+Acceptance for this round: `node tests/skill-map/test_credential_workflow.js` and the other
+`tests/skill-map/*.js` files pass; `python3 -m pytest tests/rhize-context-manager -q` passes with
+the one known deselect (`test_workflow_selection.py::test_procedural_preview_is_optin_and_baseline_unchanged`,
+which needs a commit this clone lacks); `python3 scripts/validate_plugin_configs.py`,
+`python3 scripts/validate_skill_map.py --check-stale`, `python3 scripts/render_skill_map_docs.py`
+and `python3 scripts/bump_version.py --check --since origin/main` report no issue. Nothing private,
+no client name and no local path is added: this repository is public.

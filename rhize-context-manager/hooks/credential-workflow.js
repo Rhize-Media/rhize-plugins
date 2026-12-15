@@ -37,12 +37,12 @@ function signalFor(data) {
   if (typeof text !== 'string' || Buffer.byteLength(text) > MAX_INPUT) return null;
   text = text.normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\\ /g, ' ');
   if (!/keychain|com\.apple\.keychainaccess|security\s+(?:find|add|delete)-(?:generic|internet)-password|stored\s+(?:credentials?|passwords?|tokens?)/i.test(text)) return null;
-  const rename = /\b(?:rename|renaming|repoint)\b/i.test(text);
-  const remove = /\bdelete-(?:generic|internet)-password\b|\b(?:delete|remove)\b[^\n]{0,60}\b(?:keychain\s+items?|credentials?)\b/i.test(text);
+  const rename = /\b(?:rename|renaming|renamed|repoint|repointing|repointed)\b[^\n]{0,60}\b(?:keychain|credential|secret|token|password|item|service|loader|reader)s?\b|\b(?:keychain|credential|secret|token|password|item|service|loader|reader)s?\s+(?:was|were|is|got|has\s+been|have\s+been|being|to\s+be)\s+(?:renamed|repointed)\b/i.test(text);
+  const remove = /\bdelete-(?:generic|internet)-password\b|\b(?:delete|remove)\b[^\n]{0,60}\b(?:keychain\s+items?|credentials?|stored\s+(?:passwords?|tokens?))\b/i.test(text);
   if (rename) return { event, toolClass, operation: 'rename' };
   if (remove) return { event, toolClass, operation: 'delete' };
   const store = /\b(?:store|save|add-generic-password|add-internet-password)\b/i.test(text);
-  const lookup = /\b(?:retrieve|lookup|find-generic-password|find-internet-password|stored)\b/i.test(text);
+  const lookup = /\b(?:retrieve|look\s*up|find-generic-password|find-internet-password|stored)\b/i.test(text);
   return { event, toolClass, operation: store && !lookup ? 'store' : lookup && !store ? 'lookup' : 'unknown' };
 }
 
