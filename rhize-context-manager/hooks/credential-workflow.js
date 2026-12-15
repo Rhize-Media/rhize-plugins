@@ -18,20 +18,31 @@ const FIELDS = new Set(['code', 'command', 'cmd', 'script', 'input']);
 // Rename and delete are decided per clause, so a verb never borrows an object from another clause.
 // A full stop or a colon ends a clause only before white space or the end, so `claude-code:NAME` and `config.json` stay whole.
 const CLAUSE_BREAK = /[!?,;\r\n]+|[.:]+(?=\s|$)|\b(?:and\s+then|then|before|after)\b/i;
-const NEGATED = /(?:\bdo\s+not|\bdon't|\bnever|\bwithout|\bno\s+need\s+to|\bmust\s+not|\bshould\s+not|\bshouldn't)\s+(?:\w+ly\s+)?(?:renam|repoint|delet|remov)\w*/gi;
-const GAP = '(?:\\s+[\\w-]+){0,3}\\s+';
+// A negator anywhere before the verb or command, in the same clause, cancels that clause.
+const NEGATOR = /(?:\bdo\s+not|\bdon['’]t|\bnever|\bwithout|\bno\s+need\s+to|\bmust\s+not|\bshould\s+not|\bshouldn['’]t|\bcannot|\bcan['’]t|\bwon['’]t)\b/i;
+// Up to three words between the verb and its object; none may be a preposition or relative word, which starts a different phrase.
+const GAP = '(?:\\s+(?!(?:containing|with|holding|for|of|in|from|that|which|about)\\b)[\\w-]+){0,3}\\s+';
 const ITEM_NAME = 'claude-code:\\w+';  // an item named in the standard form is a credential object by itself
-const RENAME_NOUN = `(?:keychain\\s+(?:items?|entry|entries)|credentials?|secrets?|tokens?|passwords?|loaders?|readers?|service\\s+names?|${ITEM_NAME})\\b`;
+const ITEM_IN_KEYCHAIN = 'items?\\s+(?:in|from)\\s+the\\s+keychain';
+const RENAME_NOUN = `(?:keychain\\s+(?:items?|entry|entries)|${ITEM_IN_KEYCHAIN}|credentials?|secrets?|tokens?|passwords?|loaders?|readers?|service\\s+names?|${ITEM_NAME})\\b`;
 const RENAME_ACTIVE = new RegExp(`\\b(?:rename|renaming|repoint|repointing)${GAP}${RENAME_NOUN}`, 'i');
 const RENAME_PASSIVE = new RegExp(`\\b${RENAME_NOUN}\\s+(?:was|were|is|got|has\\s+been|have\\s+been|being|to\\s+be)\\s+(?:renamed|repointed)\\b`, 'i');
 const DELETE_COMMAND = /\bdelete-(?:generic|internet)-password\b/i;
-const DELETE_ACTIVE = new RegExp(`\\b(?:delete|deleting|remove|removing)${GAP}(?:keychain\\s+(?:items?|entry|entries)|credentials?|stored\\s+(?:passwords?|tokens?)|${ITEM_NAME})\\b`, 'i');
+const DELETE_ACTIVE = new RegExp(`\\b(?:delete|deleting|remove|removing)${GAP}(?:keychain\\s+(?:items?|entry|entries)|${ITEM_IN_KEYCHAIN}|credentials?|stored\\s+(?:passwords?|tokens?)|${ITEM_NAME})\\b`, 'i');
+
+// True when the clause matches and no negator precedes the match.
+function affirmed(clause, ...patterns) {
+  return patterns.some(re => {
+    const m = re.exec(clause);
+    return m !== null && !NEGATOR.test(clause.slice(0, m.index));
+  });
+}
 
 function changeOperation(text) {
-  const clauses = text.split(CLAUSE_BREAK).map(c => (c || '').replace(NEGATED, ' '));
-  for (const clause of clauses) {
-    if (RENAME_ACTIVE.test(clause) || RENAME_PASSIVE.test(clause)) return 'rename';
-    if (DELETE_COMMAND.test(clause) || DELETE_ACTIVE.test(clause)) return 'delete';
+  for (const clause of text.split(CLAUSE_BREAK)) {
+    if (!clause) continue;
+    if (affirmed(clause, RENAME_ACTIVE, RENAME_PASSIVE)) return 'rename';
+    if (affirmed(clause, DELETE_COMMAND, DELETE_ACTIVE)) return 'delete';
   }
   return null;
 }
@@ -57,8 +68,12 @@ function signalFor(data) {
   } else return null;
   if (typeof text !== 'string' || Buffer.byteLength(text) > MAX_INPUT) return null;
   text = text.normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\\ /g, ' ');
-  if (!/keychain|com\.apple\.keychainaccess|security\s+(?:find|add|delete)-(?:generic|internet)-password|stored\s+(?:credentials?|passwords?|tokens?)/i.test(text)) return null;
   const change = changeOperation(text);
+  if (!/keychain|com\.apple\.keychainaccess|security\s+(?:find|add|delete)-(?:generic|internet)-password|stored\s+(?:credentials?|passwords?|tokens?)/i.test(text)) {
+    // A `claude-code:NAME` item alone is a credential signal only for a rename or a delete of it; any other
+    // text that merely names an item (a commit message, a lint command) is not a credential step.
+    return change && /claude-code:\w+/i.test(text) ? { event, toolClass, operation: change } : null;
+  }
   if (change) return { event, toolClass, operation: change };
   const store = /\b(?:store|save|add-generic-password|add-internet-password)\b/i.test(text);
   const lookup = /\b(?:retrieve|look\s*up|find-generic-password|find-internet-password|stored)\b/i.test(text);

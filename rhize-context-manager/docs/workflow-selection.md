@@ -11,13 +11,23 @@ semicolons, question and exclamation marks, newlines, a full stop or colon that 
 or ends the text (so `claude-code:NAME` and `config.json` stay whole) and the words "then", "and then", "before" and "after", and the first clause
 that selects one wins (rename is checked before delete). A clause selects rename only when `rename` or
 `repoint` (or their gerunds) is followed in that same clause by a credential object such as a Keychain
-item, token, secret, reader, service name or an item named in the standard form (`claude-code:NAME`),
-or in the passive "token was renamed"; "renamed" as an
+item, an "item in (or from) the Keychain", token, secret, reader, service name or an item named in the
+standard form (`claude-code:NAME`), or in the passive "token was renamed"; "renamed" as an
 adjective ("look up the renamed Keychain item") never does. A clause selects delete only with
-`delete-generic-password` or delete/remove followed in that clause by a Keychain item, credential,
-stored password/token or a `claude-code:NAME` item. A negated verb ("do not delete", "never rename", "without removing") selects
-neither. Everything else falls to the store/lookup/unknown decision. All of this applies only in a text
-that already names the Keychain, a stored credential or a `security` password command. Rename and delete
+`delete-generic-password` or delete/remove followed in that clause by a Keychain item, an item in the
+Keychain, credential, stored password/token or a `claude-code:NAME` item. The up to three words between the
+verb and its object may not include a preposition or relative word (containing, with, holding, for, of, in,
+from, that, which, about), so "rename the file containing credentials" is no rename; the check stops where
+the object starts, so "delete the item in the Keychain" and "rename the token for the mail service" still
+match. Negation is clause-level: a clause with a negator ("do not", "don't", "never", "without", "no need
+to", "must not", "should not", "shouldn't", "cannot", "can't", "won't") before the verb or the command
+selects neither, so "don't rename or delete the Keychain item" and "do not run security
+delete-generic-password" are lookups, while the next clause ("just delete the stored token") is judged on
+its own. A negated or non-matching clause selects neither. Everything else falls to the
+store/lookup/unknown decision. All of this applies only in a text that already names the Keychain, a stored
+credential or a `security` password command, with one exception: a text that names only an item
+(`claude-code:NAME`) is a credential step when it renames or deletes that item ("delete
+claude-code:OLD_TOKEN"), and is ignored otherwise (a lint command or a note that merely names the item). Rename and delete
 select only their own procedure or clarification: list every reader first, repoint and verify each, and
 delete the old item only through a guarded delete command when one is installed, never a raw `security`
 delete. Store candidates are excluded from lookup/unknown operations. The catalog gains no new policy

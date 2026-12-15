@@ -278,3 +278,28 @@ debug log, then look up the stored token" is lookup; "Do not delete the credenti
 Keychain item" is lookup; "Look up the Keychain item before I rename the config file" stays lookup;
 "Delete the stored token" stays delete; "Rename the Keychain item" and "the Keychain item was renamed"
 stay rename; a `security delete-generic-password` command stays delete; every existing test stays green.
+
+## Fix round 3 (2026-12-15, third code review, all medium)
+
+Files: rhize-context-manager/hooks/credential-workflow.js, tests/skill-map/test_credential_workflow.js,
+rhize-context-manager/docs/workflow-selection.md, rhize-context-manager/CHANGELOG.md (wording of the
+unreleased 0.54.0 entry only; no version change).
+
+- K7. Negation is clause-level: a clause that holds a negator (do not, don't, never, without, no need to,
+  must not, should not, shouldn't, cannot, can't, won't) before the verb or the command selects neither
+  rename nor delete. "Don't rename or delete the Keychain item, just look up the stored token" is a lookup;
+  "Look up the stored token. Do not run security delete-generic-password" is a lookup.
+- K8. "item(s) in the Keychain" and "item(s) from the Keychain" are credential objects for rename and
+  delete: "Rename the item in the Keychain" is a rename.
+- K9. A `claude-code:NAME` text is a credential signal for the entry filter, so "Delete
+  claude-code:OLD_TOKEN" selects delete without another Keychain word. The item name alone is a signal only for
+  a rename or a delete of it; any other text that merely names an item (a lint command, a note) stays
+  outside the hook (coordinator review).
+- K10. The words between the verb and its object may not include a preposition or relative word
+  (containing, with, holding, for, of, in, from, that, which, about): "Rename the file containing
+  credentials, then look up the Keychain item" is a lookup. The check covers only the words before the
+  object starts, so "delete the item in the Keychain" still selects delete.
+
+Tests: each prompt above, plus every existing case stays green; each new case fails on the old code.
+Agreed with Codex in design job 95d2edc5. Accepted limit L9: the hook is advisory wording matching; a miss falls back to the clarification procedure,
+and the real gate is `kc-put --delete-old`.

@@ -94,7 +94,9 @@ async function main() {
   assert.strictEqual(workflow.signalFor({ ...event, tool_input: { command: 'security add-generic-password -s fixture' } }).operation, 'store');
   assert.strictEqual(workflow.signalFor(event).operation, 'lookup');
   // Delete or remove wording alone is not a credential-store signal: it appears in unrelated work.
-  for (const command of ["remove the credentials: 'include' option from the fetch call", 'delete the credentials block from config.example.yml']) {
+  // An item name alone is a signal only for a rename or a delete of it, never for text that merely names an item.
+  for (const command of ["remove the credentials: 'include' option from the fetch call", 'delete the credentials block from config.example.yml',
+    'kc-lint impact claude-code:OLD_TOKEN', 'echo "docs: mention claude-code:OLD_TOKEN"', 'never delete claude-code:OLD_TOKEN']) {
     assert.strictEqual(workflow.signalFor({ ...event, tool_input: { command } }), null, command);
   }
   // Delete wording with a stored-credential object, and a rename verb needs a credential object.
@@ -119,6 +121,15 @@ async function main() {
     ['delete', 'delete claude-code:OLD_TOKEN from the Keychain'],
     ['lookup', 'Rename config.json: then look up the Keychain item'],
     ['lookup', 'never delete claude-code:OLD_TOKEN, just look up the Keychain item'],
+    // Clause-level negation, objects after a preposition, and the standalone item name.
+    ['lookup', 'Rename the file containing credentials, then look up the Keychain item'],
+    ['lookup', "Don't rename or delete the Keychain item, just look up the stored token"],
+    ['lookup', 'Look up the stored token. Do not run security delete-generic-password'],
+    ['rename', 'Rename the item in the Keychain'],
+    ['delete', 'Delete claude-code:OLD_TOKEN'],
+    ['delete', 'delete the item in the Keychain'],
+    ['delete', "Don't rename the Keychain item, just delete the stored token"],
+    ['rename', 'Rename the token for the mail service in the Keychain'],
   ]) assert.strictEqual(workflow.signalFor({ ...event, tool_input: { command } }).operation, operation, command);
 
   const prompt = { hook_event_name: 'UserPromptSubmit', prompt: 'Use stored Keychain credentials', session_id: 'fixture' };
