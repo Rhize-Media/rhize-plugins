@@ -5,8 +5,15 @@
 `hooks/credential-workflow.js` is a separate UserPromptSubmit/PreToolUse dispatcher, including
 credential steps that arise after task intake. Its `credential-procedure` registry decision uses the policy
 `credential-cli-v1`, with fixed procedures in `catalog/credential-workflows.json`: authenticated
-service CLI first, necessary private Keychain CLI lookup, explicitly authorized storage, or
-clarification. Store candidates are excluded from lookup/unknown operations. Source reads,
+service CLI first, necessary private Keychain CLI lookup, explicitly authorized storage, a rename
+of a Keychain item name, a deletion of one, or clarification. Rename and delete prompts or commands
+(`rename`, `repoint`, `delete-generic-password`, or delete/remove with a Keychain item or credential,
+in a text that already names the Keychain, a stored credential or a `security` password command)
+select only their own procedure or clarification: list every reader first, repoint and verify each, and
+delete the old item only through a guarded delete command when one is installed, never a raw `security`
+delete. Store candidates are excluded from lookup/unknown operations. The catalog gains no new policy
+id: `credential-cli-v1` stays, and its instrument hash is computed from the catalog at runtime, so an
+operator activation bound to the earlier catalog reads as shadow until it is set again. Source reads,
 unrelated issue bodies and code-mode wrappers are not classified as executable credential steps.
 This is a narrow credential-step detector, not a replacement keyword classifier for the general
 workflow family pilot below.

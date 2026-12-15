@@ -27,6 +27,9 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-15_ version bump — 0.53.2 → 0.54.0 (minor); marketplace 2.141.1 → 2.142.0.
+- Name the reason when the Context Doctor's Sentry monitor cannot read its Keychain item: `security` exit 44 now reports `monitor_credential_missing` (no item has that name: renamed or deleted, so fix the name in the monitor config), 36 `monitor_credential_locked`, 51 or 128 `monitor_credential_denied`, and a `security` timeout `monitor_credential_timeout`. Any other failure keeps `monitor_credential_unavailable`, and a transport timeout keeps `monitor_delivery_failed`. The failed result and the console line carry the configured service name (never a value). `context-doctor.md` no longer says every lookup failure means only unavailable access.
+- Add `keychain_rename` and `keychain_delete` procedures to the credential workflow catalog, selected for rename, repoint and delete prompts or commands. Both say to list every reader first, repoint and verify each through its own lookup, and delete the old item only through a guarded delete command when one is installed, never a raw `security delete-generic-password`. The four existing procedures and the `credential-cli-v1` policy id are unchanged; the instrument hash is computed from the catalog, so an operator activation bound to the earlier catalog reads as shadow until it is set again.
 - _2026-12-07_ version bump — 0.53.1 → 0.53.2 (patch); marketplace 2.134.4 → 2.134.5.
 - Document every user-data folder in a "Where your data lives" section (README + GUIDE: path, override variable, contents, creating command, safe to delete) and declare the missing folders in `setup/manifest.json` artifacts. No runtime behavior changes.
 - _2026-12-04_ version bump — 0.53.0 → 0.53.1 (patch); marketplace 2.133.6 → 2.133.7.

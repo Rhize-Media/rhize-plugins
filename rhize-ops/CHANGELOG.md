@@ -11,6 +11,8 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-15_ version bump — 0.45.1 → 0.45.2 (patch); marketplace 2.143.3 → 2.143.4.
+- Replace the clipboard and literal-value Atlassian credential store commands in the README and the `jira_attach.py` hint with the interactive prompt form and its caveats (terminal only, never on the command line, 128-byte prompt limit, a stdin-based writer such as `kc-put` where installed for the token).
 - _2026-12-11_ version bump — 0.45.0 → 0.45.1 (patch); marketplace 2.141.0 → 2.141.1.
 - _2026-12-11_ confinement probe: a Codex exec result recorded as one JSON object line has its `output` string decoded and appended before the line-anchored checks, so the env step's variable names are seen (the probe was `inconclusive` with `env: no variable names in the output`).
 - _2026-12-10_ version bump — 0.44.0 → 0.45.0 (minor); marketplace 2.139.0 → 2.140.0.

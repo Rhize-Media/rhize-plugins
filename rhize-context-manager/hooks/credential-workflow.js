@@ -36,7 +36,11 @@ function signalFor(data) {
   } else return null;
   if (typeof text !== 'string' || Buffer.byteLength(text) > MAX_INPUT) return null;
   text = text.normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\\ /g, ' ');
-  if (!/keychain|com\.apple\.keychainaccess|security\s+(?:find|add)-(?:generic|internet)-password|stored\s+(?:credentials?|passwords?|tokens?)/i.test(text)) return null;
+  if (!/keychain|com\.apple\.keychainaccess|security\s+(?:find|add|delete)-(?:generic|internet)-password|stored\s+(?:credentials?|passwords?|tokens?)/i.test(text)) return null;
+  const rename = /\b(?:rename|renaming|repoint)\b/i.test(text);
+  const remove = /\bdelete-(?:generic|internet)-password\b|\b(?:delete|remove)\b[^\n]{0,60}\b(?:keychain\s+items?|credentials?)\b/i.test(text);
+  if (rename) return { event, toolClass, operation: 'rename' };
+  if (remove) return { event, toolClass, operation: 'delete' };
   const store = /\b(?:store|save|add-generic-password|add-internet-password)\b/i.test(text);
   const lookup = /\b(?:retrieve|lookup|find-generic-password|find-internet-password|stored)\b/i.test(text);
   return { event, toolClass, operation: store && !lookup ? 'store' : lookup && !store ? 'lookup' : 'unknown' };
@@ -44,6 +48,8 @@ function signalFor(data) {
 
 function buildRequest(signal) {
   const allowed = signal.operation === 'store' ? ['keychain_store', 'clarify']
+    : signal.operation === 'rename' ? ['keychain_rename', 'clarify']
+    : signal.operation === 'delete' ? ['keychain_delete', 'clarify']
     : signal.operation === 'lookup' ? ['service_cli', 'keychain_lookup', 'clarify'] : ['service_cli', 'clarify'];
   const keyMap = Object.fromEntries(allowed.map((id, i) => [`s${i}`, id]));
   const criteria = Object.fromEntries(allowed.map((id, i) => [`s${i}`, catalog.procedures[id]]));
@@ -83,7 +89,7 @@ async function run(data, options = {}) {
   } catch (_) { result = { status: 'unavailable' }; }
   const allowed = Object.values(built.keyMap);
   const validChoice = result && result.status === 'ok' && allowed.includes(result.choice);
-  const fallback = signal.operation === 'store' ? 'clarify' : 'service_cli';
+  const fallback = ['store', 'rename', 'delete'].includes(signal.operation) ? 'clarify' : 'service_cli';
   const selected = mode === 'cosign' && validChoice ? result.choice : fallback;
   const status = result && ['ok', 'timeout', 'unavailable', 'invalid', 'identity_failed', 'redirect_refused'].includes(result.status)
     ? result.status : 'invalid';

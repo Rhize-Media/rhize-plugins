@@ -60,10 +60,17 @@ Each attempt has a private directory in `~/.claude/context-manager/doctor/v1/`:
 Runner contract failures retain `delivery.json` with both monitor attempts even
 when no report can be generated. A failed start delivery remains exit 2 even if
 completion delivery is accepted. Normal console output includes both transport
-phases and their fixed failure codes. A Keychain lookup failure proves unavailable
-access in that execution context, not that the credential was deleted or expired.
-Check the approved host context before repairing authentication; do not alter ACLs
-or fall back to a different secret to make monitoring pass.
+phases and their fixed failure codes. A Keychain lookup that exits 44 reports
+`monitor_credential_missing`: no item has the configured name, so it was renamed or
+deleted, and the fix is the `keychain_service` name in the monitor config. Exit 36
+(`monitor_credential_locked`), 51 or 128 (`monitor_credential_denied`) and a lookup
+timeout (`monitor_credential_timeout`) prove only that access was unavailable in that
+execution context, not that the credential was deleted or expired; any other exit
+keeps `monitor_credential_unavailable`. The failed result and the console line name the
+configured service (`reason service`), never a value. A transport failure after a
+successful lookup stays `monitor_delivery_failed`. Check the approved host context
+before repairing authentication; do not alter ACLs or fall back to a different secret
+to make monitoring pass.
 
 Directories use 0700 and files 0600 with atomic replacement. A killed runner leaves
 started evidence without completion. A completed assessment can report problems.

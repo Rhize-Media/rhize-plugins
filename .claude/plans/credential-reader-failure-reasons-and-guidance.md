@@ -1,0 +1,182 @@
+Discovery query: rg -n "find-generic-password|add-generic-password|keychain_service|keychainService|monitor_credential_unavailable|keychain_credentials_unavailable" --glob '!docs/release/**' --glob '!generated/**' .
+
+# Credential readers: clear failure reasons, and guidance for changing a credential name
+
+Impact map (rhize-devflow:impact-map). Asked by the maintainer on 2026-12-14 (go on the full
+Keychain guardrail build). This repository is public: nothing here names a client, a private
+account or a private path, and no private inventory is copied in.
+Structural discovery used `rg` plus targeted reads: CodeGraph is not installed in the cloud
+container where this map was written.
+
+## Current behavior and evidence
+
+- (evidence) `rhize-context-manager/scripts/context_doctor_monitor.py:24-27`: the Sentry DSN is
+  read with `security find-generic-password -s <keychain_service> -w` (3 s timeout). Any nonzero
+  exit returns `{'status':'failed','reason':'monitor_credential_unavailable'}`; a `security`
+  timeout falls into the generic handler and returns `monitor_delivery_failed`. The exit code is
+  never inspected, so "the item does not exist under this name" (exit 44) cannot be told from a
+  locked or denied Keychain. A renamed item went unnoticed for four weeks this way.
+- (evidence) `rhize-context-manager/docs/context-doctor.md:62-65` says a Keychain lookup failure
+  "proves unavailable access in that execution context, not that the credential was deleted or
+  expired". That is wrong for exit 44.
+- (evidence) `perplexity-research/scripts/perplexity_research.py:234-240` raises
+  `BridgeError("keychain_credentials_unavailable")` for every nonzero exit.
+- (evidence) `rhize-context-manager/hooks/credential-workflow.js` selects a procedure from
+  `catalog/credential-workflows.json` (`service_cli`, `keychain_lookup`, `keychain_store`,
+  `clarify`) for store and lookup prompts. A rename or a delete of an item has no procedure.
+- (evidence) `rhize-devflow/skills/credential-access/SKILL.md` steps 1-4 cover lookup only.
+  `rhize-devflow/docs/impact-map-reference.md:117-118` lists "credentials" under external effects
+  with no rule. `rhize-devflow/commands/review.md` has an "Optional Skylos input" section (93-100),
+  the pattern for an optional external advisory check.
+- (evidence) Docs that teach storing a secret with the value on the command line or with a bare
+  prompt and no caveat: `obsidian-second-brain/README.md:223`, `obsidian-second-brain/GUIDE.md:386`,
+  `seo-aeo-geo/README.md:26-27`, `seo-aeo-geo/GUIDE.md:265`, `docs/mcp-secret-launcher.md:129`,
+  `rhize-ops/README.md:303-304` (inline value through the clipboard and as a literal), the hint in
+  both copies of `scripts/mcp-secret-launcher.sh:105`, `rhize-ops/scripts/jira_attach.py:48`, and
+  root `README.md:62-66` (plaintext `export` lines in `~/.zshrc`).
+- (evidence) `security` exit codes are the low byte of the OSStatus: 44 item not found (-25300),
+  36 interaction not allowed (-25308), 51 authorization failed (-25293), 128 user cancelled.
+  44 was confirmed on macOS on 2026-12-14; the others are derived, not observed.
+
+## Intended semantic delta
+
+1. `context_doctor_monitor.check_in`: map the `security` result to a reason and add the service
+   name for credential reasons: exit 44 -> `monitor_credential_missing`; 36 ->
+   `monitor_credential_locked`; 51 or 128 -> `monitor_credential_denied`; a `security` timeout ->
+   `monitor_credential_timeout`; any other nonzero -> `monitor_credential_unavailable` (unchanged).
+   The failed result gains `'service': <configured keychain_service>` for these five reasons (a
+   name from private config, never a value). Console and report lines that print the reason show
+   it as `reason (service)` where they print the reason today. `monitor_delivery_failed` keeps its
+   meaning for transport errors. The doc paragraph is corrected: exit 44 means no item has that
+   name (renamed or deleted: fix the name in the monitor config); the other reasons mean access
+   was unavailable in that context.
+2. `perplexity_research.cookies_from_keychain`: exit 44 raises
+   `BridgeError("keychain_credentials_missing")`; every other failure keeps
+   `keychain_credentials_unavailable`. Where the bridge reports the error to the user it names the
+   configured service for the missing case. The default service name is not changed.
+3. `catalog/credential-workflows.json` gains `keychain_rename` and `keychain_delete` procedures,
+   and `credential-workflow.js` selects them for rename and delete prompts or commands
+   (`rename`, `repoint`, `delete-generic-password`, "delete|remove ... keychain item|credential").
+   Text of both: list every reader before the change (with the machine's credential impact
+   command when one is installed, for example `kc-lint impact NAME`), repoint each reader,
+   verify through the reader's own lookup, and delete the old item only through the guarded
+   delete command when one is installed (`kc-put --delete-old OLD --verify VAR`), never a raw
+   `security delete-generic-password`; a failed verification leaves both items in place.
+4. `credential-access` skill: step 2 gains one sentence, and a short section "Changing a
+   credential name" states the same rule (readers include config files outside repositories and
+   installed copies). Description and router phrases are not changed.
+5. `impact-map-reference.md`: under "External and operational effects" and "Common Failure
+   Modes", a rule that a change to a credential name, a loader function or a config field that
+   holds a Keychain service name pastes the impact command's output (or, without the command, the
+   list of roots searched and the ones not searched) into the map.
+6. `commands/review.md`: an "Optional credential-reader check" section after the Skylos one:
+   when the diff touches Keychain reader syntax and `kc-lint` is installed, run
+   `kc-lint scan --repo-only <root>` (read-only) and treat its findings as advisory input.
+7. Docs listed above: the store instruction becomes the interactive prompt form run by a person
+   in a terminal (`security add-generic-password -a "$USER" -s "claude-code:VAR" -l "VAR" -U -w`,
+   type the value at the prompt), with three caveats: never put the value on the command line,
+   never run it from a script or an agent shell (a non-interactive shell stores an empty secret),
+   and the prompt truncates a value over 128 bytes (for a long value pipe it to a tool that
+   writes through `security -i` stdin, such as `kc-put VAR` where installed). The two shim copies
+   stay byte-identical. `jira_attach.py`'s hint and its test change together. Root `README.md`
+   points to the seo-aeo-geo Keychain setup instead of `export` lines.
+8. Versions through `scripts/bump_version.py` (minor: rhize-context-manager, rhize-devflow;
+   patch: perplexity-research, obsidian-second-brain, seo-aeo-geo, rhize-ops), each plugin's
+   README, GUIDE and CHANGELOG, and the generated docs re-rendered.
+
+## Invariants and must-not-change boundaries
+
+- No secret value in any output; the doctor's report stays secret-free; test
+  `test_monitor_failure_is_visible_and_secret_free` keeps passing.
+- `monitor_credential_unavailable` and `monitor_delivery_failed` stay valid reason strings.
+- The monitor config schema (exactly four keys) and the check-in transport are unchanged.
+- The credential hook stays guidance only (no new deny), keeps its policy gate, and its existing
+  four procedures keep their text and selection.
+- perplexity-research keeps its default service name and its write path.
+- Public repository: no client name, no private path, no private inventory.
+- Version files change only through `bump_version.py`; `docs/README.md`'s SKILL-MAP block only
+  through `render_skill_map_docs.py`.
+
+## Current structural touchpoints
+
+- `rhize-context-manager/scripts/context_doctor_monitor.py`, `context_doctor.py` (lines that print
+  the reason), `docs/context-doctor.md`, `README.md`, `GUIDE.md`, `CHANGELOG.md`,
+  `hooks/credential-workflow.js`, `catalog/credential-workflows.json`,
+  `docs/workflow-selection.md`; tests `tests/rhize-context-manager/test_context_doctor.py`,
+  `test_credential_workflow.py`, `tests/skill-map/test_credential_workflow.js`,
+  `test_router_parity.js`.
+- `perplexity-research/scripts/perplexity_research.py`, docs (`perplexity-research/docs/perplexity-local-bridge.md`, README, GUIDE), tests
+  `tests/perplexity-research/test_bridge.py`.
+- `rhize-devflow/skills/credential-access/SKILL.md`, `docs/impact-map-reference.md`,
+  `commands/review.md`; tests `tests/rhize-devflow/test_impact_map_contract.py`.
+- The seven doc locations and two shim copies in delta 7; `tests/config-lint/test_shared_shims.py`;
+  `tests/rhize-ops/test_jira_attach.py`.
+- `docs/release/astra-description-screening.json` holds a sha256 of the monitor script: update it
+  only if a test or validator requires it.
+
+## Planned additions and deletions
+
+- Add: two catalog procedures; tests for exits 44, 36, 51, a timeout and the unchanged default in
+  the doctor monitor; a test for the perplexity missing reason; hook tests for rename and delete.
+- Change: the files above. Delete: nothing.
+
+## External and operational effects
+
+- `context_doctor_monitor.py` and `tests/rhize-context-manager/test_context_doctor.py` are pinned
+  by sha256 in claude-routines `scheduled/context-doctor-release.json`. That pin must move to this
+  change's bytes in the same deploy, or the weekly doctor refuses to run
+  (`release_digest_mismatch`). The orchestrating session updates the pin.
+- Installed plugin copies change only when the plugins are updated on each machine.
+- No behaviour change for a user whose lookups succeed.
+
+## Acceptance tests
+
+- `python3 -m pytest tests/rhize-context-manager tests/rhize-devflow tests/config-lint
+  tests/perplexity-research tests/rhize-ops tests/skill-map -q`
+- `python3 tests/rhize-devflow/test_impact_map_contract.py`
+- `python3 scripts/validate_plugin_configs.py`, `python3 scripts/validate_skill_map.py --check-stale`,
+  `python3 rhize-core/scripts/setup_artifacts.py --check`,
+  `python3 scripts/render_skill_map_docs.py` twice (second run prints "No changes"),
+  `python3 scripts/bump_version.py --check --since origin/main`.
+- New unit tests listed under additions pass; a baseline run of the same commands before any edit
+  records failures that are not caused by this change.
+
+## Explicitly unaffected paths
+
+- `rhize-devflow/scripts/credential_guard.py` and its hook; `mcp-secret-launcher.sh` behaviour
+  (only its hint text changes); rhize-tasks; rhize-core; procedural-memory plugin; skill
+  descriptions and router phrases; `.github/workflows/`.
+
+## Unknowns and confidence
+
+- Whether the hook's decision policy id must change when procedures are added is read from the
+  code and tests during implementation.
+- Exit codes 36, 51 and 128 are derived from OSStatus values, not observed. An unexpected code
+  keeps the old reason, so a wrong mapping cannot hide a failure.
+- CodeGraph unavailable in the cloud container; discovery by `rg`.
+
+Deviations:
+- perplexity-research has no central place that turns BridgeError codes into user text (three sites
+  print `str(exc)`), so the service is not named in code; the code names the case and the docs say
+  the configured service is the item to check.
+- The hook policy id `credential-cli-v1` is unchanged: its instrument hash is computed from the
+  catalog at runtime, so an operator activation bound to the earlier catalog reads as shadow until it
+  is set again (documented in `docs/workflow-selection.md`).
+- Hook selection adds two operation classes (`rename`, `delete`) and extends the gate pattern with
+  `delete-generic-password`. Rename and delete take precedence over store/lookup when both words
+  appear.
+- Review change (main session, 2026-12-15): the gate does NOT match delete/remove near "credential"
+  by itself. That wording appears in unrelated work (a fetch option, a config key), and the hook
+  sees every prompt and command. A text must still name the Keychain, a stored credential or a
+  `security` password command before the delete/remove wording classifies it as `delete`.
+- `docs/release/astra-description-screening.json` still holds the old monitor script digest: no test or
+  validator reads it, so it was not changed.
+- The Atlassian token hint keeps the prompt form but points to a stdin writer for the token, because a
+  real token exceeds the 128-byte prompt limit.
+
+## Implementation order
+
+1. Baseline test run. 2. Doctor monitor reasons, tests, doc. 3. Perplexity reason, test, doc.
+4. Hook catalog and selection, tests. 5. Skill, impact-map reference, review command.
+6. Store-instruction docs, shim hint, jira hint and test. 7. Bumps, changelogs, generated docs.
+8. Full acceptance run.

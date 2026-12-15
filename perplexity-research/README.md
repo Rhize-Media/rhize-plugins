@@ -62,6 +62,7 @@ session: the plugin provides an encrypted local handoff to the configured `keych
 Cookies must never pass through chat, MCP arguments, source or logs. A sign-in challenge requires
 the ordinary browser UI. Then call `research_health`; authentication tests never submit queries.
 Terminal authentication status is published only after the temporary encrypted transfer payload is removed.
+A job that finds no Keychain item under the configured service fails with `keychain_credentials_missing` (check `keychainService` against the item name); any other read failure is `keychain_credentials_unavailable`.
 
 ## Where your data lives
 

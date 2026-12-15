@@ -241,6 +241,15 @@ def test_invalid_keychain_cookie_shapes(monkeypatch, cookies):
         b.cookies_from_keychain()
 
 
+@pytest.mark.parametrize("code,reason", [(44, "keychain_credentials_missing"), (36, "keychain_credentials_unavailable"),
+                                         (51, "keychain_credentials_unavailable"), (1, "keychain_credentials_unavailable")])
+def test_keychain_exit_code_selects_failure_reason(monkeypatch, code, reason):
+    monkeypatch.setattr(b.subprocess, "run", lambda *a, **k: Mock(returncode=code, stdout=b""))
+    with pytest.raises(b.BridgeError) as error:
+        b.cookies_from_keychain()
+    assert str(error.value) == reason
+
+
 def test_keychain_credential_never_in_argv(monkeypatch):
     run = Mock(return_value=Mock(returncode=0, stdout=json.dumps({"next-auth.session-token": SECRET}).encode()))
     monkeypatch.setattr(b.subprocess, "run", run)

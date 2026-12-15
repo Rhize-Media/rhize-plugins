@@ -69,6 +69,35 @@ async function main() {
   const clarify = await workflow.run(store, { ...options, call: async () => ({ status: 'unavailable' }) });
   assert(clarify.hookSpecificOutput.additionalContext.includes('clarify'));
 
+  for (const [operation, procedure, command] of [
+    ['rename', 'keychain_rename', 'rename the Keychain item EXAMPLE_API_KEY and repoint its readers'],
+    ['rename', 'keychain_rename', 'repoint every reader to the new keychain service name'],
+    ['delete', 'keychain_delete', 'security delete-generic-password -s claude-code:EXAMPLE_API_KEY'],
+    ['delete', 'keychain_delete', 'delete the old keychain item after the move'],
+    ['delete', 'keychain_delete', 'remove the stored credential for the example service'],
+  ]) {
+    const changed = { ...event, tool_input: { command } };
+    assert.strictEqual(workflow.signalFor(changed).operation, operation, command);
+    const selected = await workflow.run(changed, { ...options, call: async (args) => {
+      assert.deepStrictEqual(Object.values(args.keyMap), [procedure, 'clarify']);
+      return { status: 'ok', choice: procedure };
+    } });
+    assert(selected.hookSpecificOutput.additionalContext.includes(catalog.procedures[procedure]));
+    assert(!('permissionDecision' in selected.hookSpecificOutput));
+    const fallbackChange = await workflow.run(changed, { ...options, call: async () => ({ status: 'unavailable' }) });
+    assert(fallbackChange.hookSpecificOutput.additionalContext.includes(catalog.procedures.clarify));
+  }
+  for (const id of ['keychain_rename', 'keychain_delete']) {
+    assert(catalog.procedures[id].includes('guarded delete command when one is installed'));
+    assert(catalog.procedures[id].includes('never a raw `security delete-generic-password`'));
+  }
+  assert.strictEqual(workflow.signalFor({ ...event, tool_input: { command: 'security add-generic-password -s fixture' } }).operation, 'store');
+  assert.strictEqual(workflow.signalFor(event).operation, 'lookup');
+  // Delete or remove wording alone is not a credential-store signal: it appears in unrelated work.
+  for (const command of ["remove the credentials: 'include' option from the fetch call", 'delete the credentials block from config.example.yml']) {
+    assert.strictEqual(workflow.signalFor({ ...event, tool_input: { command } }), null, command);
+  }
+
   const prompt = { hook_event_name: 'UserPromptSubmit', prompt: 'Use stored Keychain credentials', session_id: 'fixture' };
   assert((await workflow.run(prompt, { ...options, call: async () => ({ status: 'ok', choice: 'clarify' }) }))
     .hookSpecificOutput.additionalContext.includes(catalog.procedures.clarify));
