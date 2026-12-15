@@ -29,6 +29,8 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- Compare the same optional skill choices with and without relationship hints on reviewed Claude and Codex tasks. Correct learned next-step order and distinguish optional capabilities from companion skills.
+- _2026-12-15_ version bump — 0.54.0 → 0.55.0 (minor); marketplace 2.142.1 → 2.143.0.
 - _2026-12-15_ version bump — 0.53.2 → 0.54.0 (minor); marketplace 2.141.2 → 2.142.0.
 - _2026-12-07_ version bump — 0.53.1 → 0.53.2 (patch); marketplace 2.134.4 → 2.134.5.
 - Document every user-data folder in a "Where your data lives" section (README + GUIDE: path, override variable, contents, creating command, safe to delete) and declare the missing folders in `setup/manifest.json` artifacts. No runtime behavior changes.

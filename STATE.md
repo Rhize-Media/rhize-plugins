@@ -2,6 +2,13 @@
 
 ## Verified facts
 
+- 2026-12-15. Monitor ordered pairs store earlier then later. The previous resolved
+  builder inverted the relationship consumed by the next-step hook. The producer-to-hook
+  regression now checks forward order, silence in reverse and declared precedence.
+  The relationship experiment compares identical options on common host inventories.
+  Hold the live study and its installed sources stable. A dry run establishes input
+  coverage only. Use separate independent task reviews before drawing benefit conclusions.
+
 - 2026-12-15. A Codex exec rollout can carry `thread_source=user`. The optional
   advice trial also checks creation time, originator, surface and session identity.
   Native UserMessage and task_complete evidence can join a completed task. Only

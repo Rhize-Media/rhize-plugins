@@ -1077,7 +1077,8 @@ def build_resolved_indexes(
         from_id, to_id = edge["from"], edge["to"]
         succession.setdefault(from_id, {"precedes": [], "follows": []})
         succession.setdefault(to_id, {"precedes": [], "follows": []})
-        succession[to_id]["follows"].append(from_id)
+        # Monitor pairs store (earlier, later). The hook looks up the completed skill.
+        succession[from_id]["follows"].append(to_id)
     for entry in succession.values():
         entry["precedes"] = sorted(set(entry["precedes"]))
         entry["follows"] = sorted(set(entry["follows"]))

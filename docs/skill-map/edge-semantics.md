@@ -299,17 +299,17 @@ recurs across ≥2 distinct sessions. Because it's derived from this machine's u
 `follows` lives in the local overlay only (`skill-map.local.json` / `skill-map.resolved.json`) —
 never in the committed static artifact — and is never hand-authored.
 
-## `augments` — cross-cutting skill-to-topic modifier
+The resolved succession index stores the later skill under the earlier one. An observed A then B
+makes B a possible next step after A. A declared successor takes priority.
 
-`augments` targets a *topic tag*, not another skill — "run me alongside/after anything in this
-category to improve its output" (e.g. `seo-aeo-geo/content-seo` augments `tag:topic/content-authoring`).
-It is deliberately distinct from `extends`: no lexical overlap with its targets is implied, it
-carries no gate-exemption or depth semantics, and its target is a whole category rather than one
-specific skill. Declared in a skill's own frontmatter (`metadata.rhize.augments: [<topic-slug>]`)
-for Rhize skills; for third-party skills (whose frontmatter isn't ours to edit — and which may not
-even be inventoried as a proper skill node, see "`depends-on` and `mcp-server` nodes" below),
-declared in `catalog/skill-relations.json` instead, from an `external:<name>` node representing the
-capability.
+## `augments` — optional companions and capabilities
+
+Inspect the target kind. A topic target describes a possible contribution to work with that
+declared topic. A skill target gives a specific possible companion. For example, frontend
+development can complement project setup on a UI task. An external target names a capability
+the source skill may call when installed and relevant. Availability must be checked on the host.
+Frontmatter declares topic modifiers. The relationship catalog also defines direct and external
+links. These links confer no routing authority. A shared tag alone cannot establish usefulness.
 
 ## `remediates` and condition tags
 

@@ -225,7 +225,7 @@ Reference](./skill-map/edge-semantics.md)'s "`remediates` and condition tags" se
 | `extends` | Directional layering: the `from` skill deliberately deepens/specializes the `to` skill's domain (specialized -> base). Parsed from `metadata.rhize.extends` in frontmatter. | `frontmatter` |
 | `precedes` | The `from` node comes before the `to` node in a real ordered workflow (e.g. a command pipeline). | `relations-catalog` |
 | `follows` | Mined: the `to` node is commonly invoked after the `from` node in the same session (time-adjacent, ≥2 distinct sessions). Local-overlay only — never in the committed static artifact. | `monitor` |
-| `augments` | The `from` skill (or third-party `external` node) should run alongside/after anything tagged with topic `to` to improve its output — a cross-cutting modifier. | `frontmatter` (rhize) or `relations-catalog` (third-party) |
+| `augments` | A possible companion for a topic or skill, or an optional external capability used by the source. Inspect the target kind and host availability. | `frontmatter` or `relations-catalog` |
 | `remediates` | The `from` skill (or third-party `external` node) should be surfaced when condition `to` (a `tag:condition/<slug>` node) is detected in failed tool output. | `frontmatter` (rhize) or `relations-catalog` (third-party) |
 
 Every edge records a `source` field — one of `frontmatter | marketplace | sources-md |
