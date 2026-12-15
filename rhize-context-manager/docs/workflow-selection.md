@@ -6,11 +6,18 @@
 credential steps that arise after task intake. Its `credential-procedure` registry decision uses the policy
 `credential-cli-v1`, with fixed procedures in `catalog/credential-workflows.json`: authenticated
 service CLI first, necessary private Keychain CLI lookup, explicitly authorized storage, a rename
-of a Keychain item name, a deletion of one, or clarification. Rename and delete prompts or commands
-(`rename` or `repoint` followed on the same line by a credential object such as a Keychain item,
-service, token or reader, or the passive "token was renamed"; `delete-generic-password`; or
-delete/remove with a Keychain item, credential or stored password/token,
-in a text that already names the Keychain, a stored credential or a `security` password command)
+of a Keychain item name, a deletion of one, or clarification. Rename and delete are decided clause by clause: the text is split at commas,
+semicolons, question and exclamation marks, newlines, a full stop or colon that is followed by white space
+or ends the text (so `claude-code:NAME` and `config.json` stay whole) and the words "then", "and then", "before" and "after", and the first clause
+that selects one wins (rename is checked before delete). A clause selects rename only when `rename` or
+`repoint` (or their gerunds) is followed in that same clause by a credential object such as a Keychain
+item, token, secret, reader, service name or an item named in the standard form (`claude-code:NAME`),
+or in the passive "token was renamed"; "renamed" as an
+adjective ("look up the renamed Keychain item") never does. A clause selects delete only with
+`delete-generic-password` or delete/remove followed in that clause by a Keychain item, credential,
+stored password/token or a `claude-code:NAME` item. A negated verb ("do not delete", "never rename", "without removing") selects
+neither. Everything else falls to the store/lookup/unknown decision. All of this applies only in a text
+that already names the Keychain, a stored credential or a `security` password command. Rename and delete
 select only their own procedure or clarification: list every reader first, repoint and verify each, and
 delete the old item only through a guarded delete command when one is installed, never a raw `security`
 delete. Store candidates are excluded from lookup/unknown operations. The catalog gains no new policy

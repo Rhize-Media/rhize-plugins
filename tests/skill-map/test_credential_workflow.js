@@ -105,6 +105,20 @@ async function main() {
     ['rename', 'rename the Keychain item'],
     ['rename', 'repoint the readers of the old Keychain service'],
     ['rename', 'the Keychain token was renamed last month'],
+    ['rename', 'the Keychain item was renamed'],
+    ['delete', 'security delete-generic-password -s fixture'],
+    // Clause scoping: a verb never borrows an object from another clause, and "renamed" as an adjective is not a rename.
+    ['lookup', 'Rename the config file, then look up the Keychain item'],
+    ['lookup', 'look up the renamed Keychain item'],
+    ['lookup', 'Remove the debug log, then look up the stored token'],
+    ['lookup', 'Do not delete the credential, just look up the Keychain item'],
+    ['lookup', "Don't rename the Keychain item, just look up the stored token"],
+    ['rename', 'Look up the config, then rename the Keychain item'],
+    // An item named in the standard form is a credential object, and its colon does not end the clause.
+    ['rename', 'rename claude-code:OLD_TOKEN to claude-code:NEW_TOKEN in the Keychain'],
+    ['delete', 'delete claude-code:OLD_TOKEN from the Keychain'],
+    ['lookup', 'Rename config.json: then look up the Keychain item'],
+    ['lookup', 'never delete claude-code:OLD_TOKEN, just look up the Keychain item'],
   ]) assert.strictEqual(workflow.signalFor({ ...event, tool_input: { command } }).operation, operation, command);
 
   const prompt = { hook_event_name: 'UserPromptSubmit', prompt: 'Use stored Keychain credentials', session_id: 'fixture' };

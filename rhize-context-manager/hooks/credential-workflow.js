@@ -15,6 +15,27 @@ const MAX_INPUT = 1 << 20;
 const SOURCE_TOOLS = new Set(['read', 'write', 'edit', 'multiedit', 'notebookedit', 'apply_patch']);
 const FIELDS = new Set(['code', 'command', 'cmd', 'script', 'input']);
 
+// Rename and delete are decided per clause, so a verb never borrows an object from another clause.
+// A full stop or a colon ends a clause only before white space or the end, so `claude-code:NAME` and `config.json` stay whole.
+const CLAUSE_BREAK = /[!?,;\r\n]+|[.:]+(?=\s|$)|\b(?:and\s+then|then|before|after)\b/i;
+const NEGATED = /(?:\bdo\s+not|\bdon't|\bnever|\bwithout|\bno\s+need\s+to|\bmust\s+not|\bshould\s+not|\bshouldn't)\s+(?:\w+ly\s+)?(?:renam|repoint|delet|remov)\w*/gi;
+const GAP = '(?:\\s+[\\w-]+){0,3}\\s+';
+const ITEM_NAME = 'claude-code:\\w+';  // an item named in the standard form is a credential object by itself
+const RENAME_NOUN = `(?:keychain\\s+(?:items?|entry|entries)|credentials?|secrets?|tokens?|passwords?|loaders?|readers?|service\\s+names?|${ITEM_NAME})\\b`;
+const RENAME_ACTIVE = new RegExp(`\\b(?:rename|renaming|repoint|repointing)${GAP}${RENAME_NOUN}`, 'i');
+const RENAME_PASSIVE = new RegExp(`\\b${RENAME_NOUN}\\s+(?:was|were|is|got|has\\s+been|have\\s+been|being|to\\s+be)\\s+(?:renamed|repointed)\\b`, 'i');
+const DELETE_COMMAND = /\bdelete-(?:generic|internet)-password\b/i;
+const DELETE_ACTIVE = new RegExp(`\\b(?:delete|deleting|remove|removing)${GAP}(?:keychain\\s+(?:items?|entry|entries)|credentials?|stored\\s+(?:passwords?|tokens?)|${ITEM_NAME})\\b`, 'i');
+
+function changeOperation(text) {
+  const clauses = text.split(CLAUSE_BREAK).map(c => (c || '').replace(NEGATED, ' '));
+  for (const clause of clauses) {
+    if (RENAME_ACTIVE.test(clause) || RENAME_PASSIVE.test(clause)) return 'rename';
+    if (DELETE_COMMAND.test(clause) || DELETE_ACTIVE.test(clause)) return 'delete';
+  }
+  return null;
+}
+
 function signalFor(data) {
   if (!data || typeof data !== 'object') return null;
   const event = data.hook_event_name;
@@ -37,10 +58,8 @@ function signalFor(data) {
   if (typeof text !== 'string' || Buffer.byteLength(text) > MAX_INPUT) return null;
   text = text.normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\\ /g, ' ');
   if (!/keychain|com\.apple\.keychainaccess|security\s+(?:find|add|delete)-(?:generic|internet)-password|stored\s+(?:credentials?|passwords?|tokens?)/i.test(text)) return null;
-  const rename = /\b(?:rename|renaming|renamed|repoint|repointing|repointed)\b[^\n]{0,60}\b(?:keychain|credential|secret|token|password|item|service|loader|reader)s?\b|\b(?:keychain|credential|secret|token|password|item|service|loader|reader)s?\s+(?:was|were|is|got|has\s+been|have\s+been|being|to\s+be)\s+(?:renamed|repointed)\b/i.test(text);
-  const remove = /\bdelete-(?:generic|internet)-password\b|\b(?:delete|remove)\b[^\n]{0,60}\b(?:keychain\s+items?|credentials?|stored\s+(?:passwords?|tokens?))\b/i.test(text);
-  if (rename) return { event, toolClass, operation: 'rename' };
-  if (remove) return { event, toolClass, operation: 'delete' };
+  const change = changeOperation(text);
+  if (change) return { event, toolClass, operation: change };
   const store = /\b(?:store|save|add-generic-password|add-internet-password)\b/i.test(text);
   const lookup = /\b(?:retrieve|look\s*up|find-generic-password|find-internet-password|stored)\b/i.test(text);
   return { event, toolClass, operation: store && !lookup ? 'store' : lookup && !store ? 'lookup' : 'unknown' };

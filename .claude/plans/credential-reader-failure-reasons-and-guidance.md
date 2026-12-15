@@ -229,3 +229,52 @@ which needs a commit this clone lacks); `python3 scripts/validate_plugin_configs
 `python3 scripts/validate_skill_map.py --check-stale`, `python3 scripts/render_skill_map_docs.py`
 and `python3 scripts/bump_version.py --check --since origin/main` report no issue. Nothing private,
 no client name and no local path is added: this repository is public.
+
+## Fix round 2 (2026-12-15, second code review)
+
+Source: the second independent review of this branch (three medium findings in the hook) and a design
+answer from the same reviewer. Files this round changes:
+`rhize-context-manager/hooks/credential-workflow.js`, `tests/skill-map/test_credential_workflow.js`,
+`rhize-context-manager/docs/workflow-selection.md`, `rhize-context-manager/CHANGELOG.md` (this branch's
+own unreleased entry only; no version line changes), this plan. No new version bump
+(`python3 scripts/bump_version.py --check --since origin/main` must stay green). The files pinned by the
+context doctor release (`context_doctor*.py`, its config, probes and test) are not touched.
+
+The proximity patterns kept failing because nearness stood in for the verb's object. They are replaced
+by clause-scoped matching:
+
+K1. Clauses. After the existing gate and normalisation, split the text into clauses at sentence
+punctuation (`.`, `!`, `?`), commas, semicolons, colons, newlines and the word "then" (also "and then",
+"before", "after"). Rename and delete are decided per clause; the first clause that selects one wins.
+
+K2. Rename. A clause selects rename only when it has the imperative or gerund verb (`rename`,
+`renaming`, `repoint`, `repointing`) followed in the same clause by a credential noun as its object
+(`keychain item`, `keychain entry`, `credential`, `secret`, `token`, `password`, `loader`, `reader`,
+`service name`, optional plural, with at most a few determiner or adjective words between). The passive
+form (credential noun, then was/were/is/got/has been/have been/being/to be, then `renamed` or
+`repointed`) still selects rename. "renamed" or "repointed" used as an adjective ("look up the renamed
+Keychain item") never does.
+
+K3. Delete. A clause selects delete only when it contains `delete-generic-password` or
+`delete-internet-password`, or the verb (`delete`, `deleting`, `remove`, `removing`) followed in the same
+clause by `keychain item(s)`, `keychain entry`, `credential(s)`, `stored password(s)` or `stored token(s)`.
+
+K4. Affirmative only. A clause whose verb is negated ("do not", "don't", "never", "without", "no need to",
+"must not", "should not", "shouldn't" directly before the verb, allowing an adverb between) selects
+neither rename nor delete.
+
+K5. Everything else falls through to the existing store/lookup/unknown decision, unchanged.
+
+K6 (coordinator review). An item named in the standard form (`claude-code:NAME`) is a credential object
+for both rename and delete, so "rename claude-code:OLD to claude-code:NEW in the Keychain" selects rename.
+A full stop or a colon ends a clause only before white space or at the end of the text, so the colon in
+such a name and the dot in `config.json` do not split a clause. Tests: the rename and delete prompts with
+a `claude-code:` name; "Rename config.json: then look up the Keychain item" is lookup; "never delete
+claude-code:OLD_TOKEN, just look up the Keychain item" is lookup.
+
+Tests (each must fail on the old patterns where the old behaviour was wrong): "Rename the config file,
+then look up the Keychain item" is lookup; "look up the renamed Keychain item" is lookup; "Remove the
+debug log, then look up the stored token" is lookup; "Do not delete the credential, just look up the
+Keychain item" is lookup; "Look up the Keychain item before I rename the config file" stays lookup;
+"Delete the stored token" stays delete; "Rename the Keychain item" and "the Keychain item was renamed"
+stay rename; a `security delete-generic-password` command stays delete; every existing test stays green.
