@@ -11,7 +11,6 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
-- _2026-12-15_ version bump — 0.45.2 → 0.46.0 (minor); marketplace 2.142.1 → 2.143.0.
 - _2026-12-15_ `decision-premortem`: a strengths section before the autopsy (stable S-IDs, each with labelled evidence and a dependency mapped to a risk ID, weighed in the verdict); loss-tolerance and existing-baseline inputs when money or time is committed (a zero baseline is evidence, a missing one takes one of the three questions); sources with a stake in a claim are labelled; the memo opens with a bottom line; reruns keep IDs stable and say what changed, and the owner's answers are recorded as dated supplied facts and carried through every dependent section in place. The five numbered sections, front matter and execution boundary are unchanged. Learned from running the skill twice on a real decision; no model pass has been run on the new text.
 - _2026-12-15_ version bump — 0.45.1 → 0.45.2 (patch); marketplace 2.142.0 → 2.142.1.
 - _2026-12-15_ `install_bridge.py --mirror-desktop --wait-for-quit`: the handshake runs before the wait, the write follows within about a second of a quit (0.5 s polling, no settle sleep), a run that loses the race to a relaunching Claude Desktop keeps waiting for the next quit instead of exiting, and after a write it keeps watching when Desktop restarted by itself. Twice a waiting run wrote nothing because an app update relaunched Desktop about four seconds after it quit.

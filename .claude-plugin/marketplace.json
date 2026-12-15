@@ -114,7 +114,7 @@
       "name": "rhize-context-manager",
       "source": "./rhize-context-manager",
       "description": "Keeps Claude's memory and working context organized across long sessions so information isn't lost or repeated — for anyone running long or complex Claude sessions.",
-      "version": "0.54.0",
+      "version": "0.55.0",
       "author": {
         "name": "Rhize Media"
       },
@@ -139,7 +139,7 @@
       "name": "rhize-ops",
       "source": "./rhize-ops",
       "description": "Rhize Media's internal operations toolkit — stress-tests decisions, hands off work with full context, tracks skill health, and helps run multiple agents safely.",
-      "version": "0.46.0",
+      "version": "0.45.2",
       "author": {
         "name": "Rhize Media"
       },

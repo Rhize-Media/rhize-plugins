@@ -1040,7 +1040,8 @@ def build(
 # folding in _words_of() (2026-10) changes which slugs a skill infers, not the
 # document's shape or signal kinds, and `name-partial` signals are computed at
 # match time and never written here — so neither bumped the version.
-RESOLVED_INDEXES_SCHEMA_VERSION = "1.2.0"
+# 1.2.1 distinguishes forward learned succession from the previous reversed lookup.
+RESOLVED_INDEXES_SCHEMA_VERSION = "1.2.1"
 
 
 def build_resolved_indexes(
@@ -1077,7 +1078,8 @@ def build_resolved_indexes(
         from_id, to_id = edge["from"], edge["to"]
         succession.setdefault(from_id, {"precedes": [], "follows": []})
         succession.setdefault(to_id, {"precedes": [], "follows": []})
-        succession[to_id]["follows"].append(from_id)
+        # Monitor pairs store (earlier, later). The hook looks up the completed skill.
+        succession[from_id]["follows"].append(to_id)
     for entry in succession.values():
         entry["precedes"] = sorted(set(entry["precedes"]))
         entry["follows"] = sorted(set(entry["follows"]))
