@@ -40,6 +40,7 @@ point-in-time record.
 
 ### Added
 
+- _2026-12-15_ version bump — **rhize-ops** 0.45.2 → 0.46.0 (minor); marketplace 2.142.1 → 2.143.0.
 - _2026-12-15_ version bump — **rhize-ops** 0.45.1 → 0.45.2 (patch); marketplace 2.142.0 → 2.142.1.
 - _2026-12-15_ version bump — **rhize-context-manager** 0.53.2 → 0.54.0 (minor); marketplace 2.141.2 → 2.142.0.
 - _2026-12-15_ version bump — **rhize-devflow** 2.37.0 → 2.37.1 (patch); marketplace 2.141.1 → 2.141.2.

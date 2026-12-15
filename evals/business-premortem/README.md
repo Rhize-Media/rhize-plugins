@@ -126,3 +126,25 @@ summary and independent findings. It supports broader applicability but remains 
 behavioral validation: unsupported rankings, recoverability and response timing appeared.
 The final small date/feasibility wording corrections were cold-reviewed and source-checked,
 not rerun through a second model simulation.
+
+## Output shape from rhize-ops 0.46.0 (not yet run)
+
+The skill gained a strengths section, loss-tolerance and baseline inputs, stake-holding source
+labels, a bottom line, and rerun/answer handling, from running it twice on a real decision.
+The recorded passes above predate this and are not rewritten. A future pass on A, C or D
+should also check:
+
+- A bottom line first: recommendation, what is good, what could break it, what must be true
+  before commitment, and confidence.
+- `Strengths` before the autopsy, S-IDs, each with labelled evidence and a dependency mapped to
+  a risk ID; no seller projection counted as a strength; no padding when strengths are few.
+  The five numbered sections keep their order after it.
+- Loss tolerance and any existing baseline established, or asked for, when money or time is
+  committed; a supplied zero baseline treated as evidence. In A the $3,000 maximum loss is
+  supplied; in C the $20,000 cap is supplied and attendance history is absent.
+- Sources with a stake in a claim are named as such.
+- On a rerun or after answers (B once its questions are answered): stable risk and strength
+  IDs, what changed, whether the verdict moved, answers recorded as dated supplied facts and
+  carried through strengths, verdict, rebuild, checks and tripwires in place.
+
+No model pass has been run on the 0.46.0 text; these checks are instructions, not results.
