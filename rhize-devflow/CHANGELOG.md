@@ -8,6 +8,7 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-15_ version bump — 2.37.0 → 2.37.1 (patch); marketplace 2.141.1 → 2.141.2.
 - _2026-12-11_ version bump — 2.36.0 → 2.37.0 (minor); marketplace 2.140.0 → 2.141.0.
 - Let unattended runs keep the refactor gate on. The prompt hook no longer arms on turns the host starts (background-task and subagent hand-backs, system notes), and a launcher can set `RHIZE_REFACTOR_GATE_AUTO_ARM=off` so a headless launch prompt arms nothing; existing receipts stay enforced, a settings-file `env` declaration voids the switch, and commands or writes that set or persist a gate switch are denied (best effort). While a receipt is pending, native writes of git-ignored, untracked files (runtime output) pass as they already did on the shell path. `git merge --ff-only`, alone or after a plain `git fetch`, is held only by a modified or staged tracked file under a pending or prepared receipt. `dismiss --if-unedited` clears a receipt only when no source visibly changed since it was armed, and the gate's own CLI is no longer text-matched as a release. A patch `*** Move to:` target is now checked as a write.
 - _2026-12-07_ version bump — 2.35.4 → 2.36.0 (minor); marketplace 2.134.12 → 2.135.0.

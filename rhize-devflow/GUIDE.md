@@ -315,6 +315,11 @@ issue-style prose would not match the selector. The control condition omits Devf
 the activation contract adds no runtime `off` switch to weaken an installed gate. The existing
 documented emergency operator bypass remains separate.
 
+The global ECC observer's exact background learning prompt does not request
+an impact map. Appending a development task, running from a Git checkout or
+forcing implementation mode retains the normal gate. A pending receipt still
+blocks source writes, including in the observer directory.
+
 Only a person's prompt arms the gate. A turn the host starts by itself (a background-task or
 subagent hand-back, a system note) never does; it is recognised by the host's own envelope
 tags or the exact wording of its hand-back notice, and any text beside an envelope still arms. For an unattended run (`claude -p`, a scheduled

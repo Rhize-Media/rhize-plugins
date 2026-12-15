@@ -361,6 +361,14 @@ errors: the receipt records the documented fallback. False positives are release
 
 ### Unattended runs
 
+The global ECC 2.2.3 learning observer uses a fixed non-interactive analysis
+prompt containing coding examples. Automatic activation ignores only that
+complete template in the canonical global observer data directory outside Git.
+The worker must supply both launcher markers. Claude settings cannot supply
+them. Extra instructions, different templates, repository work and explicitly
+required checks follow the normal rules. Existing receipts stay enforced.
+A new observer template needs its own review before it can qualify.
+
 A headless or scheduled run has nobody to prepare or reconcile a map, so its launcher, not the
 session, decides that the launch prompt arms nothing:
 
