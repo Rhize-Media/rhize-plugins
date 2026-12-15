@@ -11,6 +11,8 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-15_ version bump — 0.45.1 → 0.45.2 (patch); marketplace 2.142.0 → 2.142.1.
+- _2026-12-15_ `install_bridge.py --mirror-desktop --wait-for-quit`: the handshake runs before the wait, the write follows within about a second of a quit (0.5 s polling, no settle sleep), a run that loses the race to a relaunching Claude Desktop keeps waiting for the next quit instead of exiting, and after a write it keeps watching when Desktop restarted by itself. Twice a waiting run wrote nothing because an app update relaunched Desktop about four seconds after it quit.
 - _2026-12-11_ version bump — 0.45.0 → 0.45.1 (patch); marketplace 2.141.0 → 2.141.1.
 - _2026-12-11_ confinement probe: a Codex exec result recorded as one JSON object line has its `output` string decoded and appended before the line-anchored checks, so the env step's variable names are seen (the probe was `inconclusive` with `env: no variable names in the output`).
 - _2026-12-10_ version bump — 0.44.0 → 0.45.0 (minor); marketplace 2.139.0 → 2.140.0.
