@@ -73,6 +73,7 @@ Every default is under your home directory, so Claude Code and Codex on the same
 | `~/.local/share/rhize/workflow-selection/` | `XDG_DATA_HOME` (base) | Opt-in `config.json` and selection receipts | you create `config.json` ([workflow selection](docs/workflow-selection.md)); `scripts/workflow_selection.py` | Yes; deleting `config.json` turns it off |
 | `~/.local/share/rhize/skill-router/config.json` | `XDG_DATA_HOME` (base) | Opt-in switch for the packaged skill router | you | Yes; turns it off |
 | `~/.local/share/rhize/skill-advice-study-v2/` | `RHIZE_SKILL_STUDY_ROOT` | Opt-in study config and assignments | `node scripts/skill_study_admin.js start` | After `stop`, yes |
+| `~/.local/share/rhize/codex-skill-advice-study-v1/` | Validation only | Codex assignments, feedback and independent reviews | `node scripts/skill_study_admin.js --codex start` | Preserve through review |
 | `~/.local/share/rhize/context-manager/memory-context/` | `RHIZE_CONTEXT_HOME` (uses `<dir>/memory-context`), `XDG_DATA_HOME` | Private previews, hook health, paired measurements (0700) | `/memory-context`, memory hooks | Yes; use the command's purge first |
 | `~/.local/share/rhize/context-manager/context-packs/` | `RHIZE_CONTEXT_PACK_DATA_DIR`, else `RHIZE_CONTEXT_HOME` | Explicit context-pack previews | `/context-pack` | Yes |
 | `~/.rhize/decision-previews/` | `RHIZE_STATE_ROOT` (uses `<dir>/decision-previews`) | Single-use decision previews (0600) | `/graph-decision` | Yes |
@@ -520,3 +521,5 @@ and operational deadline benchmarks retain their existing budgets and default ad
 Waiting and unavailable responses do not establish model speed, acceptance or earned authority.
 
 Fresh terminal and local macOS Claude Code Desktop sessions can participate in the opt-in skill trial. Half see ordinary routing alone. The working agent can challenge Laya or choose neither. [Study and measures](../docs/typed-decisions/claude-skill-advice-study.md).
+
+Codex can join a matching trial in fresh interactive Desktop or CLI threads. Both hosts keep their usual recommendations and shadow authority. An optional alternative can appear only in the live group. Codex records stay separate and require completed native turns for outcome review. [Codex setup and evidence](../docs/typed-decisions/claude-skill-advice-study.md#matching-codex-trial).

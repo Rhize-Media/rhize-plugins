@@ -2,6 +2,12 @@
 
 ## Verified facts
 
+- 2026-12-15. A Codex exec rollout can carry `thread_source=user`. The optional
+  advice trial also checks creation time, originator, surface and session identity.
+  Native UserMessage and task_complete evidence can join a completed task. Only
+  a separate review can establish its quality. Package installation and first
+  native exposure must be verified separately from source tests.
+
 - 2026-12-15. ECC 2.2.3 global analysis looked like a material refactor because
   its template includes code examples and file-writing instructions. An isolated
   hook comparison with the observer launcher markers reproduced 59 instructions

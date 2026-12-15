@@ -1,4 +1,4 @@
-"""Describe both assigned arms of the Claude skill trial; never writes labels or changes modes."""
+"""Describe one host's assigned arms without pooling sessions or changing modes."""
 import argparse
 import hashlib
 import json
@@ -21,10 +21,10 @@ def first_eligible(turns):
     return next((t for t in turns if t["eligible"]), None)
 
 
-def reviewed_outcome(path, session, turn):
+def reviewed_outcome(path, session, turn, host="claude"):
     """An independently prepared, private reviewer packet for the index task."""
     packet = load(path)
-    if (packet.get("schema") != "claude-skill-task-review-v1" or packet.get("session") != session
+    if (packet.get("schema") != f"{host}-skill-task-review-v1" or packet.get("session") != session
             or packet.get("token") != turn["token"] or packet.get("promptHash") != turn["promptHash"]
             or packet.get("basis") not in ("explicit_user_review", "independent_verifier")
             or packet.get("result") not in ("accepted_without_rework", "material_rework", "unsuccessful")
@@ -40,7 +40,8 @@ def reviewed_outcome(path, session, turn):
 def report(root):
     cfg = load(root / "config.json")
     legacy = cfg.get("study") == "claude-skill-advice-v1"
-    if (not legacy and cfg.get("study") != STUDY) or cfg.get("population") not in ("live", "validation"):
+    codex = cfg.get("study") == "codex-skill-advice-v1"
+    if (not legacy and not codex and cfg.get("study") != STUDY) or cfg.get("population") not in ("live", "validation"):
         raise ValueError("unknown study configuration")
     result = {"study": cfg["study"], "population": cfg["population"], "enabled": cfg["enabled"],
               "start": cfg["start"], "end": cfg["end"], "arms": {}, "result": "descriptive_only"}
@@ -76,6 +77,9 @@ def report(root):
         arm["assignedSessions"] += 1
         turns = sorted((load(p) for p in assignment.parent.glob("*.turn.json")), key=lambda t: (t["at"], t["token"]))
         for t in turns:
+            if codex and (not cfg["start"] <= t["at"] < cfg["end"] or
+                          (t["offered"] and (a["arm"] != "live" or not t["wouldOffer"] or not t["compatible"]))):
+                raise ValueError("Codex exposure outside the study contract")
             if (t["session"] != a["session"] or t["arm"] != a["arm"]
                     or not re.fullmatch(r"[a-f0-9]{32}", t["token"])):
                 raise ValueError("turn binding mismatch")
@@ -134,7 +138,13 @@ def report(root):
             subgroup["tasks"] += 1
             file = assignment.parent / "task-review.json"
             if file.exists():
-                review = reviewed_outcome(file, a["session"], turn)
+                review = reviewed_outcome(file, a["session"], turn, "codex" if codex else "claude")
+                if codex:
+                    stop = load(assignment.parent / (turn["token"] + ".stop.json"))
+                    evidence = load(assignment.parent / "task-review.evidence")
+                    if (any(stop[k] != turn[k] or evidence[k] != turn[k] for k in ("session", "token", "promptHash"))
+                            or stop["lineHashes"] != evidence["lineHashes"]):
+                        raise ValueError("Codex index-task evidence changed")
                 arm["outcomesJoined"] += 1
                 subgroup["outcomesJoined"] += 1
                 subgroup["acceptedWithoutRework"] += int(review["result"] == "accepted_without_rework")
