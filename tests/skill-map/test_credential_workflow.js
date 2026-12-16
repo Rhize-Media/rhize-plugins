@@ -96,7 +96,9 @@ async function main() {
   // Delete or remove wording alone is not a credential-store signal: it appears in unrelated work.
   // An item name alone is a signal only for a rename or a delete of it, never for text that merely names an item.
   for (const command of ["remove the credentials: 'include' option from the fetch call", 'delete the credentials block from config.example.yml',
-    'kc-lint impact claude-code:OLD_TOKEN', 'echo "docs: mention claude-code:OLD_TOKEN"', 'never delete claude-code:OLD_TOKEN']) {
+    'kc-lint impact claude-code:OLD_TOKEN', 'echo "docs: mention claude-code:OLD_TOKEN"', 'never delete claude-code:OLD_TOKEN',
+    // the item name must sit in the clause that selects the operation
+    'Rename the token in the parser, then document claude-code:OLD_TOKEN']) {
     assert.strictEqual(workflow.signalFor({ ...event, tool_input: { command } }), null, command);
   }
   // Delete wording with a stored-credential object, and a rename verb needs a credential object.
@@ -130,6 +132,13 @@ async function main() {
     ['delete', 'delete the item in the Keychain'],
     ['delete', "Don't rename the Keychain item, just delete the stored token"],
     ['rename', 'Rename the token for the mail service in the Keychain'],
+    // "not to" and "avoid" negate; a conjunction ends the verb's reach; a credential word that only describes the next noun is no object.
+    ['lookup', 'Be careful not to delete the Keychain item. Look up the stored token.'],
+    ['lookup', 'Avoid deleting the Keychain item, just look up the stored token'],
+    ['delete', 'Rename files and delete Keychain items'],
+    ['lookup', 'Delete the credentials block from config.example.yml, then look up the Keychain item'],
+    ['lookup', 'Rename the token file, then look up the Keychain item'],
+    ['delete', 'Delete the credentials for the old CRM from the Keychain'],
   ]) assert.strictEqual(workflow.signalFor({ ...event, tool_input: { command } }).operation, operation, command);
 
   const prompt = { hook_event_name: 'UserPromptSubmit', prompt: 'Use stored Keychain credentials', session_id: 'fixture' };

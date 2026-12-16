@@ -16,18 +16,20 @@ standard form (`claude-code:NAME`), or in the passive "token was renamed"; "rena
 adjective ("look up the renamed Keychain item") never does. A clause selects delete only with
 `delete-generic-password` or delete/remove followed in that clause by a Keychain item, an item in the
 Keychain, credential, stored password/token or a `claude-code:NAME` item. The up to three words between the
-verb and its object may not include a preposition or relative word (containing, with, holding, for, of, in,
-from, that, which, about), so "rename the file containing credentials" is no rename; the check stops where
+verb and its object may not include a preposition, relative word or conjunction (containing, with, holding, for, of, in,
+from, that, which, about, and, or), so "rename the file containing credentials" is no rename and "rename files and delete
+Keychain items" is a delete; a credential word that only describes the next noun ("the credentials block", "the token
+file") is not an object; the check stops where
 the object starts, so "delete the item in the Keychain" and "rename the token for the mail service" still
 match. Negation is clause-level: a clause with a negator ("do not", "don't", "never", "without", "no need
-to", "must not", "should not", "shouldn't", "cannot", "can't", "won't") before the verb or the command
+to", "not to", "avoid", "must not", "should not", "shouldn't", "cannot", "can't", "won't") before the verb or the command
 selects neither, so "don't rename or delete the Keychain item" and "do not run security
 delete-generic-password" are lookups, while the next clause ("just delete the stored token") is judged on
 its own. A negated or non-matching clause selects neither. Everything else falls to the
 store/lookup/unknown decision. All of this applies only in a text that already names the Keychain, a stored
 credential or a `security` password command, with one exception: a text that names only an item
-(`claude-code:NAME`) is a credential step when it renames or deletes that item ("delete
-claude-code:OLD_TOKEN"), and is ignored otherwise (a lint command or a note that merely names the item). Rename and delete
+(`claude-code:NAME`) is a credential step when the clause that renames or deletes names that item ("delete
+claude-code:OLD_TOKEN"), and is ignored otherwise (a lint command, a note or a later clause that merely names the item). Rename and delete
 select only their own procedure or clarification: list every reader first, repoint and verify each, and
 delete the old item only through a guarded delete command when one is installed, never a raw `security`
 delete. Store candidates are excluded from lookup/unknown operations. The catalog gains no new policy
