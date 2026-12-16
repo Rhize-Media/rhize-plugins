@@ -90,6 +90,16 @@ alternatives, and revises the recommendation after challenging the rebuilt plan.
 Tripwires include a metric/data source, threshold basis, check date/cadence, proposed
 owner and action. Missing dates stay relative; unsupported thresholds stay provisional.
 
+The memo opens with a short bottom line: the recommendation, what is good, what could break
+it, what must be true before you commit, and confidence. Before the autopsy it lists what the
+plan gets right, each strength with its evidence and what must hold for it to matter, and the
+verdict names the strengths it rests on. If money or time is at stake and it does not know how
+much you could lose alone, or what past sales, usage or history you already have, expect those
+among its questions when they could change the decision. It also notes when a source (a
+vendor, a competitor, the plan's author) has a stake in its claim. Answer its questions or run
+it again later and it updates the same memo, keeping risk and strength IDs, saying what
+changed and whether the recommendation moved.
+
 A thin idea gets a few focused questions, not seven invented failures. A plan can be
 rejected if its numbers or constraints cannot meet its goal. For internal decisions,
 inertia or conflicting incentives can replace a competitor. Expect roughly 1–2 pages,
