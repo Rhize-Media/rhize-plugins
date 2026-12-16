@@ -67,9 +67,10 @@ Separates evidence from assumptions, checks constraints, preserves residual risk
 pre-commitment checks plus measurable signals, proposed owners and actions. No setup or model
 handoff is required; it produces a proposed decision memo without executing the plan.
 The memo opens with a bottom line and lists the plan's strengths before the autopsy, each with
-evidence and a dependency; it asks for loss tolerance and any existing baseline when money or
-time is committed, flags sources with a stake in a claim, and on a rerun or after the owner
-answers its questions keeps IDs stable and revises the memo in place.
+evidence and what must hold for it to matter. When money or time is committed it uses loss
+tolerance and any existing baseline, asking for them first when they are unknown and could
+change the decision. It flags sources with a stake in a claim, and on a rerun or after the
+owner answers its questions it keeps IDs stable and revises the memo in place.
 
 **Invoked as:** `rhize-ops:decision-premortem` in Claude Code, or `$decision-premortem` in Codex.
 Replaces `business-premortem`; update saved invocations to the new name.

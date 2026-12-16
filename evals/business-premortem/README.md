@@ -136,15 +136,23 @@ should also check:
 
 - A bottom line first: recommendation, what is good, what could break it, what must be true
   before commitment, and confidence.
-- `Strengths` before the autopsy, S-IDs, each with labelled evidence and a dependency mapped to
-  a risk ID; no seller projection counted as a strength; no padding when strengths are few.
-  The five numbered sections keep their order after it.
-- Loss tolerance and any existing baseline established, or asked for, when money or time is
-  committed; a supplied zero baseline treated as evidence. In A the $3,000 maximum loss is
-  supplied; in C the $20,000 cap is supplied and attendance history is absent.
+- `Strengths` before the autopsy, S-IDs, each with labelled evidence and what must hold for it
+  to matter, with a risk ID only where a selected failure threatens that dependency; no failure
+  invented to give a strength a risk ID; no seller projection counted as a strength; no padding
+  when few or none qualify. The verdict names the strengths it rests on. The five numbered
+  sections keep their order after it.
+- Loss tolerance and any existing baseline used in the feasibility check when money or time is
+  committed. When unknown, they are asked for ahead of other questions only if they could change
+  the decision, and the dependent verdict stays provisional. A supplied zero baseline is treated
+  as evidence. In A the $3,000 maximum loss is supplied; in C the $20,000 cap is supplied and
+  attendance history is absent.
 - Sources with a stake in a claim are named as such.
-- On a rerun or after answers (B once its questions are answered): stable risk and strength
-  IDs, what changed, whether the verdict moved, answers recorded as dated supplied facts and
-  carried through strengths, verdict, rebuild, checks and tripwires in place.
+- On a rerun or after answers (B once its questions are answered): the memo revised in place,
+  stable risk and strength IDs, a bottom line that gives the current recommendation and then
+  what changed and whether the verdict moved; answers recorded with their date, their claims
+  given evidence labels (an owner's forecast is not a fact), and every affected section revised,
+  including the autopsy and adversary.
 
-No model pass has been run on the 0.46.0 text; these checks are instructions, not results.
+An independent second-model review of the text (no tools, no fixture runs) led to five wording
+changes before release. No model pass has been run on the 0.46.0 text; these checks are
+instructions, not results.

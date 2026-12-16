@@ -11,8 +11,6 @@ metadata:
 
 Turn plausible failure into a better decision. Preserve the sequence **autopsy → verdict
 → rebuild → adversary → tripwires**. Be candid without manufacturing pessimism or reassurance.
-Before the autopsy, record what the plan gets right, so the verdict weighs strengths against
-failure modes instead of listing risks alone.
 
 ## Frame the decision
 
@@ -35,10 +33,11 @@ Where time matters, compare required effort with available hours; do not invent 
 interruption allowance. Show calculations as **derived from supplied inputs**. Distinguish
 gross commitments from net loss; refundable receipts are not earned revenue or guaranteed loss protection.
 
-When money or time is committed, establish two inputs before the verdict: the owner's loss
-tolerance (the most they would carry alone if it failed) and any existing baseline for the
-outcome being forecast (past sales, usage or history). A baseline of zero is evidence, not a
-gap. If either is missing, it takes one of the questions below.
+When money or time is committed, use the owner's loss tolerance (the most they would carry
+alone if it failed) and any existing baseline for the outcome being forecast (past sales,
+usage or history) in the feasibility check. A measured zero is evidence, not a gap. If either
+is unknown, give it priority among the questions below when it could change the decision, and
+keep any verdict that depends on a missing answer provisional.
 
 Ask at most three questions whose answers could change the decision. Without a concrete
 plan or failure definition, return those questions, any independently derivable constraint
@@ -47,15 +46,13 @@ findings and a reversible next step. Do not invent an autopsy to fill missing co
 ## Strengths
 
 After the frame and before the autopsy, list what the plan gets right: up to nine, strongest
-first, each with a stable ID (S1, S2 and so on). Give each strength its evidence, labelled like
-any other claim, and what it depends on, mapped to a risk ID once the autopsy exists. A
-strength with no stated dependency is reassurance, not analysis. A seller's projection is not
-a strength. Put a double-edged fact, such as a growing category that also brings competitors,
-under the risk it feeds. Do not pad the list: say so when the plan has few strengths.
+first, each with a stable ID (S1, S2 and so on). For each strength, label its evidence like
+any other claim and state what must hold for it to matter. After drafting the autopsy, add the
+relevant risk ID wherever a selected failure threatens that dependency. A seller's projection
+is not a strength. Put a double-edged fact, such as a growing category that also brings
+competitors, under the risk it feeds. Do not pad the list; if few or none qualify, say so.
 
-Weigh the strengths in the verdict, name the ones the recommendation rests on, and say which
-survive the rebuild and the adversary. The five numbered sections keep their order after this
-one.
+After challenging the rebuild, say which strengths still hold.
 
 ## 1. Autopsy
 
@@ -83,9 +80,10 @@ Call a **fatal flaw** only when a cited constraint defeats the goal even if ever
 else works. Separate it from an unresolved deal-breaker. State the cheapest useful test
 and what evidence would change the verdict, including toward proceeding.
 
-Compare the best feasible alternative and the cost of delay; name blocked comparisons
-when inputs are unknown. Recommend **proceed / proceed with changes / pause to test /
-decline** provisionally. If a fatal flaw already rejects the plan, keep later sections
+Compare the best feasible alternative and the cost of delay; name blocked comparisons when
+inputs are unknown. Recommend **proceed / proceed with changes / pause to test / decline**
+provisionally, weighing strengths against failures, and name the strengths the
+recommendation rests on. If a fatal flaw already rejects the plan, keep later sections
 brief and conditional on a viable rebuild.
 
 ## 3. Rebuild
@@ -139,14 +137,15 @@ agreed by the decision owner.
 
 ## Reruns and answers
 
-On a rerun, keep risk and strength IDs stable, open with what changed since the last run
-(plan, evidence, dates), and say whether the verdict moved and why.
+For a rerun or an update after answers, revise the existing memo in place when available. In
+the opening bottom line, give the current recommendation, then say what changed (plan,
+evidence, dates) and whether it moved the verdict and why. Retain existing IDs for the same
+risks and strengths.
 
-When the owner answers the questions, record each answer as a supplied fact with its date,
-re-run the feasibility and exposure checks, and carry the answer through every section that
-depends on it: strengths, verdict, rebuild, checks and tripwires. Revise the note in place
-rather than adding a postscript. Say plainly when an answer changes the recommendation, and
-when an early warning the memo named has already fired.
+When the owner answers the questions, record what they said and when. Apply the evidence
+labels from the frame to each material claim in the answer. Recalculate feasibility and
+exposure, then revise every affected section of the memo. Say plainly when an answer changes
+the recommendation, and when an early warning the memo named has already fired.
 
 ## Deliver and audit
 

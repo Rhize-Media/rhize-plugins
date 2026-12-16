@@ -105,3 +105,13 @@ only); this map. Planned but unchanged: openai.yaml (generic prompt still correc
 .agents/plugins/marketplace.json, generated/skill-map.indexes.json, generated/SKILL-CATALOG.md.
 All six quality-contract phrases present; front matter and closing paragraph unchanged.
 Verdict: IN_SYNC_WITH_EXCEPTIONS — model behavior on the new sections is unverified (no live pass).
+
+## Review follow-up (before merge)
+An independent second-model review led to five wording changes: loss tolerance and baseline
+feed the feasibility check and get question priority only when they could change the decision;
+a strength states what must hold and gets a risk ID only where a selected failure threatens it;
+the verdict section names the strengths it rests on, and the opening-paragraph sentence was cut;
+reruns and answers revise the memo in place, with what changed inside the bottom line; answers
+get evidence labels and every affected section is revised. README, GUIDE, the CHANGELOG bullet
+and the eval checklist were aligned; version unchanged at 0.46.0. The invariants above still
+hold. A second gate preparation covered this follow-up. No model pass has been run.

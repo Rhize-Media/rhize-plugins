@@ -5756,15 +5756,15 @@
       "treeHash": "2bde8aeeb1077f08019d26328b57f51ac7b43359d42293e8c33850b6792284aa"
     },
     {
-      "contentHash": "9990501c39b2e6a40a249547a30d252897feade53969f4ba52423411370e3a03",
+      "contentHash": "7e3610d4b6eaecd20cae463c7fb23d9bce718399ff61f69549e55af50ec5e71d",
       "description": "Stress-test a concrete decision or plan before committing. Use for \"run a pre-mortem\", \"why would this plan fail\", or \"stress-test this decision\" across business, projects, team processes and personal choices. Produce a revised plan, stop conditions and measurable tripwires. Not an incident postmortem, code review or execution workflow.",
       "fileCount": 2,
       "id": "skill:rhize-ops/decision-premortem",
       "kind": "skill",
       "name": "decision-premortem",
       "path": "rhize-ops/skills/decision-premortem/SKILL.md",
-      "totalBytes": 9936,
-      "treeHash": "c338be8d5f6ddc3230ded0bfee4802a824a528cc36fa83b274fadcf64ed05da2"
+      "totalBytes": 9916,
+      "treeHash": "1444cf17e33e445bb0cdc20417f2dcae2b0973fa68dc6b07cc401603aa3af113"
     },
     {
       "contentHash": "352401cff4280d39db68bf093d5322d34516d67f40640928e0a2db35540cdfd6",
