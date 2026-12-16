@@ -322,3 +322,34 @@ unchanged. The five Context Doctor files pinned by claude-routines are untouched
 Checks after: the 14 node tests, the relevant pytest folders, validate_plugin_configs.py,
 validate_skill_map.py --check-stale, setup_artifacts.py --check, render_skill_map_docs.py,
 bump_version.py --check --since origin/main.
+
+## Fix round 4 (2026-12-16, fourth code review: 3 medium, 1 low, all in the hook)
+
+- A negated rename or delete ("be careful not to delete", "avoid deleting") selected the procedure. The
+  negator list gains "not to" and "avoid".
+- Two verbs joined by "and" or "or" ("rename files and delete Keychain items") lost the second verb's object.
+  The gap between verb and noun now crosses "and" and "or".
+- A credential noun used as a modifier of something else ("the token file", "the credentials block") selected
+  the procedure. A noun followed by block, section, file, field, line, folder, directory, comment, column,
+  table, doc, page, test, fixture, example, option, parser or variable is not the object.
+- Low: a bare `claude-code:NAME` anywhere in the prompt satisfied the item check. The item must be named in
+  the clause that selects the operation (`changeOperation` returns the clause).
+- Tests: seven new cases in `tests/skill-map/test_credential_workflow.js`; five mutation checks killed.
+  `rhize-context-manager/docs/workflow-selection.md` and the changelog state the rules.
+- Unaffected: the doctor reason codes and the five files pinned by claude-routines
+  `scheduled/context-doctor-release.json` (sha256 unchanged).
+
+## Main brought in again (2026-12-16, main c0fa52f)
+
+Main released rhize-ops 0.45.2 and 0.46.0 and rhize-context-manager 0.55.0. Main's versions and changelog
+entries are kept; this branch's six bumps were re-made with `scripts/bump_version.py` on top: rhize-devflow
+2.38.0, perplexity-research 0.2.3, obsidian-second-brain 1.10.2, seo-aeo-geo 1.7.2, rhize-ops 0.46.1,
+rhize-context-manager 0.56.0, marketplace 2.146.0. Managed docs re-rendered with
+`scripts/render_skill_map_docs.py`.
+
+Files that arrive from main with this merge and are not changed by this branch (main's content, taken as is):
+`rhize-context-manager/docs/skill-advisor.md`, `rhize-context-manager/scripts/build_local_skill_map.py`,
+`rhize-context-manager/scripts/skill_advisor.js`, `rhize-ops/docs/agent-bridge.md`,
+`rhize-ops/scripts/install_bridge.py`, `scripts/query_skill_map.py`, `scripts/viewer/viewer-template.html`,
+`tests/rhize-context-manager/test_build_local_skill_map_inferred.py`, `tests/rhize-ops/test_install_bridge.py`,
+`tests/skill-map/test_advisor_edges.py`, `tests/skill-map/test_skill_advisor.js`.

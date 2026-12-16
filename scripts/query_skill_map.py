@@ -26,7 +26,7 @@ Spec shape (see catalog/queries.json):
     -> resolves `arg` to a start node id (see normalize_arg()), then for each
        step walks every edge of `edge` type in the given `direction` ("out":
        edge.from == start, "in": edge.to == start) and collects the OTHER
-       endpoint under the `as` key.
+       endpoint under the `as` key, optionally filtering its ID by `endpointKind`.
   {"listEdges": "<edgeType>"}
     -> dumps every edge of that type as {"from", "to"} pairs.
   {"kind": "unroutable"}
@@ -91,6 +91,10 @@ def run_steps(doc: dict, start_id: str, steps: list[dict]) -> dict:
                 matches.append(edge["to"])
             elif direction == "in" and edge.get("to") == start_id:
                 matches.append(edge["from"])
+        kind = step.get("endpointKind")
+        if kind:
+            prefix = kind + ("/" if ":" in kind else ":")
+            matches = [item for item in matches if item.startswith(prefix)]
         result[key] = sorted(set(matches))
     return result
 

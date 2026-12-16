@@ -215,9 +215,9 @@ class BuildResolvedIndexesInferredTests(unittest.TestCase):
             "succession": {},
         }
 
-    def test_schema_version_bumped_to_1_2_0(self) -> None:
+    def test_schema_version_bumped_to_1_2_1(self) -> None:
         result = self.module.build_resolved_indexes(self.static_indexes, [])
-        self.assertEqual(result["schemaVersion"], "1.2.0")
+        self.assertEqual(result["schemaVersion"], "1.2.1")
 
     def test_declared_signals_are_copied_but_never_mutated(self) -> None:
         third_party_nodes = [
@@ -436,7 +436,7 @@ class BuildLocalSkillMapCliInferredTests(unittest.TestCase):
             self.assertIn("keyword-research, seo", result.stdout)
             self.assertFalse(out_dir.exists(), "report-inferred must write nothing")
 
-    def test_resolved_indexes_get_inferred_signal_and_schema_1_2_0(self) -> None:
+    def test_resolved_indexes_get_inferred_signal_and_schema_1_2_1(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             fixture = self._write_fixture(tmp_path)
@@ -447,7 +447,7 @@ class BuildLocalSkillMapCliInferredTests(unittest.TestCase):
             resolved_indexes_path = out_dir / "skill-map.indexes.resolved.json"
             self.assertTrue(resolved_indexes_path.is_file())
             doc = json.loads(resolved_indexes_path.read_text())
-            self.assertEqual(doc["schemaVersion"], "1.2.0")
+            self.assertEqual(doc["schemaVersion"], "1.2.1")
             entries = doc["router"]["signals"].get(fixture["skill_id"])
             self.assertIsNotNone(entries, f"expected signals for {fixture['skill_id']}")
             kinds = {(e["kind"], e["label"]) for e in entries}

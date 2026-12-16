@@ -211,7 +211,7 @@ const EDGE_INFO = {
   "replaces": {
     what: "Retirement: A fully replaces B. Treat B as retired.",
     dir: "A → B: use A; B should no longer be reached for.",
-    usedBy: "Routing prefers A; B is a removal candidate.",
+    usedBy: "Check availability and migration guidance before retiring B.",
     src: "catalog/skill-relations.json" },
   "supersedes": {
     what: "Transitional replacement: A is the new way, but B still ships for now.",
@@ -244,9 +244,9 @@ const EDGE_INFO = {
     usedBy: "skill-dashboard leverage and plugin-prune decisions.",
     src: "local overlay only (skill-monitor on your machine)" },
   "augments": {
-    what: "Cross-cutting booster: run A alongside anything tagged with this topic to improve it.",
-    dir: "A → topic tag: A is a modifier for that whole topic, not one skill.",
-    usedBy: "skill-router adds A as a companion suggestion for matching prompts.",
+    what: "A may complement a topic or skill. External targets are optional capabilities.",
+    dir: "A → topic or skill means A can help. A → external names a tool A can use.",
+    usedBy: "The advisor experiment labels relevant options. This edge alone never invokes a skill.",
     src: "frontmatter (Rhize) or relations catalog (third-party)" },
   "remediates": {
     what: "Fix-it routing: A is the thing to reach for when this failure shows up.",

@@ -11,8 +11,12 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
-- _2026-12-15_ version bump — 0.45.1 → 0.45.2 (patch); marketplace 2.143.3 → 2.143.4.
+- _2026-12-16_ version bump — 0.46.0 → 0.46.1 (patch); marketplace 2.145.3 → 2.145.4.
 - Replace the clipboard and literal-value Atlassian credential store commands in the README and the `jira_attach.py` hint with the interactive prompt form and its caveats (terminal only, never on the command line, 128-byte prompt limit, a stdin-based writer such as `kc-put` where installed for the token).
+- _2026-12-15_ version bump — 0.45.2 → 0.46.0 (minor); marketplace 2.143.0 → 2.144.0.
+- _2026-12-15_ `decision-premortem`: a strengths section before the autopsy (stable S-IDs, each with labelled evidence and what must hold for it to matter, linked to a risk ID where a selected failure threatens it; the verdict names the strengths it rests on); loss tolerance and any existing baseline feed the feasibility check when money or time is committed (a measured zero is evidence; an unknown one gets priority among the three questions when it could change the decision); sources with a stake in a claim are labelled; the memo opens with a bottom line; a rerun or an update after answers revises the memo in place, keeps IDs stable and says in the bottom line what changed, and the owner's answers are recorded with their date and labelled like any other evidence. The five numbered headings, front matter and execution boundary are unchanged. Learned from running the skill twice on a real decision and revised after an independent second-model review; no model pass has been run on the new text.
+- _2026-12-15_ version bump — 0.45.1 → 0.45.2 (patch); marketplace 2.142.0 → 2.142.1.
+- _2026-12-15_ `install_bridge.py --mirror-desktop --wait-for-quit`: the handshake runs before the wait, the write follows within about a second of a quit (0.5 s polling, no settle sleep), a run that loses the race to a relaunching Claude Desktop keeps waiting for the next quit instead of exiting, and after a write it keeps watching when Desktop restarted by itself. Twice a waiting run wrote nothing because an app update relaunched Desktop about four seconds after it quit.
 - _2026-12-11_ version bump — 0.45.0 → 0.45.1 (patch); marketplace 2.141.0 → 2.141.1.
 - _2026-12-11_ confinement probe: a Codex exec result recorded as one JSON object line has its `output` string decoded and appended before the line-anchored checks, so the env step's variable names are seen (the probe was `inconclusive` with `env: no variable names in the output`).
 - _2026-12-10_ version bump — 0.44.0 → 0.45.0 (minor); marketplace 2.139.0 → 2.140.0.

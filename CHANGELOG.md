@@ -40,12 +40,16 @@ point-in-time record.
 
 ### Added
 
-- _2026-12-15_ version bump — **rhize-context-manager** 0.54.0 → 0.55.0 (minor); marketplace 2.143.4 → 2.144.0.
-- _2026-12-15_ version bump — **rhize-ops** 0.45.1 → 0.45.2 (patch); marketplace 2.143.3 → 2.143.4.
-- _2026-12-15_ version bump — **seo-aeo-geo** 1.7.1 → 1.7.2 (patch); marketplace 2.143.2 → 2.143.3.
-- _2026-12-15_ version bump — **obsidian-second-brain** 1.10.1 → 1.10.2 (patch); marketplace 2.143.1 → 2.143.2.
-- _2026-12-15_ version bump — **perplexity-research** 0.2.2 → 0.2.3 (patch); marketplace 2.143.0 → 2.143.1.
-- _2026-12-15_ version bump — **rhize-devflow** 2.37.1 → 2.38.0 (minor); marketplace 2.142.0 → 2.143.0.
+- _2026-12-16_ version bump — **rhize-context-manager** 0.55.0 → 0.56.0 (minor); marketplace 2.145.4 → 2.146.0.
+- _2026-12-16_ version bump — **rhize-ops** 0.46.0 → 0.46.1 (patch); marketplace 2.145.3 → 2.145.4.
+- _2026-12-16_ version bump — **seo-aeo-geo** 1.7.1 → 1.7.2 (patch); marketplace 2.145.2 → 2.145.3.
+- _2026-12-16_ version bump — **obsidian-second-brain** 1.10.1 → 1.10.2 (patch); marketplace 2.145.1 → 2.145.2.
+- _2026-12-16_ version bump — **perplexity-research** 0.2.2 → 0.2.3 (patch); marketplace 2.145.0 → 2.145.1.
+- _2026-12-16_ version bump — **rhize-devflow** 2.37.1 → 2.38.0 (minor); marketplace 2.144.0 → 2.145.0.
+- _2026-12-15_ version bump — **rhize-ops** 0.45.2 → 0.46.0 (minor); marketplace 2.143.0 → 2.144.0.
+- Context Manager 0.55.0. Compare the same optional skill choices with and without relationship hints on reviewed Claude and Codex tasks. Correct learned next-step order and distinguish optional capabilities from companion skills.
+- _2026-12-15_ version bump — **rhize-context-manager** 0.54.0 → 0.55.0 (minor); marketplace 2.142.1 → 2.143.0.
+- _2026-12-15_ version bump — **rhize-ops** 0.45.1 → 0.45.2 (patch); marketplace 2.142.0 → 2.142.1.
 - _2026-12-15_ version bump — **rhize-context-manager** 0.53.2 → 0.54.0 (minor); marketplace 2.141.2 → 2.142.0.
 - _2026-12-15_ version bump — **rhize-devflow** 2.37.0 → 2.37.1 (patch); marketplace 2.141.1 → 2.141.2.
 - _2026-12-11_ version bump — **rhize-ops** 0.45.0 → 0.45.1 (patch); marketplace 2.141.0 → 2.141.1.

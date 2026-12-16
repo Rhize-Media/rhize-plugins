@@ -78,6 +78,15 @@ argv, backs up the file to `<release>/config-before-desktop-<UTC>/` (600), write
 file's mode, and restores the backup if the result changed anything besides `command` and `args`.
 `--dry-run` prints the plan only. Activating a release warns when Desktop's entry is stale.
 
+On 2026-12-10 and 2026-12-15 a waiting run lost the race to a Desktop that relaunched about four
+seconds after quitting (an app update): it slept, handshook and backed up after the quit, then found
+Desktop back and gave up. The wait mode now handshakes before it waits and polls every half second,
+so it writes within about a second of a quit. When Desktop is back before the write, it writes
+nothing and keeps waiting for the next quit until `--wait-for-quit` runs out. When Desktop has
+restarted by itself right after a verified write, it keeps watching until then too: at each later
+quit it writes again (with a new backup) if Desktop reverted the entry, and it fails if the entry is
+still reverted when the wait ends.
+
 ## Runtime contract
 
 The implementation uses the MCP [stdio transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports)

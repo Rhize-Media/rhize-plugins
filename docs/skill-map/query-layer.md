@@ -99,7 +99,7 @@ Seed queries:
 | Query | Arg | Answers |
 |---|---|---|
 | `what-extends` | skill id | What it extends, and what extends it. |
-| `what-augments` | skill id or `tag:topic/<slug>` | Topics it augments, or skills augmenting a topic. |
+| `what-augments` | skill id or `tag:topic/<slug>` | Topics, skill targets, optional capabilities and incoming augmenters, separated by target kind. |
 | `what-remediates` | condition slug or `tag:condition/<slug>` | Skills declaring a `remediates` edge to that condition. |
 | `what-follows` | skill id | Mined `follows` relationships (`--resolved` only — local-overlay data). |
 | `overlap-candidates` | — | Every `overlaps-with` edge in the map. |
