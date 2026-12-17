@@ -29,6 +29,7 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-17_ version bump — 0.55.0 → 0.56.0 (minor); marketplace 2.144.0 → 2.145.0.
 - Compare the same optional skill choices with and without relationship hints on reviewed Claude and Codex tasks. Correct learned next-step order and distinguish optional capabilities from companion skills.
 - _2026-12-15_ version bump — 0.54.0 → 0.55.0 (minor); marketplace 2.142.1 → 2.143.0.
 - _2026-12-15_ version bump — 0.53.2 → 0.54.0 (minor); marketplace 2.141.2 → 2.142.0.

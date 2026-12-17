@@ -18,8 +18,9 @@ import uuid
 SCHEMA = 1
 MAX_OUTPUT = 64 * 1024
 HERE = Path(__file__).resolve().parent
-OUTCOMES = {'OK', 'PROBLEM', 'NOT_RUN'}
-KINDS = {'http', 'rtk', 'claude_mem', 'codegraph', 'credentials', 'openwolf', 'adapters', 'harness'}
+OUTCOMES = {'OK', 'WARNING', 'PROBLEM', 'NOT_RUN'}
+KINDS = {'headroom', 'headroom_table', 'headroom_mcp', 'headroom_routing', 'headroom_harvest',
+         'http', 'rtk', 'claude_mem', 'codegraph', 'credentials', 'openwolf', 'adapters', 'harness'}
 
 
 def utc_now():
@@ -127,6 +128,13 @@ def summarize(rows):
         headline = 'Required checks passed; optional coverage incomplete'
     else:
         headline = 'Required checks passed'
+    warnings = sum(r['outcome'] == 'WARNING' for r in rows)
+    if warnings:
+        if not problems and not missing:
+            headline = 'Required checks completed with warnings'
+            if optional:
+                headline += ', optional coverage incomplete'
+        headline += f' ({warnings} warning{"s" if warnings != 1 else ""})'
     return {'headline': headline, 'problems': problems, 'mandatory_not_run': missing,
             'optional_not_run': optional, 'mandatory_total': sum(r['required'] for r in rows),
             'mandatory_measured': sum(r['required'] and r['outcome'] != 'NOT_RUN' for r in rows)}

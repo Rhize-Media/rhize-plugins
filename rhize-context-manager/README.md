@@ -22,7 +22,9 @@ safety-gated skill library.
 ## Design: orchestrate, don't vendor
 
 Weekly doctor optional coverage was [reviewed November 12](docs/context-doctor-review-2026-11-12.md),
-with the next review due February 15, 2027. All five required checks remain required. A sign-in
+with the next review due February 15, 2027. The nine required checks include the
+Headroom CLI, offline table verification, MCP discovery, routing and weekday harvest.
+Warnings flag partial harvests and preventive quota pauses. A sign-in
 that ends within eight days is now a visible notice; only an ended sign-in fails the check.
 The doctor identifies active capture authentication failures and quota pauses with fixed,
 private-data-free reason codes. Failed monitor start or completion delivery remains an
@@ -115,7 +117,7 @@ Coverage per feature goal: compression (context-compression), retrieval/budgetin
 
 | Command | Purpose |
 |---|---|
-| `/context-doctor` | Deterministic, bounded context-stack probes with current-run evidence, explicit `OK` / `PROBLEM` / `NOT_RUN`, and script-owned headline/delta. [Operations and verification](docs/context-doctor.md). |
+| `/context-doctor` | Deterministic, bounded context-stack probes with current-run evidence, explicit `OK` / `WARNING` / `PROBLEM` / `NOT_RUN`, and script-owned headline/delta. [Operations and verification](docs/context-doctor.md). |
 | `/context-setup` | Repo-level setup wizard: scans the repo (`config_generator.py`), probes which stack layers are actually active, proposes a tailored per-repo enable/disable list with reasons, and on confirmation writes `~/.claude/rhize-context-manager/stack.config.json`. Owns stack **config** only — hook wiring is `/rhize-core:setup` (rhize-core). |
 | `/start` | Session bookend — resume from `STATE.md` with real memory (moved from rhize-devflow) |
 | `/done` | Session bookend — delegates code-change review to `/rhize-devflow:review` when Dev Flow is available, else runs a disclosed local fallback checklist, then updates `STATE.md` before commit (moved from rhize-devflow) |
@@ -299,7 +301,7 @@ artifact — required for anything touching `follows` edges or third-party nodes
 
 | Tool | Layer | Install (external) |
 |---|---|---|
-| Headroom | wire compression proxy (:8787) | github.com/chopratejas/headroom (own hooks plugin) |
+| Headroom | offline lossless tables, MCP tools and weekday harvest | github.com/chopratejas/headroom (own hooks plugin) |
 | RTK | CLI output compression | `brew`-installed `rtk` |
 | claude-mem | global session memory (:37777) | github.com/thedotmack/claude-mem (own plugin) |
 | OpenWolf | per-repo file intel (`.wolf/`) | `openwolf` binary, per-repo opt-in |

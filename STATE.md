@@ -2,6 +2,11 @@
 
 ## Verified facts
 
+- 2026-12-17. Weekly doctor 0.56.0 checks offline Headroom tools, routing and
+  weekday receipts. The retry timer can expire before the preventive quota reset.
+  Keep those clocks distinct. Confirm persistence after new session activity.
+  Release the matching five-file scheduler pin alongside probe and test edits.
+
 - 2026-12-15. Monitor ordered pairs store earlier then later. The previous resolved
   builder inverted the relationship consumed by the next-step hook. The producer-to-hook
   regression now checks forward order, silence in reverse and declared precedence.
