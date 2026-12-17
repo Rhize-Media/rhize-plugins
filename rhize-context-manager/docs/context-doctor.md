@@ -79,15 +79,110 @@ the external monitor owns that control.
 
 ## Independent monitor
 
-The scheduler supplies `--monitor-config`, a private JSON file containing exactly
-`organization`, `monitor_slug`, `environment`, and `keychain_service`. The service names
-an existing Sentry DSN in Keychain. No secret belongs in config/source. Only a random
+The scheduler supplies `--monitor-config`, a private JSON file. It may hold the Sentry
+check-in keys, the n8n heartbeat setting, or both. Both sinks are attempted independently: a
+failure or an exception in one never prevents the other. No secret belongs in config, source
+or evidence.
+
+| `monitor.json` | Meaning |
+|---|---|
+| `{"organization", "monitor_slug", "environment", "keychain_service"}` | Sentry only (unchanged). |
+| `{"heartbeat": {"mode": "advisory"}}` | n8n heartbeat only; failures are visible, never exit 2. |
+| `{"heartbeat": {"mode": "required"}}` | n8n heartbeat only; a failed heartbeat is exit 2. |
+| the four Sentry keys plus `"heartbeat": {...}` | Both sinks. |
+
+Any other shape is invalid configuration and fails with `monitor_delivery_failed`, as before:
+an unknown key, only some of the four Sentry keys, an empty object, an extra key inside
+`heartbeat`, or a mode other than `advisory` or `required`.
+
+### Sentry check-in
+
+The service named by `keychain_service` holds the Sentry DSN in Keychain. Only a random
 check-in ID, monitor slug, status, and environment leave the host in a check-in envelope;
-no report, source content, file path, or token does. `accepted` means HTTP acceptance only: transport evidence,
-not proof of Slack delivery.
+no report, source content, file path, or token does. `accepted` means HTTP acceptance only:
+transport evidence, not proof of Slack delivery.
+
+### n8n heartbeat
+
+The heartbeat identity is fixed in code: endpoint
+`https://n8n.rhize.dev/webhook/monitor-heartbeat`, producer `rhize-routines`, monitor
+`weekly-context-doctor`. The signing secret lives only in the login Keychain item
+`claude-code:MONITOR_HEARTBEAT_SECRET` (read with `/usr/bin/security find-generic-password -s
+<service> -w`, 3 s timeout), never in a file. It must be exactly 64 lowercase hex characters
+after the trailing newline is removed; it is used as the HMAC key in that text form.
+
+Each event is one `POST` with `Content-Type: application/json`, `X-Monitor-Producer`,
+`X-Monitor-Timestamp` (unix seconds) and `X-Monitor-Signature: v1=<HMAC-SHA256 hex of
+"<producer>.<timestamp>.<raw body>">`. The body is exactly
+`{"monitor","runId","status","scheduledAt"}`: `runId` is the doctor's run id, `status` is
+`start`, `ok` or `error`.
+
+`scheduledAt` is the latest Thursday 08:00 America/New_York occurrence at or before the start,
+in UTC with a trailing `Z`. It is decided once at the start and reused by the finish of the same
+run id. The decision can also be "send nothing":
+
+- `heartbeat_early_run`: the next occurrence is at most 30 minutes ahead. The run is never
+  mapped to the previous week and never waits.
+- `heartbeat_catchup_expired`: the occurrence is 168 hours old or older (the intake refuses to
+  create a run at or before its 168-hour catch-up window; the week across the fall clock
+  change is 169 hours long).
+- `heartbeat_no_start`: a finish without a start in the same process.
+
+When the start sent nothing, the finish reports the same reason and sends nothing.
+
+Transport refuses redirects, keeps default TLS verification, uses a 5 s timeout and reads at
+most 4096 response bytes. Only HTTP 202 with JSON `ok: true` and `outcome` `recorded`,
+`duplicate` or `stale` is accepted; the outcome word is kept. A 503, a network error or a
+timeout gets one retry after 2 s with the same body and a new timestamp and signature. A 400,
+401 or any other status is never retried.
+
+### Results and reason codes
+
+`check_in` returns `{'status', 'reason'?, 'sinks': {'sentry': {...}, 'heartbeat': {...}}}`.
+Each sink has `status` `accepted`, `failed`, `skipped` or `disabled` (not configured), and may
+carry `reason`, `outcome` (heartbeat) and `mode` (heartbeat). The top-level status is:
+
+- `failed` when the Sentry sink failed, or a `required` heartbeat failed. This makes the run
+  exit 2.
+- `degraded` when nothing counted as failed but a configured heartbeat did not deliver: an
+  `advisory` heartbeat failure, or a heartbeat `skipped` for `heartbeat_early_run` or
+  `heartbeat_catchup_expired`. Skips are not delivery failures, also in `required` mode, but
+  they stay visible.
+- `accepted` otherwise. A Sentry-only config gives the same top-level status and reasons as
+  before.
+
+| Reason | Sink | Meaning |
+|---|---|---|
+| `monitor_credential_unavailable` | Sentry | Keychain refused the DSN lookup. |
+| `monitor_delivery_failed` | Sentry / config | Invalid config or status, invalid DSN, or delivery failure. |
+| `heartbeat_credential_unavailable` | heartbeat | Keychain refused or timed out. |
+| `heartbeat_credential_invalid` | heartbeat | The secret is not 64 lowercase hex characters. |
+| `heartbeat_rejected_400` | heartbeat | Intake refused the event (not retried). |
+| `heartbeat_unauthorized` | heartbeat | Intake answered 401 (not retried). |
+| `heartbeat_unavailable` | heartbeat | 503 twice. |
+| `heartbeat_redirect_refused` | heartbeat | A 3xx answer; redirects are never followed. |
+| `heartbeat_bad_response` | heartbeat | Another status, an oversized or malformed body, or `ok` not true. |
+| `heartbeat_delivery_failed` | heartbeat | Network error or timeout twice, or an unexpected fault. |
+| `heartbeat_no_start` | heartbeat | Finish without a start; counts as a failure. |
+| `heartbeat_early_run`, `heartbeat_catchup_expired` | heartbeat | Skipped; never a failure. |
+
+The console prints `Monitor HTTP <phase>: <status> (<reason>)` and then one line per
+configured sink, for example `Monitor HTTP completion heartbeat: failed [advisory]
+(heartbeat_unavailable)`. `delivery.json` stores the same fixed codes and outcome words.
+
+### Rollout and rollback
+
+1. Add `"heartbeat": {"mode": "advisory"}` next to the existing Sentry keys. Both sinks run;
+   a heartbeat failure is visible without failing the run. Confirm in n8n that start and finish
+   are recorded for the Thursday occurrence.
+2. Enable the `weekly-context-doctor` heartbeat monitor in n8n, then switch to
+   `"mode": "required"` and disable the Sentry cron monitor. Remove the four Sentry keys only
+   once the Sentry monitor is no longer wanted.
+3. Rollback: remove the `heartbeat` key (Sentry only, behavior as before), or set it back to
+   `advisory`. Re-enable the Sentry cron monitor first if it was disabled.
 
 Pilot: Thursday 08:00 America/New_York; 24-hour missed-start grace; 10-minute maximum
-runtime; first-failure/first-recovery thresholds. Sentry is outside the Mac and Claude
+runtime; first-failure/first-recovery thresholds. Sentry and n8n are outside the Mac and Claude
 scheduler. Missing launch produces no check-in; a killed run remains `in_progress`;
 problematic/incomplete mandatory coverage sends `error`; successful mandatory measurements
 send `ok`. Optional omissions remain in the report. Alert routing is separate from code.

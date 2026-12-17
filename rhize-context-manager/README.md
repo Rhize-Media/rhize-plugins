@@ -27,6 +27,10 @@ that ends within eight days is now a visible notice; only an ended sign-in fails
 The doctor identifies active capture authentication failures and quota pauses with fixed,
 private-data-free reason codes. Failed monitor start or completion delivery remains an
 operability failure, including when configuration validation prevents a report.
+The doctor can also send a signed heartbeat to the n8n monitoring intake, beside or instead of
+the Sentry check-in: `"heartbeat": {"mode": "advisory"|"required"}` in its monitor config. The
+signing secret stays in Keychain `claude-code:MONITOR_HEARTBEAT_SECRET`; an advisory heartbeat
+failure is visible without failing the run. See [Independent monitor](docs/context-doctor.md#independent-monitor).
 
 Headroom, claude-mem, Serena, OpenWolf, RTK, and CodeGraph are living external
 tools with their own release cycles. This plugin owns the *decision layer* — which tool

@@ -325,6 +325,24 @@ def watch(state, max_age_hours, max_runtime_seconds, expected_repo=None, expecte
             'last_completed_run_id':latest['run_id'] if latest else None}
 
 
+def monitor_lines(phase, result):
+    """One line per phase, then one per configured sink: fixed codes and outcome words only."""
+    def describe(entry):
+        text = entry['status']
+        if entry.get('mode'):
+            text += ' [' + entry['mode'] + ']'
+        if entry.get('outcome'):
+            text += ' ' + entry['outcome']
+        return text + (' (' + entry['reason'] + ')' if entry.get('reason') else '')
+    lines = ['Monitor HTTP ' + phase + ': ' + result['status'] +
+             (' (' + result['reason'] + ')' if result.get('reason') else '')]
+    for sink in ('sentry', 'heartbeat'):
+        entry = result.get('sinks', {}).get(sink)
+        if entry and entry['status'] != 'disabled':
+            lines.append('Monitor HTTP ' + phase + ' ' + sink + ': ' + describe(entry))
+    return lines
+
+
 def run(args):
     from context_doctor_monitor import check_in
     state = Path(args.state_dir).expanduser()
@@ -359,8 +377,8 @@ def run(args):
                                                 'start':monitor_start, 'completion':delivery})
         print(render(report, previous))
         for phase, result in (('start', monitor_start), ('completion', delivery)):
-            print('Monitor HTTP ' + phase + ': ' + result['status'] +
-                  (' (' + result['reason'] + ')' if result.get('reason') else ''))
+            for line in monitor_lines(phase, result):
+                print(line)
         print('Artifact: ' + str(directory / 'report.json'))
         return 2 if any(result['status'] == 'failed' for result in (monitor_start, delivery)) else (1 if unhealthy else 0)
     except (OSError, ValueError, TypeError, KeyError) as error:
@@ -371,6 +389,9 @@ def run(args):
         atomic_json(directory / 'delivery.json', {'run_id':run_id, 'observed_at':utc_now(),
                                                 'start':monitor_start, 'completion':delivery})
         print('NOT_RUN: runner_contract_failure (' + type(error).__name__ + ')', file=sys.stderr)
+        for phase, result in (('start', monitor_start), ('completion', delivery)):
+            for line in monitor_lines(phase, result):
+                print(line, file=sys.stderr)
         return 2
 
 
