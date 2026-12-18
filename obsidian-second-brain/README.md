@@ -223,6 +223,8 @@ macOS with the keychain helper installed:
 security add-generic-password -a "$USER" -s "claude-code:OBSIDIAN_API_KEY" -l "OBSIDIAN_API_KEY" -U -w
 ```
 
+Run it yourself in a terminal and type the value at the prompt. Never put the value on the command line, and never run it from a script or an agent shell, because a non-interactive shell stores an empty secret. The prompt truncates a value over 128 bytes: for a long value use a tool that writes through `security -i` stdin, such as `kc-put VAR` where it is installed.
+
 Anywhere (plain env var, no keychain):
 ```bash
 export OBSIDIAN_API_KEY=your_api_key_here

@@ -368,7 +368,8 @@ def run(args):
         print(render(report, previous))
         for phase, result in (('start', monitor_start), ('completion', delivery)):
             print('Monitor HTTP ' + phase + ': ' + result['status'] +
-                  (' (' + result['reason'] + ')' if result.get('reason') else ''))
+                  (' (' + result['reason'] + (' ' + result['service'] if result.get('service') else '') + ')'
+                   if result.get('reason') else ''))
         print('Artifact: ' + str(directory / 'report.json'))
         return 2 if any(result['status'] == 'failed' for result in (monitor_start, delivery)) else (1 if unhealthy else 0)
     except (OSError, ValueError, TypeError, KeyError) as error:

@@ -104,6 +104,10 @@ fi
     for _var in $MISSING; do
         echo "        security add-generic-password -a \"\$USER\" -s \"claude-code:$_var\" -l \"$_var\" -U -w"
     done
+    echo "      Run it yourself in a terminal and type the value at the prompt. Never put the value"
+    echo "      on the command line or run it from a script or agent shell. The prompt truncates a"
+    echo "      value over 128 bytes; for a long value use a tool that writes through 'security -i'"
+    echo "      stdin, such as 'kc-put VAR', where installed."
     echo
     echo "  Never paste a secret into .mcp.json or any other file in this plugin."
 } >&2

@@ -310,10 +310,10 @@ Interview-driven setup wizard for `delegate-to-teammate`. Asks who the recipient
 `delegate-to-teammate` uploads exported vault-note copies and their embedded files as Jira attachments using the Atlassian REST API, not the Atlassian MCP. Store a token once:
 
 1. Create a token at <https://id.atlassian.com/manage-profile/security/api-tokens> and copy it.
-2. `security add-generic-password -a "$USER" -s "claude-code:ATLASSIAN_API_TOKEN" -l "Atlassian API token" -U -w "$(pbpaste)" && pbcopy < /dev/null`
-3. `security add-generic-password -a "$USER" -s "claude-code:ATLASSIAN_EMAIL" -l "Atlassian account email" -U -w "<your Atlassian login email>"`
+2. `security add-generic-password -a "$USER" -s "claude-code:ATLASSIAN_API_TOKEN" -l "Atlassian API token" -U -w`, then type or paste the token at the prompt. Run it yourself in a terminal: never put the token on the command line, and never run it from a script or an agent shell, because a non-interactive shell stores an empty secret.
+3. `security add-generic-password -a "$USER" -s "claude-code:ATLASSIAN_EMAIL" -l "Atlassian account email" -U -w`, then type the account email at the prompt.
 
-**Caveat:** the interactive `-w` prompt truncates at 128 characters, so always use the clipboard form above for the token, then confirm the stored length: `security find-generic-password -a "$USER" -s "claude-code:ATLASSIAN_API_TOKEN" -w | wc -c` (a real token is ~190 characters). Without a stored token, the skill still delegates — it just lists every attachment under "Files to request from the delegator" instead of uploading.
+**Caveat:** the interactive `-w` prompt truncates a value over 128 bytes, and a real token is about 190 characters. Store the token with a tool that writes through `security -i` stdin, such as `kc-put ATLASSIAN_API_TOKEN` where it is installed, then confirm the stored length: `security find-generic-password -a "$USER" -s "claude-code:ATLASSIAN_API_TOKEN" -w | wc -c` (a real token is ~190 characters). Without a stored token, the skill still delegates — it just lists every attachment under "Files to request from the delegator" instead of uploading.
 
 ### `/memo`
 

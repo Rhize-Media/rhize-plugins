@@ -116,6 +116,10 @@ unaffected paths for a material change.
 
 ## External and operational effects
 - <database migration, cache, queue, analytics, deployment order, repair/backfill, credentials>
+- A change to a credential name, a credential loader function or a config field that holds a Keychain
+  service name pastes the output of the machine's credential impact command (for example
+  `kc-lint impact NAME`, when installed) into the map. Without such a command, list the roots
+  searched and the roots not searched, including config files outside repositories and installed copies.
 
 ## Reuse opportunities
 - <registry entry or existing implementation to reuse>
@@ -323,6 +327,8 @@ otherwise). Use it for a receipt left behind by a turn that never edited source.
 - **Unrequested indexing:** creates `.codegraph/` in a repository whose owner did not choose it.
 - **Single-root analysis:** misses the other side of a frontend/backend or service boundary.
 - **No reconciliation:** leaves a pre-implementation map stale as soon as the code changes.
+- **Unlisted credential readers:** renames a credential, loader or Keychain service field without
+  listing every reader, so a reader outside the searched roots fails after the change.
 
 ## Related Workflows
 

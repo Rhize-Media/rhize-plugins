@@ -11,7 +11,7 @@ This guide explains what the rhize-devflow plugin does, how its pieces fit toget
 When a task needs stored credentials, use the `credential-access` skill. It starts with an
 already authenticated service CLI, then uses an exact Keychain CLI lookup only if necessary.
 Keep the value inside the consuming child process; report metadata only. Missing credentials
-or OS consent stop that step rather than opening Keychain Access.
+or OS consent stop that step rather than opening Keychain Access. Before renaming or deleting a Keychain item, list every reader of its name and verify each reader after the change; the skill's "Changing a credential name" section has the steps.
 
 The auto-wired credential guard rejects explicit Keychain GUI selection/launch requests before
 supported tools run, including during existing tasks. Codex must trust the current hook

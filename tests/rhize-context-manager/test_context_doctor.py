@@ -598,5 +598,51 @@ class DoctorContractTests(unittest.TestCase):
             self.assertNotIn('secret-value',json.dumps(outcome))
 
 
+    def monitor_outcome(self, **keychain_kwargs):
+        from context_doctor_monitor import check_in
+        config=self.root/'monitor.json'
+        config.write_text(json.dumps({'organization':'example','monitor_slug':'test',
+                           'environment':'test','keychain_service':'claude-code:EXAMPLE_DSN'}))
+        with patch('context_doctor_monitor.subprocess.run',**keychain_kwargs):
+            return check_in(config,self.context['run_id'],'ok')
+
+    def test_monitor_credential_exit_codes_map_to_reasons_with_service(self):
+        for code,reason in ((44,'monitor_credential_missing'),(36,'monitor_credential_interaction_not_allowed'),
+                            (51,'monitor_credential_denied'),(128,'monitor_credential_denied')):
+            outcome=self.monitor_outcome(return_value=subprocess.CompletedProcess([],code,stdout=b'secret-value',stderr=b''))
+            self.assertEqual(outcome,{'status':'failed','reason':reason,'service':'claude-code:EXAMPLE_DSN'})
+            self.assertNotIn('secret-value',json.dumps(outcome))
+
+    def test_monitor_unknown_credential_exit_keeps_unavailable_reason(self):
+        outcome=self.monitor_outcome(return_value=subprocess.CompletedProcess([],1,stdout=b'',stderr=b''))
+        self.assertEqual(outcome,{'status':'failed','reason':'monitor_credential_unavailable','service':'claude-code:EXAMPLE_DSN'})
+
+    def test_monitor_security_timeout_is_credential_timeout(self):
+        outcome=self.monitor_outcome(side_effect=subprocess.TimeoutExpired('security',3))
+        self.assertEqual(outcome,{'status':'failed','reason':'monitor_credential_timeout','service':'claude-code:EXAMPLE_DSN'})
+
+    def test_monitor_transport_timeout_stays_delivery_failed(self):
+        with patch('context_doctor_monitor.urllib.request.urlopen',side_effect=TimeoutError):
+            outcome=self.monitor_outcome(return_value=subprocess.CompletedProcess([],0,stdout=b'https://public@o123.ingest.us.sentry.io/456',stderr=b''))
+        self.assertEqual(outcome,{'status':'failed','reason':'monitor_delivery_failed'})
+
+    def test_console_line_shows_reason_with_service(self):
+        from types import SimpleNamespace
+        from contextlib import redirect_stdout
+        import io
+        report = self.valid_report()
+        args = SimpleNamespace(state_dir=str(self.root/'run-state'), monitor_config='fixture',
+                               config='fixture', repo=str(self.root), home=str(self.root), rtk_bin=None)
+        output = io.StringIO()
+        missing = {'status':'failed','reason':'monitor_credential_missing','service':'claude-code:EXAMPLE_DSN'}
+        with patch.object(doctor, 'load_json', return_value=report['config']), \
+             patch.object(doctor, 'collect_probe', return_value=report['probes'][0]), \
+             patch.object(doctor, 'validate_report'), patch.object(doctor, 'render', return_value='fixture'), \
+             patch('context_doctor_monitor.check_in', side_effect=[missing, {'status':'accepted'}]), \
+             redirect_stdout(output):
+            self.assertEqual(doctor.run(args), 2)
+        self.assertIn('Monitor HTTP start: failed (monitor_credential_missing claude-code:EXAMPLE_DSN)', output.getvalue())
+
+
 if __name__ == '__main__':
     unittest.main()

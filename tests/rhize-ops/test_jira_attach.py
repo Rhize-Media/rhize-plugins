@@ -192,9 +192,12 @@ def test_401_gives_exit_2_with_store_hint_and_no_token_in_output(tmp_path, capsy
     assert (
         "Atlassian credentials rejected, or attachments not permitted for this issue "
         "(HTTP 401). Store or refresh the token with: security add-generic-password "
-        '-a "$USER" -s "claude-code:ATLASSIAN_API_TOKEN" -l "Atlassian API token" -U '
-        '-w "$(pbpaste)"'
+        '-a "$USER" -s "claude-code:ATLASSIAN_API_TOKEN" -l "Atlassian API token" -U -w '
+        "(run it yourself in a terminal and type the token at the prompt; never put it on the command line. "
+        "The prompt truncates a value over 128 bytes, so for a long token use a tool that writes through "
+        "`security -i` stdin, such as `kc-put ATLASSIAN_API_TOKEN`, where installed)"
     ) in err
+    assert '-w "$(pbpaste)"' not in err
 
 
 def test_missing_credentials_exit_2_before_any_upload(tmp_path, capsys, monkeypatch):

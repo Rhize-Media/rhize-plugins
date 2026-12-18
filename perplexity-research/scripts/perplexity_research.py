@@ -235,6 +235,8 @@ def cookies_from_keychain():
     result = subprocess.run(["/usr/bin/security", "find-generic-password", "-a",
                              pwd.getpwuid(os.getuid()).pw_name, "-s", KEYCHAIN_SERVICE, "-w"],
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=10)
+    if result.returncode == 44:
+        raise BridgeError("keychain_credentials_missing")
     if result.returncode or len(result.stdout) > 65536:
         raise BridgeError("keychain_credentials_unavailable")
     try:

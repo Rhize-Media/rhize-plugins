@@ -6,6 +6,8 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-18_ version bump — 1.10.1 → 1.10.2 (patch); marketplace 2.147.1 → 2.147.2.
+- Correct the Keychain store instruction in README, GUIDE, the setup doc and the launcher's exit-78 message: run the interactive prompt form yourself in a terminal, never put the value on the command line or run it from a script or agent shell, and use a stdin-based writer such as `kc-put` where installed for a value over 128 bytes. The launcher script stays byte-identical across plugins.
 - _2026-12-07_ version bump — 1.10.0 → 1.10.1 (patch); marketplace 2.134.7 → 2.134.8.
 - Document every user-data folder in a "Where your data lives" section (README + GUIDE: path, override variable, contents, creating command, safe to delete). No runtime behavior changes.
 - Add reviewed multi-source, multi-page compilation with source-excerpt bundles, all-page preflight, recoverable batch apply, human-edit protection, dependency-aware purge and observation-only inspect. Preserve v1 proposals/manifests; render native Properties and source links. Reconcile approved-root qmd instructions and indexing boundaries.

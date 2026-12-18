@@ -5,8 +5,36 @@
 `hooks/credential-workflow.js` is a separate UserPromptSubmit/PreToolUse dispatcher, including
 credential steps that arise after task intake. Its `credential-procedure` registry decision uses the policy
 `credential-cli-v1`, with fixed procedures in `catalog/credential-workflows.json`: authenticated
-service CLI first, necessary private Keychain CLI lookup, explicitly authorized storage, or
-clarification. Store candidates are excluded from lookup/unknown operations. Source reads,
+service CLI first, necessary private Keychain CLI lookup, explicitly authorized storage, a rename
+of a Keychain item name, a deletion of one, or clarification. Rename and delete are decided clause by clause: the text is split at commas,
+semicolons, question and exclamation marks, newlines, a full stop or colon that is followed by white space
+or ends the text (so `claude-code:NAME` and `config.json` stay whole) and the words "then", "and then", "before" and "after", and the first clause
+that selects one wins (rename is checked before delete). A clause selects rename only when `rename` or
+`repoint` (or their gerunds) is followed in that same clause by a credential object such as a Keychain
+item, an "item in (or from) the Keychain", token, secret, reader, service name or an item named in the
+standard form (`claude-code:NAME`), or in the passive "token was renamed"; "renamed" as an
+adjective ("look up the renamed Keychain item") never does. A clause selects delete only with
+`delete-generic-password` or delete/remove followed in that clause by a Keychain item, an item in the
+Keychain, credential, stored password/token or a `claude-code:NAME` item. The up to three words between the
+verb and its object may not include a preposition, relative word or conjunction (containing, with, holding, for, of, in,
+from, that, which, about, and, or), so "rename the file containing credentials" is no rename and "rename files and delete
+Keychain items" is a delete; a credential word that only describes the next noun ("the credentials block", "the token
+file") is not an object; the check stops where
+the object starts, so "delete the item in the Keychain" and "rename the token for the mail service" still
+match. Negation is clause-level: a clause with a negator ("do not", "don't", "never", "without", "no need
+to", "not to", "avoid", "must not", "should not", "shouldn't", "cannot", "can't", "won't") before the verb or the command
+selects neither, so "don't rename or delete the Keychain item" and "do not run security
+delete-generic-password" are lookups, while the next clause ("just delete the stored token") is judged on
+its own. A negated or non-matching clause selects neither. Everything else falls to the
+store/lookup/unknown decision. All of this applies only in a text that already names the Keychain, a stored
+credential or a `security` password command, with one exception: a text that names only an item
+(`claude-code:NAME`) is a credential step when the clause that renames or deletes names that item ("delete
+claude-code:OLD_TOKEN"), and is ignored otherwise (a lint command, a note or a later clause that merely names the item). Rename and delete
+select only their own procedure or clarification: list every reader first, repoint and verify each, and
+delete the old item only through a guarded delete command when one is installed, never a raw `security`
+delete. Store candidates are excluded from lookup/unknown operations. The catalog gains no new policy
+id: `credential-cli-v1` stays, and its instrument hash is computed from the catalog at runtime, so an
+operator activation bound to the earlier catalog reads as shadow until it is set again. Source reads,
 unrelated issue bodies and code-mode wrappers are not classified as executable credential steps.
 This is a narrow credential-step detector, not a replacement keyword classifier for the general
 workflow family pilot below.

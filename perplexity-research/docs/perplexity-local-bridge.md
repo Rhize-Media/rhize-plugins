@@ -182,6 +182,12 @@ is supplied to `security` through stdin, never argv; output is suppressed and re
 match before `stored`. Only then run `health` to verify subscription access with GETs.
 No automatic refresh, password login, broader cookie export or query retry is added.
 
+When a job cannot read that item, the error code tells the cases apart. `keychain_credentials_missing`
+means `security` found no item under the configured service name (exit 44): the item was never stored,
+was renamed or was deleted, so check the `keychainService` setting against the item name and run the
+session setup again. `keychain_credentials_unavailable` covers every other read failure, such as a
+locked Keychain or a denied prompt, and an oversized value.
+
 Repeated start while a helper is alive reuses it. After completion/failure, start creates a new
 handoff. Terminal state drops the public descriptor and deletes ciphertext; expiry does likewise.
 After a hard process crash, the next status/start marks interruption and cleans any residual

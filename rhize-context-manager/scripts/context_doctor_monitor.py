@@ -9,6 +9,12 @@ from urllib.parse import urlsplit, urljoin
 import uuid
 
 
+# Low byte of the OSStatus that `security` returns: 44 item not found, 36 interaction not
+# allowed (locked), 51 authorization failed, 128 user cancelled. Any other code stays generic.
+CREDENTIAL_REASONS = {44:'monitor_credential_missing', 36:'monitor_credential_interaction_not_allowed',
+                      51:'monitor_credential_denied', 128:'monitor_credential_denied'}
+
+
 def check_in(config_path, run_id, status):
     if not config_path:
         return {'status':'disabled'}
@@ -21,10 +27,14 @@ def check_in(config_path, run_id, status):
         for field in ('organization','monitor_slug','environment'):
             if not re.fullmatch(r'[a-zA-Z0-9_-]{1,80}', config[field]):
                 raise ValueError('invalid_monitor_identity')
-        credential = subprocess.run(['/usr/bin/security','find-generic-password','-s',config['keychain_service'],'-w'],
-                                    stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=3)
+        try:
+            credential = subprocess.run(['/usr/bin/security','find-generic-password','-s',config['keychain_service'],'-w'],
+                                        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=3)
+        except subprocess.TimeoutExpired:
+            return {'status':'failed','reason':'monitor_credential_timeout','service':config['keychain_service']}
         if credential.returncode:
-            return {'status':'failed','reason':'monitor_credential_unavailable'}
+            reason = CREDENTIAL_REASONS.get(credential.returncode, 'monitor_credential_unavailable')
+            return {'status':'failed','reason':reason,'service':config['keychain_service']}
         dsn = credential.stdout.decode().strip()
         parsed = urlsplit(dsn)
         if parsed.scheme != 'https' or not parsed.hostname or not parsed.hostname.endswith('.sentry.io') or not parsed.username or parsed.password or not parsed.path.strip('/').isdigit() or parsed.query or parsed.fragment:

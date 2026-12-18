@@ -5631,7 +5631,7 @@
       "treeHash": "9e674d0cbe185944e20c23e316e1f82f8200bb1ce06f8fed2608459786b9e960"
     },
     {
-      "contentHash": "f384bc7b0316fdf058220d56912e51ac4f9c7aadf82c3780ec867fdde25f257a",
+      "contentHash": "a2b52551d611ecb1fac60d10fb66177f17cef43d0b74f42411ef0938fc8deb92",
       "description": "Use when authenticating a CLI or retrieving a stored credential, password, token, or API key from macOS Keychain. Choose CLI-first access and private child-process consumption; never open Keychain Access or expose secrets in tool output.",
       "fileCount": 1,
       "id": "skill:rhize-devflow/credential-access",
@@ -5643,8 +5643,8 @@
         "keychain credentials",
         "stored credentials"
       ],
-      "totalBytes": 2956,
-      "treeHash": "14e4d85f326ec56ac8d1f54c4e34f969e654fdd512f680f5738d7721726fa18a"
+      "totalBytes": 3976,
+      "treeHash": "f316250bd877184c74ddca78198cd8c1c94f7e18e73f2e52036ef421a520e443"
     },
     {
       "contentHash": "06e735f04458cc2dd5aa0ccc5e8d45e2140add57c9f3b465919b4e461c91eba6",
