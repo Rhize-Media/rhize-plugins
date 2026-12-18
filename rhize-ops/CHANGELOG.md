@@ -11,6 +11,9 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-18_ version bump — 0.46.0 → 0.47.0 (minor); marketplace 2.145.1 → 2.146.0.
+- Add ICM workflow design and decision checks for cross-model and teammate briefs.
+
 - _2026-12-15_ version bump — 0.45.2 → 0.46.0 (minor); marketplace 2.143.0 → 2.144.0.
 - _2026-12-15_ `decision-premortem`: a strengths section before the autopsy (stable S-IDs, each with labelled evidence and what must hold for it to matter, linked to a risk ID where a selected failure threatens it; the verdict names the strengths it rests on); loss tolerance and any existing baseline feed the feasibility check when money or time is committed (a measured zero is evidence; an unknown one gets priority among the three questions when it could change the decision); sources with a stake in a claim are labelled; the memo opens with a bottom line; a rerun or an update after answers revises the memo in place, keeps IDs stable and says in the bottom line what changed, and the owner's answers are recorded with their date and labelled like any other evidence. The five numbered headings, front matter and execution boundary are unchanged. Learned from running the skill twice on a real decision and revised after an independent second-model review; no model pass has been run on the new text.
 - _2026-12-15_ version bump — 0.45.1 → 0.45.2 (patch); marketplace 2.142.0 → 2.142.1.

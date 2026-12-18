@@ -2,6 +2,17 @@
   "schema_version": 1,
   "skills": [
     {
+      "id": "icm-workflow",
+      "source": "rhize-ops/skills/icm-workflow/SKILL.md",
+      "include_patterns": ["icm-workflow", "(?:design|create|revise|change|build) .{0,60}(?:workflow|automation)"],
+      "positive_cases": ["icm-design", "icm-revise", "ghl-workflow-near-miss"],
+      "negative_cases": ["icm-run", "icm-status"],
+      "quality_contracts": [
+        {"id": "icm-ownership", "patterns": ["one status owner", "no permission to run", "original receipt before any retry"]},
+        {"id": "icm-verification", "patterns": ["fresh reader", "stale, conflicting", "single command", "pending"]}
+      ]
+    },
+    {
       "id": "parallel-agent-optimization",
       "source": "rhize-ops/skills/parallel-agent-optimization/SKILL.md",
       "include_patterns": [
@@ -293,6 +304,10 @@
     }
   ],
   "cases": [
+    {"id": "icm-design", "prompt": "Design a new scheduled automation for monthly reviews.", "expected": ["icm-workflow"]},
+    {"id": "icm-revise", "prompt": "Revise this intake workflow to handle stale approvals.", "expected": ["icm-workflow"]},
+    {"id": "icm-run", "prompt": "Run the weekly workflow now.", "expected": []},
+    {"id": "icm-status", "prompt": "Is the existing automation active?", "expected": []},
     {
       "id": "parallel-positive",
       "prompt": "Assess whether three independent test failures should be handled by parallel agents.",
@@ -351,7 +366,7 @@
     {"id": "payout-reconcile-near-miss", "prompt": "Reconcile this month's Stripe payouts against the bank statement.", "expected": []},
     {"id": "ghl-import-positive", "prompt": "Import this CSV of leads into GoHighLevel and make a Smart List from it.", "expected": ["ghl-csv-import"]},
     {"id": "ghl-import-mapping-positive", "prompt": "Clean this spreadsheet and map the columns to GHL fields and tags before upload.", "expected": ["ghl-csv-import"]},
-    {"id": "ghl-workflow-near-miss", "prompt": "Build a GoHighLevel workflow that texts every new lead within five minutes.", "expected": []},
+    {"id": "ghl-workflow-near-miss", "prompt": "Build a GoHighLevel workflow that texts every new lead within five minutes.", "expected": ["icm-workflow"]},
     {"id": "ghl-webhook-near-miss", "prompt": "Fix the webhook that updates a GoHighLevel contact whenever our app saves a user.", "expected": []},
     {"id": "memo-brain-dump-positive", "prompt": "Memo this: I keep going back and forth on hiring a second editor before the spring launch.", "expected": ["decision-memo"]},
     {"id": "memo-turn-into-positive", "prompt": "Turn this into a decision memo for Thursday's huddle and record the decision on the memo afterwards.", "expected": ["decision-memo"]},

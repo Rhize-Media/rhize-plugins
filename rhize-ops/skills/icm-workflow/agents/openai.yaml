@@ -1,0 +1,4 @@
+interface:
+  display_name: "ICM Workflow Design"
+  short_description: "Map automation decisions, evidence and stops."
+  default_prompt: "Use $icm-workflow to design this workflow and walk its handoffs against the existing safeguards."

@@ -2,6 +2,8 @@
 
 ## Verified facts
 
+- 2026-12-18. ICM is an authoring check shared by both hosts. Keep the authoritative record in its owning workflow. Source publication and each host's installed version require separate checks. A retained successful review can survive a later failed attempt.
+
 - 2026-12-17. Weekly doctor 0.56.0 checks offline Headroom tools, routing and
   weekday receipts. The retry timer can expire before the preventive quota reset.
   Keep those clocks distinct. Confirm persistence after new session activity.

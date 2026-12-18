@@ -4,6 +4,9 @@
 
 ### Added
 
+- _2026-12-18_ version bump — 1.1.4 → 1.1.5 (patch); marketplace 2.145.0 → 2.145.1.
+- Include ICM workflow design in the mirrored Operations evaluation catalog.
+
 - _2026-12-07_ version bump — 1.1.3 → 1.1.4 (patch); marketplace 2.136.0 → 2.136.1.
 - Evaluation inventory now covers 77 published skills, adding `wave-loan-reconciliation` under Operations; the mirrored `evaluation_setup.py` and catalog match `rhize-ops`.
 - _2026-12-07_ version bump — 1.1.2 → 1.1.3 (patch); marketplace 2.134.1 → 2.134.2.

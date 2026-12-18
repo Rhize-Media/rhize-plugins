@@ -4,7 +4,9 @@ This guide explains what the rhize-ops plugin does and how to get the most out o
 
 ## What This Plugin Does
 
-rhize-ops covers six everyday ops jobs:
+Use these operations skills as needed.
+
+- **Designing a workflow or automation** — use [icm-workflow](skills/icm-workflow/SKILL.md) at creation or revision. Try “Design a scheduled review with a missing receipt and show where it stops.” Pick the [matching example](skills/icm-workflow/references/patterns.md), update the owning brief or test and walk a redacted packet before acceptance. Existing jobs continue through their own entry points.
 
 - **Reconciling Wave loan payments** — split supported existing withdrawals and verify both ledger sides while retaining unresolved allocations.
 
@@ -19,7 +21,7 @@ It's built for anyone running a Claude Code/Cowork setup who regularly delegates
 
 ## Graph workflow evaluation coverage
 
-The shared evaluation catalog covers 70 marketplace skills, including Procedural Memory's
+The shared evaluation catalog includes `rhize-ops:icm-workflow` and Procedural Memory's
 `graph-workflow-builder`. Its authoring benchmark uses the separate cross-domain protocol and
 requires an explicitly confirmed baseline and subscription-native trials; it is not eligible
 for automatic natural capture. An existing component-level registry baseline does not confirm

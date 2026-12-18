@@ -116,6 +116,8 @@ Questions to ask:
 
 ### Step 4: Format the Task Package
 
+Use the [ICM decision section](../icm-workflow/SKILL.md) in the full brief. Carry the same owner, revision, blocking gap and next allowed action into the concise summary within its existing limits. Verify the recipient can read the evidence, preserve the marker and lint both forms. An optional agenda failure does not block the delegation. A brief never grants new send or write permission.
+
 Structure each task as two artifacts, produced from the same underlying material:
 
 - **Full handoff brief** — the deep task package: what/why, meeting context, step-by-step instructions, tools, validation criteria, gotchas, starter prompts, reference links. Use the template in `references/handoff-brief-template.md`. This becomes the Confluence handoff brief body in Step 7 (or the Jira description, as a fallback, when Confluence isn't ready).

@@ -12,6 +12,12 @@ Use this template for each task. It is the content of the Confluence handoff bri
 ## What You're Doing
 [2-3 sentences explaining the task in plain language. No jargon without explanation.]
 
+## Current decision
+- Stage and owner — [decision requested and who accepts it]
+- Evidence — [recipient-visible proof, exact revision, date and missing inputs]
+- Check — [observable outcome, approval for this revision and effect receipt or unknown]
+- Next or hold — [permitted next action, what must wait, who reconciles the original receipt, who can authorize each effect and how to resolve gaps before retry]
+
 ## Why This Matters
 [Brief context on why this task is important — business impact, client need, deadline driver. The recipient does better work when they understand the bigger picture.]
 

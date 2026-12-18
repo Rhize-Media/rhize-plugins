@@ -2,6 +2,17 @@
 
 One entry per external-skill ingestion decision.
 
+## icm-workflow — 2026-12-18
+- **Source:** https://github.com/RinDig/icm-architect/tree/8bc2f5610d3843b3ffa31a142effe6b6337fef3c
+- **Upstream ref:** 8bc2f5610d3843b3ffa31a142effe6b6337fef3c
+- **License:** MIT
+- **Verb:** ABSORB (human-authorized)
+- **Graph relation:** provenance-only
+- **Target:** rhize-ops:icm-workflow
+- **Took:** stage-specific context, explicit evidence and exit checks, fresh-reader walk. Independently written. No upstream files, scripts or runtime dependencies.
+- **Verified:** Skill Forge full coverage (25/25), reviewed medium findings LP3 and EA2, Markdown-only trial with an evidence hold.
+- **Drift check:** Reassess a changed upstream revision through the full gate before adopting further patterns.
+
 ## parallel-agent-optimization — 2026-08-30
 - **Source:** https://github.com/affaan-m/ECC/tree/main/skills/parallel-execution-optimizer
 - **Additional source:** https://github.com/obra/superpowers/tree/main/skills/dispatching-parallel-agents

@@ -1407,6 +1407,12 @@
     {
       "from": "plugin:rhize-ops",
       "source": "marketplace",
+      "to": "skill:rhize-ops/icm-workflow",
+      "type": "contains"
+    },
+    {
+      "from": "plugin:rhize-ops",
+      "source": "marketplace",
       "to": "skill:rhize-ops/parallel-agent-optimization",
       "type": "contains"
     },
@@ -3069,6 +3075,30 @@
     },
     {
       "from": "skill:rhize-ops/ghl-csv-import",
+      "source": "frontmatter",
+      "to": "tag:topic/workflow-patterns",
+      "type": "topic-tag"
+    },
+    {
+      "from": "skill:rhize-ops/icm-workflow",
+      "source": "frontmatter",
+      "to": "tag:topic/automation",
+      "type": "topic-tag"
+    },
+    {
+      "from": "skill:rhize-ops/icm-workflow",
+      "source": "frontmatter",
+      "to": "tag:topic/evidence",
+      "type": "topic-tag"
+    },
+    {
+      "from": "skill:rhize-ops/icm-workflow",
+      "source": "frontmatter",
+      "to": "tag:topic/review",
+      "type": "topic-tag"
+    },
+    {
+      "from": "skill:rhize-ops/icm-workflow",
       "source": "frontmatter",
       "to": "tag:topic/workflow-patterns",
       "type": "topic-tag"
@@ -5734,15 +5764,15 @@
       "treeHash": "2b873b52c898e200a2f3cb08735ddbd695f0c7ba14934faf6b444adb4660f8e6"
     },
     {
-      "contentHash": "f8dd3fc1403390d6d25c0067c648a352bdbfd08ffa6b9441610421329e1e8b94",
+      "contentHash": "511a94175a1c284ce6c2ffc0e9f2d0a07e8ca98507a61328fd77b21c8c182f3d",
       "description": "Request an independent review (optionally with read-only inspect access to selected files) or bounded file task from the other provider through the shared Rhize bridge, in either direction between Claude Code and Codex. Use when the user asks Claude to consult Codex, Codex to consult Claude, or explicitly authorizes a cross-model review or task. Keep implementation, integration and approval with the coordinating host.",
       "fileCount": 2,
       "id": "skill:rhize-ops/cross-model-handoff",
       "kind": "skill",
       "name": "cross-model-handoff",
       "path": "rhize-ops/skills/cross-model-handoff/SKILL.md",
-      "totalBytes": 7679,
-      "treeHash": "13085ebe3f5735e1adc2fcc26cce4524ca9a85506c94bdf65db81e4881a74830"
+      "totalBytes": 8303,
+      "treeHash": "0ec35a552eb1400945129fc016be26bc9160ad571eed6b2c01a72f7f9359412b"
     },
     {
       "contentHash": "24821f59235675c159afa15673072fe4fdc039814b3e63c77e03ff519107cfc4",
@@ -5767,15 +5797,15 @@
       "treeHash": "1444cf17e33e445bb0cdc20417f2dcae2b0973fa68dc6b07cc401603aa3af113"
     },
     {
-      "contentHash": "352401cff4280d39db68bf093d5322d34516d67f40640928e0a2db35540cdfd6",
+      "contentHash": "83e9943706cb9998ce6204b614b97583818105f9239f08fd3769f846c8e0405a",
       "description": "Delegate tasks to a configured teammate by gathering session context, formatting clear instructions, creating a Jira issue, publishing the full handoff brief to Confluence and vault notes as attachments on the Jira issue, and notifying via Slack. ALWAYS use this skill when the user says \"delegate this to [name]\", \"hand this off to [name]\", \"assign this to [name]\", \"send this to [name]\", \"[name] should handle this\", \"create a task for [name]\", or any variation of asking someone to take over a task. Also trigger on a bare \"delegate\", \"hand off\", or \"assign\" in the context of passing work to someone else — the default recipient is whoever is configured at ~/.claude/rhize-ops/delegate.config.json. Also use for a shared meeting agenda or Jira recap request.",
       "fileCount": 7,
       "id": "skill:rhize-ops/delegate-to-teammate",
       "kind": "skill",
       "name": "delegate-to-teammate",
       "path": "rhize-ops/skills/delegate-to-teammate/SKILL.md",
-      "totalBytes": 81031,
-      "treeHash": "61d07e923c481fae2c525fa8ede0afcd76b87901199e5440dd4acb6a616d5479"
+      "totalBytes": 81844,
+      "treeHash": "5f5dbe62f63dedef7fc830c5b2e00bb40a3b5fd84e9624d86b6d274f0034e109"
     },
     {
       "contentHash": "2bb93ae608b1fbfc6e051b78ee1020a7aeddebbac05e5dddbd201d8908cd73a2",
@@ -5787,6 +5817,17 @@
       "path": "rhize-ops/skills/ghl-csv-import/SKILL.md",
       "totalBytes": 15128,
       "treeHash": "109015a318ade4e01a623088e2c9076fd5e097f6432aa87102a270b8669942f2"
+    },
+    {
+      "contentHash": "42736b0f27659df90893aaf55230fc2df717ce2ce1c3f6ded4649eb9bbd2674c",
+      "description": "Design or revise a workflow or automation using ICM. Map existing stages, evidence, decisions and stops, then walk a redacted handoff cold. Use at authoring and change review, including one-step jobs. Running an existing job belongs to its own entry point.",
+      "fileCount": 3,
+      "id": "skill:rhize-ops/icm-workflow",
+      "kind": "skill",
+      "name": "icm-workflow",
+      "path": "rhize-ops/skills/icm-workflow/SKILL.md",
+      "totalBytes": 7312,
+      "treeHash": "52aa9dd8a0739c174db290e0c3a32857be24d392552b3607873f4e14c6c9499d"
     },
     {
       "contentHash": "dbca6e8cb5dd04c0604808463fcffdb2a07cbc7c798228ad196c139c6b037b17",
