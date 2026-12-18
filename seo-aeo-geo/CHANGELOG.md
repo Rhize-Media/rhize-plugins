@@ -6,7 +6,7 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
-- _2026-12-16_ version bump — 1.7.1 → 1.7.2 (patch); marketplace 2.145.2 → 2.145.3.
+- _2026-12-18_ version bump — 1.7.1 → 1.7.2 (patch); marketplace 2.147.2 → 2.147.3.
 - Correct the Keychain store instruction in README, GUIDE and the launcher's exit-78 message: run the interactive prompt form yourself in a terminal, never put the value on the command line or run it from a script or agent shell, and use a stdin-based writer such as `kc-put` where installed for a value over 128 bytes. The launcher script stays byte-identical across plugins.
 - _2026-11-10_ version bump — 1.7.0 → 1.7.1 (patch); marketplace 2.121.0 → 2.121.1.
 - _2026-10-10_ version bump — 1.6.1 → 1.7.0 (minor); marketplace 2.101.1 → 2.102.0.

@@ -26,7 +26,7 @@ import threading
 import time
 import uuid
 
-VERSION = "1.2.1"
+VERSION = "1.2.2"
 # Legacy (initialize-based) MCP revisions this stdio server speaks, oldest first.
 # The server is deliberately legacy-only: it does not implement the stateless
 # 2026-07-28 revision, so it must never look modern to a dual-era client.
@@ -158,6 +158,16 @@ def stop_group(process):
         os.killpg(process.pid, signal.SIGKILL)
     except ProcessLookupError:
         pass
+    except PermissionError:
+        # macOS can report EPERM for an exited, unreaped group leader. Preserve
+        # the original error only after reaping and proving no descendants remain.
+        if process.poll() is None:
+            raise
+        try:
+            os.killpg(process.pid, 0)
+        except ProcessLookupError:
+            return
+        raise
     process.wait(timeout=5)
 
 

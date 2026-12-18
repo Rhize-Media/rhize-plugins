@@ -46,6 +46,16 @@ work that does not require the independent result.
    request; changed inputs need a new UUID. Submit once and keep a pending state until
    terminal. Do not convert slow responses into duplicate requests.
 
+## Decision in the packet
+
+Use the [ICM decision section](../icm-workflow/SKILL.md) inside the existing prompt and evidence.
+Name the stage, owner, revision, acceptance check, allowed response and stop condition.
+Supply the redacted facts a tool-free worker can actually read. A local path alone leaves
+the question unresolved. For inspect, keep the authorized snapshot and paths fixed.
+If evidence conflicts or is missing, return the gap to the coordinator. Record the worker
+verdict separately from integration, approval and external effects. Keep the existing
+schema, request identity, terminal polling and retry rules.
+
 ## Review
 
 Call `request_review` with `request_id`, `target`, `model`, `effort`, `prompt`, `evidence`,

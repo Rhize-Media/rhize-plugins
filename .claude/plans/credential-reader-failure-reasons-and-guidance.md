@@ -353,3 +353,37 @@ Files that arrive from main with this merge and are not changed by this branch (
 `rhize-ops/scripts/install_bridge.py`, `scripts/query_skill_map.py`, `scripts/viewer/viewer-template.html`,
 `tests/rhize-context-manager/test_build_local_skill_map_inferred.py`, `tests/rhize-ops/test_install_bridge.py`,
 `tests/skill-map/test_advisor_edges.py`, `tests/skill-map/test_skill_advisor.js`.
+
+## Main brought in a third time (2026-12-18, main bd11505)
+
+Main released rhize-context-manager 0.56.0 (offline Headroom and quota guard checks in the context doctor),
+rhize-ops 0.47.0 and a later fix (ICM workflow skill, process cleanup in the bridge) and a rhize-core bump. Two of
+those numbers collide with this branch (rhize-context-manager 0.56.0, rhize-ops 0.46.1). Main's versions and
+changelog entries are kept; this branch's bumps of the two plugins are re-made with `scripts/bump_version.py` on
+top of main's, and the marketplace version follows. The branch's other four bumps (rhize-devflow,
+perplexity-research, obsidian-second-brain, seo-aeo-geo) keep their numbers. Managed docs are re-rendered with
+`scripts/render_skill_map_docs.py`.
+
+Files changed on both sides and merged by content: `rhize-context-manager/docs/context-doctor.md`,
+`rhize-context-manager/scripts/context_doctor.py`, `tests/rhize-context-manager/test_context_doctor.py`,
+`rhize-ops/README.md`, `rhize-context-manager/README.md`, `rhize-context-manager/GUIDE.md`, the changelogs, the
+plugin manifests, `README.md`, `docs/README.md`, `generated/skill-map.static.json`. Invariant: after the merge
+the context doctor keeps both main's new checks and this branch's Keychain reason codes, and
+`tests/rhize-context-manager/test_context_doctor.py` passes with both sets of tests. Three of the five files
+pinned by claude-routines `scheduled/context-doctor-release.json` change with this merge, so that pin is
+recomputed in the claude-routines pull request from the merged files.
+
+Files that arrive from main with this merge and are not changed by this branch (main's content, taken as is):
+`STATE.md`, `evals/parallel-agent-skills/ops-skill-evals.json`, `generated/SKILL-CATALOG.md`,
+`generated/skill-map.indexes.json`, `rhize-context-manager/commands/context-doctor.md`,
+`rhize-context-manager/scripts/context-doctor.config.json`, `rhize-context-manager/scripts/context_doctor_probes.py`,
+`rhize-core/.claude-plugin/plugin.json`, `rhize-core/.codex-plugin/plugin.json`, `rhize-core/CHANGELOG.md`,
+`rhize-core/GUIDE.md`, `rhize-core/README.md`, `rhize-core/scripts/evaluation_setup.py`,
+`rhize-core/setup/evaluation-catalog.json`, `rhize-ops/GUIDE.md`, `rhize-ops/docs/agent-bridge.md`,
+`rhize-ops/scripts/agent_bridge.py`, `rhize-ops/scripts/evaluation_setup.py`,
+`rhize-ops/setup/evaluation-catalog.json`, `rhize-ops/skills/SOURCES.md`,
+`rhize-ops/skills/cross-model-handoff/SKILL.md`, `rhize-ops/skills/delegate-to-teammate/SKILL.md`,
+`rhize-ops/skills/delegate-to-teammate/references/handoff-brief-template.md`,
+`rhize-ops/skills/icm-workflow/SKILL.md`, `rhize-ops/skills/icm-workflow/agents/openai.yaml`,
+`rhize-ops/skills/icm-workflow/references/patterns.md`, `tests/rhize-core/test_evaluation_setup.py`,
+`tests/rhize-ops/test_agent_bridge.py`, `tests/rhize-ops/test_eval_coverage.py`.

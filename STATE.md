@@ -2,6 +2,14 @@
 
 ## Verified facts
 
+- 2026-12-18. On macOS, an exited Git group can return EPERM until the child is reaped. Confirm absence with a signal-zero probe. A denied probe or surviving group still fails.
+- 2026-12-18. ICM is an authoring check shared by both hosts. Keep the authoritative record in its owning workflow. Source publication and each host's installed version require separate checks. A retained successful review can survive a later failed attempt.
+
+- 2026-12-17. Weekly doctor 0.56.0 checks offline Headroom tools, routing and
+  weekday receipts. The retry timer can expire before the preventive quota reset.
+  Keep those clocks distinct. Confirm persistence after new session activity.
+  Release the matching five-file scheduler pin alongside probe and test edits.
+
 - 2026-12-15. Monitor ordered pairs store earlier then later. The previous resolved
   builder inverted the relationship consumed by the next-step hook. The producer-to-hook
   regression now checks forward order, silence in reverse and declared precedence.

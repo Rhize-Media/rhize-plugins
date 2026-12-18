@@ -2,9 +2,13 @@
 
 Rhize Media's **operations** plugin — decision reviews, internal delegation, hand-offs, loan-payment reconciliation, and team-workflow automation. Distinct from `rhize-devflow` (which is about *building* software); `rhize-ops` is about *running the team*.
 
+## Workflow design
+
+Claude and Codex use [ICM workflow design](skills/icm-workflow/SKILL.md) when creating or changing a workflow or automation. It adds a decision check to the existing work surface and a redacted reader test. Execution, approval, retries and schedules remain with their owners.
+
 ## Graph workflow evaluation coverage
 
-The shared evaluation catalog covers 69 marketplace skills, including Procedural Memory's
+The shared evaluation catalog includes `rhize-ops:icm-workflow` and Procedural Memory's
 `graph-workflow-builder`. Its authoring benchmark uses the separate cross-domain protocol and
 requires an explicitly confirmed baseline and subscription-native trials; it is not eligible
 for automatic natural capture. An existing component-level registry baseline does not confirm
@@ -54,6 +58,7 @@ The skill-monitor **checkout** is found through `RHIZE_SKILL_MONITOR_ROOT` (see 
 | `decision-premortem` | Stress-test a concrete decision or plan before committing. | evidence, project-planning, review |
 | `delegate-to-teammate` | Delegate tasks to a configured teammate by gathering session context, formatting clear instructions, creating a Jira issue, publishing the… | automation, obsidian, workflow-patterns |
 | `ghl-csv-import` | Convert a CSV, spreadsheet or contact list into GoHighLevel (GHL, HighLevel, LeadConnector) contact-import format and guide a safe import. | automation, python, workflow-patterns |
+| `icm-workflow` | Design or revise a workflow or automation using ICM. | automation, evidence, review, workflow-patterns |
 | `parallel-agent-optimization` | Required whenever parallel or multi-agent work is mentioned, discussed, proposed, planned, reviewed, benchmarked, optimized, or employed—in… | automation, evidence, observability, testing, workflow-patterns |
 | `skill-dashboard` | Render the live skill-monitor audit dashboard. | observability, visualization |
 | `wave-loan-reconciliation` | This skill should be used when the user asks to "split a loan payment in Wave", "reconcile monthly loan payments", or "resume a Wave paymen… | automation, data-consistency, evidence |

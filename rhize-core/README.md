@@ -13,7 +13,7 @@ one release (see [Compatibility](#compatibility-with-rhize-ops-one-release-windo
 
 ## Graph workflow evaluation coverage
 
-The shared evaluation catalog covers 76 marketplace skills, including Procedural Memory's
+The shared evaluation catalog includes `rhize-ops:icm-workflow` and Procedural Memory's
 `graph-workflow-builder`. Its authoring benchmark uses the separate cross-domain protocol and
 requires an explicitly confirmed baseline and subscription-native trials; it is not eligible
 for automatic natural capture. An existing component-level registry baseline does not confirm
