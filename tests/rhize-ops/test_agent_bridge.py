@@ -386,6 +386,46 @@ def test_stdio_advertises_pin_and_rejects_stale_model(tmp_path, origin, target, 
     assert rows[3]["result"] == {}
 
 
+@pytest.mark.parametrize("group", ["gone", "surviving", "denied"])
+def test_stop_group_requires_proof_of_absence_after_permission_error(monkeypatch, group):
+    # Exercise a real exited child. Inject macOS's EPERM and the possible group probe results.
+    child = subprocess.Popen([sys.executable, "-c", "pass"], start_new_session=True)
+    child.wait(timeout=5)
+    calls = []
+
+    def signal_group(pid, sig):
+        assert pid == child.pid
+        calls.append(sig)
+        if sig == signal.SIGKILL or group == "denied":
+            raise PermissionError
+        if group == "gone":
+            raise ProcessLookupError
+
+    monkeypatch.setattr(os, "killpg", signal_group)
+    if group == "gone":
+        b.stop_group(child)
+    else:
+        with pytest.raises(PermissionError):
+            b.stop_group(child)
+    assert calls == [signal.SIGKILL, 0]
+
+
+def test_stop_group_does_not_excuse_denied_live_worker(monkeypatch):
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(30)"], start_new_session=True)
+    try:
+        def denied(pid, sig):
+            assert pid == child.pid and sig == signal.SIGKILL
+            raise PermissionError
+
+        monkeypatch.setattr(os, "killpg", denied)
+        with pytest.raises(PermissionError):
+            b.stop_group(child)
+        assert child.poll() is None
+    finally:
+        child.kill()
+        child.wait(timeout=5)
+
+
 def test_kills_descendant_process_group(tmp_path):
     pidfile = tmp_path / 'pids'
     code = "import os,time; child=os.fork(); open(%r,'a').write(str(os.getpid())+'\\n'); time.sleep(30)" % str(pidfile)
@@ -1099,7 +1139,7 @@ def test_stdio_inspect_root_and_job_status_list(tmp_path):
                          input="\n".join(map(json.dumps, messages)) + "\n", text=True, capture_output=True, timeout=10)
     assert run.returncode == 0, run.stderr
     rows = [json.loads(line) for line in run.stdout.splitlines()]
-    assert rows[0]["result"]["serverInfo"]["version"] == "1.2.1"
+    assert rows[0]["result"]["serverInfo"]["version"] == "1.2.2"
     tools = rows[1]["result"]["tools"]
     assert [t["name"] for t in tools] == ["request_review", "request_task", "job_status", "cancel_job"]
     assert tools[0]["inputSchema"]["properties"]["access"]["enum"] == ["none", "inspect"]

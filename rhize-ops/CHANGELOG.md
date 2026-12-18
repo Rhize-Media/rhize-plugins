@@ -12,6 +12,7 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 ### Added
 
 - _2026-12-18_ version bump — 0.46.0 → 0.47.0 (minor); marketplace 2.145.1 → 2.146.0.
+- Fix macOS bridge cleanup masking an inspection limit after Git exits. Script 1.2.2 requires proof that the group is gone before accepting this case.
 - Add ICM workflow design and decision checks for cross-model and teammate briefs.
 
 - _2026-12-15_ version bump — 0.45.2 → 0.46.0 (minor); marketplace 2.143.0 → 2.144.0.

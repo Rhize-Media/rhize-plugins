@@ -116,7 +116,7 @@ Questions to ask:
 
 ### Step 4: Format the Task Package
 
-Use the [ICM decision section](../icm-workflow/SKILL.md) in the full brief. Carry the same owner, revision, blocking gap and next allowed action into the concise summary within its existing limits. Verify the recipient can read the evidence, preserve the marker and lint both forms. An optional agenda failure does not block the delegation. A brief never grants new send or write permission.
+Apply [ICM](../icm-workflow/SKILL.md) to both briefs. Match owner, revision, gap and permitted next action.
 
 Structure each task as two artifacts, produced from the same underlying material:
 
