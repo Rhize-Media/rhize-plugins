@@ -11,7 +11,6 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
-- _2026-12-18_ version bump — 0.47.0 → 0.47.1 (patch); marketplace 2.147.3 → 2.147.4.
 - Replace the clipboard and literal-value Atlassian credential store commands in the README and the `jira_attach.py` hint with the interactive prompt form and its caveats (terminal only, never on the command line, 128-byte prompt limit, a stdin-based writer such as `kc-put` where installed for the token).
 - _2026-12-18_ version bump — 0.46.0 → 0.47.0 (minor); marketplace 2.145.1 → 2.146.0.
 - Fix macOS bridge cleanup masking an inspection limit after Git exits. Script 1.2.2 requires proof that the group is gone before accepting this case.

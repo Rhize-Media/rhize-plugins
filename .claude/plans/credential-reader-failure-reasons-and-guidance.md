@@ -387,3 +387,44 @@ Files that arrive from main with this merge and are not changed by this branch (
 `rhize-ops/skills/icm-workflow/SKILL.md`, `rhize-ops/skills/icm-workflow/agents/openai.yaml`,
 `rhize-ops/skills/icm-workflow/references/patterns.md`, `tests/rhize-core/test_evaluation_setup.py`,
 `tests/rhize-ops/test_agent_bridge.py`, `tests/rhize-ops/test_eval_coverage.py`.
+
+## Second merge of main (e64612b, 2026-12-19)
+
+Main moved again while this branch was in review: the context doctor gained a signed n8n heartbeat sink
+(rhize-context-manager 0.57.0, marketplace 2.147.0). That number collides with this branch's
+rhize-context-manager 0.57.0. Main's versions, manifests and changelog entries are kept; this branch's six bumps
+(rhize-devflow, perplexity-research, obsidian-second-brain, seo-aeo-geo, rhize-ops, rhize-context-manager) are
+re-made with `scripts/bump_version.py` on top of main's, and the marketplace version follows. Managed docs are
+re-rendered with `scripts/render_skill_map_docs.py` and `scripts/build_skill_map.py`.
+
+Files that arrive from main with this merge, each named in full: `.claude-plugin/marketplace.json`,
+`.claude/plans/context-doctor-heartbeat-sink-impact-map.md`, `CHANGELOG.md`, `README.md`, `docs/README.md`,
+`rhize-context-manager/.claude-plugin/plugin.json`, `rhize-context-manager/.codex-plugin/plugin.json`,
+`rhize-context-manager/CHANGELOG.md`, `rhize-context-manager/GUIDE.md`, `rhize-context-manager/README.md`,
+`rhize-context-manager/docs/context-doctor.md`, `rhize-context-manager/scripts/context_doctor.py`,
+`rhize-context-manager/scripts/context_doctor_monitor.py`, `tests/rhize-context-manager/test_context_doctor.py`.
+
+Changed on both sides and merged by content:
+
+- `rhize-context-manager/scripts/context_doctor_monitor.py`: main's structure (sinks, heartbeat, `_keychain`
+  unchanged for the heartbeat secret) is kept. This branch's reason codes are added beside it: the table
+  `CREDENTIAL_REASONS`, a helper `_keychain_status` that returns the exit status with the output, the Sentry sink
+  returning the reason for the exit and the configured `service` (a timeout of the lookup gives
+  `monitor_credential_timeout`), and `check_in` copying `service` to the top-level failed result.
+- `rhize-context-manager/scripts/context_doctor.py`: `monitor_lines` prints `(<reason> <service>)` on the phase
+  line and on the Sentry sink line; a heartbeat line has no service.
+- `tests/rhize-context-manager/test_context_doctor.py`: both sets of tests are kept; one test added
+  (`test_monitor_lines_name_service_on_sentry_lines_only`).
+- `rhize-context-manager/docs/context-doctor.md`: main's heartbeat sections with this branch's reason rows, the
+  `service` field and the console line.
+- The changelogs keep both sides' entries; this branch's version-bump lines are removed and re-made by the tool.
+
+Invariants: the heartbeat sink behaves exactly as on main (its tests are unchanged and pass); a Sentry Keychain
+failure still carries a reason per exit status and the service name, never a value; the five files pinned by
+claude-routines `scheduled/context-doctor-release.json` change with this merge, so that pin is re-made in the
+claude-routines pull request to this branch's pushed commit, and again to main's commit after this pull request
+merges.
+
+Acceptance: `python3 -m pytest tests/rhize-context-manager/test_context_doctor.py -q` passes with both sets;
+`python3 -m pytest tests/rhize-context-manager -q` has only the known shallow-clone failure;
+`python3 scripts/bump_version.py --check --since origin/main` passes on the committed head.

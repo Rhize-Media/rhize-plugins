@@ -8,7 +8,6 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
-- _2026-12-18_ version bump — 2.37.1 → 2.38.0 (minor); marketplace 2.146.0 → 2.147.0.
 - Add a "Changing a credential name" section to `credential-access` (list every reader, including config files outside repositories and installed copies; repoint, verify, delete the old item only through a guarded delete command when installed) and a sentence on what a missing-item lookup means. Description and router phrases are unchanged.
 - Require an impact map that changes a credential name, loader or Keychain service field to paste the credential impact command's output (or the roots searched and not searched), and add an optional credential-reader check to `/rhize-devflow:review` that runs a read-only `kc-lint scan --repo-only` when that tool is installed and treats its findings as advisory.
 - _2026-12-15_ version bump — 2.37.0 → 2.37.1 (patch); marketplace 2.141.1 → 2.141.2.
