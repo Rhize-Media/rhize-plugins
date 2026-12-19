@@ -16,6 +16,9 @@ the right one, and health-checks the whole thing.
 The weekly doctor's [optional coverage review](docs/context-doctor-review-2026-11-12.md)
 is current through February 15, 2027; unavailable optional checks remain visible. A sign-in
 near its end shows as `refresh_expiry_soon` without failing the weekly check.
+The weekly check can report to Sentry, to the n8n heartbeat intake, or to both; each prints its
+own line per phase. Start with the heartbeat in `advisory` mode, then switch it to `required`
+and turn the Sentry monitor off ([rollout and rollback](docs/context-doctor.md#rollout-and-rollback)).
 
 - **"Which tool should hold this knowledge?" / "set up context tooling for this repo"**
   → the `context-stack` skill answers routing questions.

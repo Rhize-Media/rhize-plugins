@@ -16,6 +16,7 @@ from unittest.mock import patch
 SCRIPTS = Path(__file__).resolve().parents[2] / 'rhize-context-manager/scripts'
 sys.path.insert(0, str(SCRIPTS))
 import context_doctor as doctor
+import context_doctor_monitor as monitor
 
 
 class DoctorContractTests(unittest.TestCase):
@@ -596,6 +597,372 @@ class DoctorContractTests(unittest.TestCase):
             outcome=check_in(config,self.context['run_id'],'ok')
             self.assertEqual(outcome['status'],'failed')
             self.assertNotIn('secret-value',json.dumps(outcome))
+
+
+SECRET = '0123456789abcdef' * 4
+RUN_ID = '00000000-0000-4000-8000-000000000001'
+DUE = '2026-12-17T13:00:00Z'
+
+
+def utc(*parts):
+    from datetime import datetime, timezone
+    return datetime(*parts, tzinfo=timezone.utc)
+
+
+NOW = utc(2026, 12, 17, 13, 5)
+
+
+class FakeResponse:
+    def __init__(self, status=202, body=b'{"ok":true,"outcome":"recorded"}'):
+        self.status, self.body = status, body
+        self.requested = []
+
+    def read(self, limit):
+        self.requested.append(limit)
+        return self.body[:limit]
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def http_error(code):
+    import io, urllib.error
+    return urllib.error.HTTPError(monitor.HEARTBEAT_URL, code, 'fixture', {}, io.BytesIO(b'secret-response-text'))
+
+
+class HeartbeatSinkTests(unittest.TestCase):
+    """Offline: Keychain, opener, clock and sleep are all patched."""
+
+    def setUp(self):
+        monitor._SCHEDULES.clear()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name)
+        self.sleeps = []
+        self.patches = [patch.object(monitor, '_sleep', side_effect=self.sleeps.append),
+                        patch.object(monitor, '_unix_now', side_effect=[1766000000, 1766000002, 1766000004, 1766000006])]
+        for item in self.patches:
+            item.start()
+
+    def tearDown(self):
+        for item in self.patches:
+            item.stop()
+        monitor._SCHEDULES.clear()
+        self.tmp.cleanup()
+
+    def config(self, value):
+        path = self.root / 'monitor.json'
+        path.write_text(json.dumps(value))
+        return path
+
+    def sentry_keys(self):
+        return {'organization':'example', 'monitor_slug':'test', 'environment':'test', 'keychain_service':'test-dsn'}
+
+    def keychain(self, heartbeat=SECRET + '\n', sentry='https://public@o123.ingest.us.sentry.io/456', code=0):
+        def run(argv, **kwargs):
+            self.assertEqual(argv[:3], ['/usr/bin/security', 'find-generic-password', '-s'])
+            self.assertEqual(kwargs.get('timeout'), 3)
+            value = heartbeat if argv[3] == monitor.HEARTBEAT_SERVICE else sentry
+            if isinstance(value, Exception):
+                raise value
+            data = value if isinstance(value, bytes) else value.encode()
+            return subprocess.CompletedProcess(argv, code, stdout=data, stderr=b'')
+        return patch.object(monitor.subprocess, 'run', side_effect=run)
+
+    def send(self, *responses):
+        return patch.object(monitor._OPENER, 'open', side_effect=list(responses))
+
+    def beat(self, mode='advisory', status='in_progress', now=NOW, responses=(FakeResponse(),), **keys):
+        path = self.config({'heartbeat':{'mode':mode}})
+        with keys.pop('keychain', None) or self.keychain(**keys), self.send(*responses) as opener:
+            result = monitor.check_in(path, RUN_ID, status, now=now)
+        return result, opener
+
+    # R1: config shapes
+
+    def test_config_matrix(self):
+        valid = [self.sentry_keys(), {'heartbeat':{'mode':'advisory'}}, {'heartbeat':{'mode':'required'}},
+                 dict(self.sentry_keys(), heartbeat={'mode':'required'})]
+        partial = self.sentry_keys(); partial.pop('environment')
+        invalid = [{}, [], partial, dict(partial, heartbeat={'mode':'advisory'}), {'heartbeat':{}},
+                   {'heartbeat':{'mode':'advisory', 'url':'https://example.invalid'}}, {'heartbeat':{'mode':'off'}},
+                   {'heartbeat':'advisory'}, {'heartbeat':{'mode':'advisory'}, 'producer':'other'},
+                   dict(self.sentry_keys(), extra=1), dict(self.sentry_keys(), organization='bad org')]
+        for value in valid:
+            self.assertEqual(monitor.load_config(self.config(value)), value)
+        for value in invalid:
+            with self.subTest(value=value), self.assertRaises((ValueError, TypeError)):
+                monitor.load_config(self.config(value))
+            with patch.object(monitor.subprocess, 'run') as keychain, patch.object(monitor._OPENER, 'open') as opener:
+                self.assertEqual(monitor.check_in(self.config(value), RUN_ID, 'in_progress', now=NOW),
+                                 {'status':'failed', 'reason':'monitor_delivery_failed'})
+            keychain.assert_not_called(); opener.assert_not_called()
+        self.assertEqual(monitor.check_in(None, RUN_ID, 'ok'), {'status':'disabled'})
+        with self.keychain(), self.send(FakeResponse()) as opener:
+            self.assertEqual(monitor.check_in(self.config({'heartbeat':{'mode':'advisory'}}), RUN_ID, 'finished', now=NOW),
+                             {'status':'failed', 'reason':'monitor_delivery_failed'})
+        opener.assert_not_called()
+
+    # R1: signing
+
+    def test_signing_vector(self):
+        body = monitor.heartbeat_body(RUN_ID, 'in_progress', DUE)
+        self.assertEqual(body, b'{"monitor":"weekly-context-doctor","runId":"00000000-0000-4000-8000-000000000001",'
+                               b'"status":"start","scheduledAt":"2026-12-17T13:00:00Z"}')
+        # Computed independently: printf '%s' 'rhize-routines.1766062800.<body>' | openssl dgst -sha256 -hmac <secret>
+        self.assertEqual(monitor.heartbeat_signature(SECRET, 'rhize-routines', 1766062800, body),
+                         'v1=de84c4b87cf6c9d9a8df2cc6afd3718ff90ccbaf5b6e948c0809957d2f0255f9')
+
+    def test_request_shape_and_status_mapping(self):
+        for status, event in (('in_progress','start'), ('ok','ok'), ('error','error')):
+            monitor._SCHEDULES.clear()
+            if status != 'in_progress':
+                monitor._SCHEDULES[RUN_ID] = (DUE, None)
+            result, opener = self.beat(status=status)
+            self.assertEqual(result['sinks']['heartbeat'], {'mode':'advisory', 'status':'accepted', 'outcome':'recorded'})
+            request = opener.call_args.args[0]
+            self.assertEqual(opener.call_args.kwargs['timeout'], 5)
+            self.assertEqual((request.full_url, request.get_method()), (monitor.HEARTBEAT_URL, 'POST'))
+            self.assertEqual(json.loads(request.data), {'monitor':'weekly-context-doctor', 'runId':RUN_ID,
+                                                        'status':event, 'scheduledAt':DUE})
+            headers = {k.lower(): v for k, v in request.header_items()}
+            self.assertEqual(headers['content-type'], 'application/json')
+            self.assertEqual(headers['x-monitor-producer'], 'rhize-routines')
+            stamp = int(headers['x-monitor-timestamp'])
+            self.assertEqual(headers['x-monitor-signature'],
+                             monitor.heartbeat_signature(SECRET, 'rhize-routines', stamp, request.data))
+            self.patches[1].stop(); self.patches[1].start()
+
+    # R2: scheduledAt
+
+    def test_scheduled_occurrence_cases(self):
+        cases = [
+            (utc(2026, 12, 17, 13, 0, 0), ('2026-12-17T13:00:00Z', None)),   # exact 08:00:00 EST
+            (utc(2026, 12, 17, 12, 45), (None, 'heartbeat_early_run')),      # 07:45
+            (utc(2026, 12, 17, 12, 30), (None, 'heartbeat_early_run')),      # 07:30, exactly 30 min ahead
+            (utc(2026, 12, 17, 12, 29), ('2026-12-10T13:00:00Z', None)),     # 07:29 Thursday -> last week
+            (utc(2026, 12, 16, 20, 0), ('2026-12-10T13:00:00Z', None)),      # Wednesday
+            (utc(2026, 3, 12, 12, 0), ('2026-03-12T12:00:00Z', None)),       # spring week, 08:00 EDT
+            (utc(2026, 3, 12, 11, 29), ('2026-03-05T13:00:00Z', None)),      # spring week 07:29 EDT, 166.5 h
+            (utc(2026, 3, 9, 15, 0), ('2026-03-05T13:00:00Z', None)),        # after spring forward
+            (utc(2026, 11, 5, 13, 0), ('2026-11-05T13:00:00Z', None)),       # fall week, 08:00 EST
+            (utc(2026, 11, 2, 15, 0), ('2026-10-29T12:00:00Z', None)),       # after fall back
+            (utc(2026, 11, 5, 11, 59), ('2026-10-29T12:00:00Z', None)),      # 167 h 59 min
+            (utc(2026, 11, 5, 12, 0), (None, 'heartbeat_catchup_expired')),  # 168 h in the 169 h week
+            (utc(2026, 11, 5, 12, 20), (None, 'heartbeat_catchup_expired')), # 07:20 EST, 168 h 20 min
+        ]
+        for now, expected in cases:
+            with self.subTest(now=now.isoformat()):
+                self.assertEqual(monitor.scheduled_occurrence(now), expected)
+
+    def test_start_and_finish_reuse_one_run_id_and_scheduled_at(self):
+        path = self.config({'heartbeat':{'mode':'required'}})
+        with self.keychain(), self.send(FakeResponse(), FakeResponse()) as opener:
+            self.assertEqual(monitor.check_in(path, RUN_ID, 'in_progress', now=NOW)['status'], 'accepted')
+            # A week later the finish still belongs to the start's occurrence.
+            self.assertEqual(monitor.check_in(path, RUN_ID, 'ok', now=utc(2026, 12, 24, 14))['status'], 'accepted')
+        bodies = [json.loads(call.args[0].data) for call in opener.call_args_list]
+        self.assertEqual([b['status'] for b in bodies], ['start', 'ok'])
+        self.assertEqual({(b['runId'], b['scheduledAt']) for b in bodies}, {(RUN_ID, DUE)})
+
+    def test_finish_without_start_sends_nothing(self):
+        for mode, top in (('advisory', 'degraded'), ('required', 'failed')):
+            result, opener = self.beat(mode=mode, status='ok')
+            opener.assert_not_called()
+            self.assertEqual(result['status'], top)
+            self.assertEqual(result['sinks']['heartbeat']['reason'], 'heartbeat_no_start')
+
+    def test_skipped_start_carries_its_reason_to_the_finish_and_never_fails(self):
+        for now, reason in ((utc(2026, 12, 17, 12, 45), 'heartbeat_early_run'),
+                            (utc(2026, 11, 5, 12, 20), 'heartbeat_catchup_expired')):
+            monitor._SCHEDULES.clear()
+            path = self.config({'heartbeat':{'mode':'required'}})
+            with self.keychain() as keychain, self.send() as opener:
+                start = monitor.check_in(path, RUN_ID, 'in_progress', now=now)
+                finish = monitor.check_in(path, RUN_ID, 'error', now=NOW)
+            opener.assert_not_called(); keychain.assert_not_called()
+            for result in (start, finish):
+                self.assertEqual(result['status'], 'degraded')
+                self.assertEqual(result['sinks']['heartbeat'], {'mode':'required', 'status':'skipped', 'reason':reason})
+            self.assertEqual(self.sleeps, [])
+
+    # R3: transport
+
+    def test_accepted_outcomes(self):
+        for outcome in ('recorded', 'duplicate', 'stale'):
+            monitor._SCHEDULES.clear()
+            result, _ = self.beat(responses=(FakeResponse(body=json.dumps({'ok':True, 'outcome':outcome}).encode()),))
+            self.assertEqual(result, {'status':'accepted', 'sinks':{'sentry':{'status':'disabled'},
+                                      'heartbeat':{'mode':'advisory', 'status':'accepted', 'outcome':outcome}}})
+            self.patches[1].stop(); self.patches[1].start()
+
+    def test_rejections_are_not_retried(self):
+        cases = [(FakeResponse(body=b'{"ok":false,"outcome":"recorded"}'), 'heartbeat_bad_response'),
+                 (FakeResponse(body=b'{"ok":true,"outcome":"other"}'), 'heartbeat_bad_response'),
+                 (FakeResponse(status=200), 'heartbeat_bad_response'),
+                 (FakeResponse(body=b'not json'), 'heartbeat_bad_response'),
+                 (FakeResponse(body=b'{"ok":true,"outcome":"recorded"}' + b' ' * 4096), 'heartbeat_bad_response'),
+                 (http_error(400), 'heartbeat_rejected_400'), (http_error(401), 'heartbeat_unauthorized'),
+                 (http_error(302), 'heartbeat_redirect_refused'), (http_error(500), 'heartbeat_bad_response')]
+        for response, reason in cases:
+            monitor._SCHEDULES.clear()
+            with self.subTest(reason=reason):
+                result, opener = self.beat(mode='required', responses=(response, FakeResponse()))
+                self.assertEqual(opener.call_count, 1)
+                self.assertEqual(result['status'], 'failed')
+                self.assertEqual(result['sinks']['heartbeat'], {'mode':'required', 'status':'failed', 'reason':reason})
+                self.assertNotIn('secret-response-text', json.dumps(result))
+            self.assertEqual(self.sleeps, [])
+            self.patches[1].stop(); self.patches[1].start()
+
+    def test_response_read_is_bounded(self):
+        response = FakeResponse()
+        self.beat(responses=(response,))
+        self.assertEqual(response.requested, [4097])
+        exact = FakeResponse(body=b'{"ok":true,"outcome":"recorded"}'.ljust(4096))
+        monitor._SCHEDULES.clear(); self.patches[1].stop(); self.patches[1].start()
+        self.assertEqual(self.beat(responses=(exact,))[0]['status'], 'accepted')
+
+    def test_one_retry_for_unavailable_and_network_errors(self):
+        import socket, urllib.error
+        for first, second, expected in (
+                (http_error(503), FakeResponse(), {'status':'accepted', 'outcome':'recorded'}),
+                (http_error(503), http_error(503), {'status':'failed', 'reason':'heartbeat_unavailable'}),
+                (socket.timeout('secret-timeout'), FakeResponse(body=b'{"ok":true,"outcome":"duplicate"}'),
+                 {'status':'accepted', 'outcome':'duplicate'}),
+                (urllib.error.URLError('secret-dns'), urllib.error.URLError('secret-dns'),
+                 {'status':'failed', 'reason':'heartbeat_delivery_failed'}),
+                (http_error(503), http_error(400), {'status':'failed', 'reason':'heartbeat_rejected_400'})):
+            monitor._SCHEDULES.clear(); self.sleeps.clear()
+            with self.subTest(expected=expected):
+                result, opener = self.beat(responses=(first, second, FakeResponse()))
+                self.assertEqual(opener.call_count, 2)
+                self.assertEqual(self.sleeps, [2])
+                self.assertEqual(result['sinks']['heartbeat'], dict(expected, mode='advisory'))
+                one, two = (call.args[0] for call in opener.call_args_list)
+                self.assertEqual(one.data, two.data)
+                self.assertNotEqual(one.get_header('X-monitor-timestamp'), two.get_header('X-monitor-timestamp'))
+                self.assertNotEqual(one.get_header('X-monitor-signature'), two.get_header('X-monitor-signature'))
+                self.assertEqual(two.get_header('X-monitor-signature'), monitor.heartbeat_signature(
+                    SECRET, 'rhize-routines', int(two.get_header('X-monitor-timestamp')), two.data))
+                self.assertNotIn('secret-', json.dumps(result))
+            self.patches[1].stop(); self.patches[1].start()
+
+    def test_opener_refuses_redirects(self):
+        import io, urllib.error, urllib.request
+        handlers = monitor._OPENER.handlers
+        self.assertTrue(any(isinstance(h, monitor._RefuseRedirect) for h in handlers))
+        self.assertFalse(any(type(h) is urllib.request.HTTPRedirectHandler for h in handlers))
+        refuse = next(h for h in handlers if isinstance(h, monitor._RefuseRedirect))
+        request = urllib.request.Request(monitor.HEARTBEAT_URL, data=b'{}', method='POST')
+        for code in (301, 302, 303, 307, 308):
+            with self.assertRaises(urllib.error.HTTPError) as caught:
+                refuse.redirect_request(request, io.BytesIO(), code, 'Found', {'Location':'https://elsewhere.invalid/'},
+                                        'https://elsewhere.invalid/')
+            self.assertEqual(caught.exception.code, code)
+
+    def test_invalid_or_unavailable_secret_is_never_sent(self):
+        cases = [(SECRET.upper(), 'heartbeat_credential_invalid'), (SECRET[:63], 'heartbeat_credential_invalid'),
+                 (SECRET + 'a', 'heartbeat_credential_invalid'), (' ' + SECRET, 'heartbeat_credential_invalid'),
+                 (SECRET + '\n\n', 'heartbeat_credential_invalid'), ('', 'heartbeat_credential_invalid'),
+                 (b'\xff' * 64, 'heartbeat_credential_invalid'),
+                 (OSError('secret-os'), 'heartbeat_credential_unavailable'),
+                 (subprocess.TimeoutExpired('security', 3), 'heartbeat_credential_unavailable')]
+        for value, reason in cases:
+            monitor._SCHEDULES.clear()
+            with self.subTest(reason=reason):
+                result, opener = self.beat(mode='required', heartbeat=value)
+                opener.assert_not_called()
+                self.assertEqual(result['sinks']['heartbeat'], {'mode':'required', 'status':'failed', 'reason':reason})
+                self.assertNotIn(SECRET[:16], json.dumps(result))
+        monitor._SCHEDULES.clear()
+        result, opener = self.beat(mode='required', code=44)
+        opener.assert_not_called()
+        self.assertEqual(result['sinks']['heartbeat']['reason'], 'heartbeat_credential_unavailable')
+
+    # R4: sinks, modes and visibility
+
+    def test_sinks_are_independent(self):
+        path = self.config(dict(self.sentry_keys(), heartbeat={'mode':'advisory'}))
+        with self.keychain(), self.send(FakeResponse()) as opener, \
+             patch.object(monitor.urllib.request, 'urlopen', side_effect=RuntimeError('secret-sentry')):
+            result = monitor.check_in(path, RUN_ID, 'in_progress', now=NOW)
+        self.assertEqual(opener.call_count, 1)
+        self.assertEqual(result['status'], 'failed')
+        self.assertEqual(result['sinks']['sentry'], {'status':'failed', 'reason':'monitor_delivery_failed'})
+        self.assertEqual(result['sinks']['heartbeat']['status'], 'accepted')
+        monitor._SCHEDULES.clear()
+        sentry = FakeResponse(status=200)
+        with self.keychain(), patch.object(monitor, '_heartbeat', side_effect=RuntimeError('secret-heartbeat')), \
+             patch.object(monitor.urllib.request, 'urlopen', return_value=sentry) as sentry_send:
+            result = monitor.check_in(path, RUN_ID, 'in_progress', now=NOW)
+        self.assertEqual(sentry_send.call_count, 1)
+        self.assertEqual(result['sinks']['sentry'], {'status':'accepted'})
+        self.assertEqual(result['sinks']['heartbeat'], {'mode':'advisory', 'status':'failed', 'reason':'heartbeat_delivery_failed'})
+        self.assertEqual((result['status'], result['reason']), ('degraded', 'heartbeat_delivery_failed'))
+        self.assertNotIn('secret-', json.dumps(result))
+
+    def test_advisory_and_required_top_level_status(self):
+        sentry = FakeResponse(status=202)
+        for mode, top in (('advisory', 'degraded'), ('required', 'failed')):
+            monitor._SCHEDULES.clear()
+            path = self.config(dict(self.sentry_keys(), heartbeat={'mode':mode}))
+            with self.keychain(), self.send(http_error(401)), \
+                 patch.object(monitor.urllib.request, 'urlopen', return_value=sentry):
+                result = monitor.check_in(path, RUN_ID, 'in_progress', now=NOW)
+            self.assertEqual((result['status'], result['reason']), (top, 'heartbeat_unauthorized'))
+            self.assertEqual(result['sinks']['sentry'], {'status':'accepted'})
+        monitor._SCHEDULES.clear()
+        with self.keychain(), self.send(FakeResponse()), patch.object(monitor.urllib.request, 'urlopen', return_value=sentry):
+            self.assertEqual(monitor.check_in(path, RUN_ID, 'in_progress', now=NOW)['status'], 'accepted')
+
+    def test_sentry_only_config_keeps_its_top_level_contract(self):
+        path = self.config(self.sentry_keys())
+        with self.keychain(code=1) as keychain, self.send() as opener:
+            result = monitor.check_in(path, RUN_ID, 'ok')
+        opener.assert_not_called()
+        self.assertEqual(keychain.call_count, 1)
+        self.assertEqual((result['status'], result['reason']), ('failed', 'monitor_credential_unavailable'))
+        self.assertEqual(result['sinks']['heartbeat'], {'status':'disabled'})
+        with self.keychain(sentry=OSError('secret')), self.send():
+            self.assertEqual(monitor.check_in(path, RUN_ID, 'ok')['reason'], 'monitor_delivery_failed')
+
+    def test_results_printing_and_evidence_hold_no_secret(self):
+        from types import SimpleNamespace
+        from contextlib import redirect_stdout
+        import io
+        holder = DoctorContractTests('test_private_atomic_write')
+        holder.setUp()
+        self.addCleanup(holder.tearDown)
+        report = holder.valid_report()
+        path = self.config(dict(self.sentry_keys(), heartbeat={'mode':'advisory'}))
+        args = SimpleNamespace(state_dir=str(self.root/'run-state'), monitor_config=str(path),
+                               config='fixture', repo=str(self.root), home=str(self.root), rtk_bin=None)
+        output = io.StringIO()
+        sentry = FakeResponse(status=202)
+        with patch.object(doctor, 'load_json', return_value=report['config']), \
+             patch.object(doctor, 'collect_probe', return_value=report['probes'][0]), \
+             patch.object(doctor, 'validate_report'), patch.object(doctor, 'render', return_value='fixture'), \
+             patch.object(monitor, '_utc_now', return_value=NOW), self.keychain(), \
+             self.send(FakeResponse(), http_error(503), http_error(503)), \
+             patch.object(monitor.urllib.request, 'urlopen', return_value=sentry), redirect_stdout(output):
+            code = doctor.run(args)
+        self.assertIn(code, (0, 1))  # an advisory heartbeat failure never makes exit 2
+        text = output.getvalue()
+        self.assertIn('Monitor HTTP start: accepted', text)
+        self.assertIn('Monitor HTTP start heartbeat: accepted [advisory] recorded', text)
+        self.assertIn('Monitor HTTP completion: degraded (heartbeat_unavailable)', text)
+        self.assertIn('Monitor HTTP completion sentry: accepted', text)
+        self.assertIn('Monitor HTTP completion heartbeat: failed [advisory] (heartbeat_unavailable)', text)
+        evidence = ''.join(p.read_text() for p in Path(args.state_dir).glob('*/*.json'))
+        for private in (SECRET, SECRET.upper(), 'public@o123', 'secret-response-text'):
+            self.assertNotIn(private, evidence + text)
+        delivery = json.loads(next(Path(args.state_dir).glob('*/delivery.json')).read_text())
+        self.assertEqual(delivery['completion']['sinks']['heartbeat']['reason'], 'heartbeat_unavailable')
+        self.assertEqual(json.loads(next(Path(args.state_dir).glob('*/report.json')).read_text())['monitor'],
+                         {'status':'configured'})
 
 
 if __name__ == '__main__':
