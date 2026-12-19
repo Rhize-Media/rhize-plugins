@@ -4,6 +4,7 @@
 
 ### Added
 
+- _2026-12-19_ version bump — 0.2.2 → 0.2.3 (patch); marketplace 2.148.0 → 2.148.1.
 - Report `keychain_credentials_missing` when `security` exits 44 for the configured service (no item has that name), and keep `keychain_credentials_unavailable` for every other read failure. The default service name and the write path are unchanged; the bridge docs explain both codes.
 - _2026-12-07_ version bump — 0.2.1 → 0.2.2 (patch); marketplace 2.134.8 → 2.134.9.
 - Document every user-data folder in a "Where your data lives" section (README + GUIDE: path, override variable, contents, creating command, safe to delete). No runtime behavior changes.
