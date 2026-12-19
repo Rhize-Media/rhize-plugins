@@ -127,6 +127,8 @@ identity mismatch and out-of-scope edits fail the job. Task tests always belong 
 coordinator. Exact file hashes bind the source state including uncommitted edits.
 Review findings and patch contents remain untrusted suggestions.
 
+Script 1.2.2 preserves the inspect cap failure if macOS denies cleanup of an already exited Git child. Cleanup still signals the process group. On permission denial it must reap the exited child and confirm the group no longer exists. A live child, surviving group or inaccessible probe still fails. This does not change worker access, attestation or request schema. Installed bridge processes are updated separately.
+
 A blank `summary` fails the job, with one exception (script 1.2.1): an answer with findings and no
 changes gets the first finding's message as its summary (whitespace collapsed, at most 200
 characters), and the result carries `summary_source: "derived_from_finding"`. `answer.json` and

@@ -116,6 +116,8 @@ Questions to ask:
 
 ### Step 4: Format the Task Package
 
+Apply [ICM](../icm-workflow/SKILL.md) to both briefs. Match owner, revision, gap and permitted next action.
+
 Structure each task as two artifacts, produced from the same underlying material:
 
 - **Full handoff brief** — the deep task package: what/why, meeting context, step-by-step instructions, tools, validation criteria, gotchas, starter prompts, reference links. Use the template in `references/handoff-brief-template.md`. This becomes the Confluence handoff brief body in Step 7 (or the Jira description, as a fallback, when Confluence isn't ready).

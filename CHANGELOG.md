@@ -40,6 +40,8 @@ point-in-time record.
 
 ### Added
 
+- _2026-12-18_ version bump — **rhize-ops** 0.46.0 → 0.47.0 (minor); marketplace 2.145.1 → 2.146.0.
+- _2026-12-18_ version bump — **rhize-core** 1.1.4 → 1.1.5 (patch); marketplace 2.145.0 → 2.145.1.
 - _2026-12-17_ version bump — **rhize-context-manager** 0.55.0 → 0.56.0 (minor); marketplace 2.144.0 → 2.145.0.
 - _2026-12-15_ version bump — **rhize-ops** 0.45.2 → 0.46.0 (minor); marketplace 2.143.0 → 2.144.0.
 - Context Manager 0.55.0. Compare the same optional skill choices with and without relationship hints on reviewed Claude and Codex tasks. Correct learned next-step order and distinguish optional capabilities from companion skills.

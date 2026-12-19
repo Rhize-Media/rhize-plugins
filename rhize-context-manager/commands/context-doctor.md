@@ -25,16 +25,16 @@ Preserve its headline, table, and delta. Optional diagnosis goes beneath **Comme
 Never substitute a previous report, mentally compute an age, infer a version from an
 error, or replace a failed launch with “no drift.” Unchanged can still mean unhealthy.
 
-Exit codes: `0` = mandatory checks passed; `1` = measured problems or missing mandatory
+Exit codes: `0` = required coverage complete, possibly with warnings; `1` = measured problems or missing mandatory
 coverage; `2` = runner/monitor delivery failure. Exit 1 is an actionable diagnostic result;
 preserve its artifact. If execution never starts, report `NOT_RUN` and the launch error.
 Do not reconstruct the artifact manually.
 
-Probe outcomes are `OK`, `PROBLEM`, and `NOT_RUN`. Required/optional status is declared
+Probe outcomes are `OK`, `WARNING`, `PROBLEM`, and `NOT_RUN`. Required/optional status is declared
 before execution. Missing evidence is never zero or healthy. Source-event time is
 separate from the time its health file is read; OAuth access expiry is not login expiry.
 
-This pilot measures Headroom endpoint availability, RTK executable availability,
+This pilot measures Headroom CLI, offline tables, MCP discovery, routing and weekday harvest, RTK executable availability,
 claude-mem persistence/activity, CodeGraph currency, and credential expiry metadata.
 Compression benefit, subjective latency, semantic recall quality, optional OpenWolf
 health, unsupported adapters, and the host harness audit are not claimed as measured.

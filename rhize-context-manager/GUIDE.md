@@ -26,6 +26,10 @@ and turn the Sentry monitor off ([rollout and rollback](docs/context-doctor.md#r
 
 - **"Is the context stack working?"**
   → `/context-doctor` runs bounded, read-only checks and preserves its calculated report.
+  Headroom checks the installed CLI, exact offline table output, MCP tool discovery,
+  retired proxy settings and the latest weekday harvest. An idle port 8787 is expected.
+  A preventive quota guard is a warning until its reset. Afterward, look for a new
+  session and persisted observation. Missing activity leaves recovery unknown.
   It distinguishes a measured problem from a check that could not run. Its capture check
   reads actual observation timestamps against session activity; a quiet week is unknown.
   `capture_auth_invalid` calls for supported Claude Code sign-in; `capture_quota_paused`
@@ -286,7 +290,7 @@ Override variables and the commands that create each folder: [README](README.md#
 - **/graphify fires twice or behaves oddly** → you still have the old user-level skill;
   delete `~/.claude/skills/graphify`.
 - **Doctor says a layer is "dead" that you expect alive** → check the tool's own logs
-  first (`~/.headroom/guard.log`, claude-mem dashboard `localhost:37777`, `.wolf/`
+  first (the Headroom phase in the latest weekday harvest, claude-mem dashboard `localhost:37777`, `.wolf/`
   ledgers) before reconfiguring; the doctor is read-only and only reports.
 - **Duplicate context injection** → per the coexistence policy, prefer dropping the
   per-repo memory layer (OpenWolf) over the global one (claude-mem) unless the repo

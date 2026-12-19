@@ -4,6 +4,8 @@ This file holds what used to live inline in `SKILL.md` Step 4: the full task-pac
 
 ## Full Task Package
 
+Use the [ICM decision section](../../icm-workflow/SKILL.md) in the full brief. Carry the same owner, revision, blocking gap and next allowed action into the concise summary within its existing limits. Verify the recipient can read the evidence, preserve the marker and lint both forms. An optional agenda failure does not block the delegation. A brief never grants new send or write permission.
+
 Use this template for each task. It is the content of the Confluence handoff brief (Step 7), and the fallback Jira description when `confluence.status` isn't `ready`:
 
 ```markdown
@@ -11,6 +13,12 @@ Use this template for each task. It is the content of the Confluence handoff bri
 
 ## What You're Doing
 [2-3 sentences explaining the task in plain language. No jargon without explanation.]
+
+## Current decision
+- Stage and owner — [decision requested and who accepts it]
+- Evidence — [recipient-visible proof, exact revision, date and missing inputs]
+- Check — [observable outcome, approval for this revision and effect receipt or unknown]
+- Next or hold — [permitted next action, what must wait, who reconciles the original receipt, who can authorize each effect and how to resolve gaps before retry]
 
 ## Why This Matters
 [Brief context on why this task is important — business impact, client need, deadline driver. The recipient does better work when they understand the bigger picture.]

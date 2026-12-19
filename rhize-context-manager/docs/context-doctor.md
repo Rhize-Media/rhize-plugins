@@ -8,12 +8,25 @@ executable when it is not in the declared home tool directories. Run `scripts/co
 
 ## What a result proves
 
-Each probe returns `OK`, `PROBLEM`, or `NOT_RUN` with run/probe/config identities and
+Each probe returns `OK`, `WARNING`, `PROBLEM`, or `NOT_RUN` with run/probe/config identities and
 measurement times. A completed measurement can establish a problem. Launch failures,
 timeouts, blocked credentials, invalid output, and unsupported interfaces leave coverage
 incomplete. “Problems detected; coverage incomplete” is deliberately possible.
 
-The default pilot requires Headroom HTTP availability, RTK executable availability,
+Headroom uses the installed CLI and pipx environment, compares 260 synthetic rows
+against the exact lossless table, and starts a bounded offline stdio MCP process
+to list compression and retrieval tools. Discovery verifies the server independently
+of client registration. The routing check inspects ANTHROPIC_BASE_URL in the process
+and Claude settings for the home, current repository, sibling projects and clients.
+It flags loopback port 8787. An idle port is expected.
+
+The harvest check reads the most recent weekday slot at 18:00 America/New_York.
+It verifies the daily lifecycle append flag and its Headroom phase observation.
+Holds with zero failures produce a warning. An unexplained partial phase leaves coverage incomplete. A failed phase or
+recorded failures produce a problem. Missing confirmation leaves coverage incomplete.
+The paused weekly learning sweep has no role in this check.
+
+The remaining required checks cover RTK executable availability,
 claude-mem capture persistence, CodeGraph currency, and credential-expiry metadata.
 Availability does not establish compression benefit or recall quality. Capture uses
 read-only SQLite counts/event times against session activity. Quiet windows are `NOT_RUN`;
@@ -33,13 +46,19 @@ index and never initializes one.
 The [November 12 coverage review](context-doctor-review-2026-11-12.md) retains these
 three explicit omissions through February 15, 2027, and records the sign-in expiry
 change above. It supersedes the [October 15 review](context-doctor-review-2026-10-15.md).
-Required checks and freshness limits are unchanged. A recovered capture writer may retain its last
+The capture freshness limit remains 24 hours. A recovered capture writer may retain its last
 quota-error metadata; current failures and persisted capture evidence determine
 health, rather than the mere presence of a historical error.
 
 Active observer authentication failure is `PROBLEM / capture_auth_invalid`, with
 `recovery=reauthenticate_claude_code`. Use the supported sign-in flow in the normal
-host; the doctor never refreshes credentials. An unexpired quota cooldown is
+host; the doctor never refreshes credentials. An active preventive `quota_guard` with a
+structured limit guard and future reset produces `WARNING / capture_quota_guard`,
+including after the shorter retry timer expires. After reset the first session
+in the measurement window starts the 24-hour capture deadline. No session or
+pending evidence is `NOT_RUN`. Missing persistence after the deadline is a
+problem. A new observation is subject to normal freshness checks. Warnings alone
+allow a successful monitor check-in. An unexpired ordinary quota cooldown is
 `PROBLEM / capture_quota_paused`, with `recovery=wait_for_quota_recovery`. Preserve
 quota guards and buffered work. Authentication failure takes priority when both
 are recorded. Raw provider messages, actions, URLs and request identifiers are

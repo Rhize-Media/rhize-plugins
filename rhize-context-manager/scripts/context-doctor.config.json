@@ -1,7 +1,11 @@
 {
   "schema_version": 1,
   "probes": [
-    {"id":"headroom","kind":"http","required":true,"timeout_seconds":6,"params":{"url":"http://127.0.0.1:8787/health"}},
+    {"id":"headroom","kind":"headroom","required":true,"timeout_seconds":8,"params":{}},
+    {"id":"headroom_table","kind":"headroom_table","required":true,"timeout_seconds":9,"params":{}},
+    {"id":"headroom_mcp","kind":"headroom_mcp","required":true,"timeout_seconds":10,"params":{}},
+    {"id":"headroom_routing","kind":"headroom_routing","required":true,"timeout_seconds":4,"params":{}},
+    {"id":"headroom_harvest","kind":"headroom_harvest","required":true,"timeout_seconds":4,"params":{}},
     {"id":"rtk","kind":"rtk","required":true,"timeout_seconds":10,"params":{}},
     {"id":"claude_mem","kind":"claude_mem","required":true,"timeout_seconds":10,"params":{"maximum_age_hours":24}},
     {"id":"codegraph","kind":"codegraph","required":true,"timeout_seconds":12,"params":{}},

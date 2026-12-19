@@ -42,6 +42,141 @@ class DoctorContractTests(unittest.TestCase):
         # under load; only the timeout test needs a short deadline.
         return doctor.collect_probe(dict(self.spec, timeout_seconds=timeout), self.context, self.worker(body))
 
+    def test_offline_headroom_contract(self):
+        from context_doctor_probes import probe
+        settings = self.root / '.claude/settings.json'
+        settings.parent.mkdir()
+        settings.write_text('{}')
+        def run(kind):
+            return probe({'kind': kind}, self.context)[:2]
+        with patch.dict(os.environ, ANTHROPIC_BASE_URL=''):
+            self.assertEqual(run('headroom_routing')[0], 'OK')
+            settings.write_text('{"env":{"ANTHROPIC_BASE_URL":"http://localhost:8787/v1"}}')
+            self.assertEqual(run('headroom_routing')[0], 'PROBLEM')
+        with patch.dict(os.environ, ANTHROPIC_BASE_URL='http://127.0.0.1:8787'):
+            self.assertEqual(run('headroom_routing')[1], 'proxy_environment_detected')
+        with patch('context_doctor_probes.headroom_command') as execute:
+            execute.return_value = 0, b'headroom, version 0.40.0'
+            self.assertEqual(run('headroom')[0], 'OK')
+            execute.return_value = 1, b'private error'
+            self.assertEqual(run('headroom')[0], 'PROBLEM')
+            header = '[260]{record_number:int,sample_category:string,sample_name:string,sample_status:string}'
+            rows = [header] + [f'{i},test,sample,active' for i in range(260)]
+            execute.return_value = 0, '\n'.join(rows).encode()
+            self.assertEqual(run('headroom_table')[0], 'OK')
+            rows[100] = rows[101]
+            execute.return_value = 0, '\n'.join(rows).encode()
+            self.assertEqual(run('headroom_table')[0], 'PROBLEM')
+            init = {'serverInfo': {'name': 'headroom'}}
+            tools = [{'name': 'headroom_compress'}, {'name': 'headroom_retrieve'}]
+            for expected in ('OK', 'PROBLEM'):
+                execute.return_value = 0, '\n'.join(
+                    json.dumps({'jsonrpc': '2.0', 'id': i, 'result': result})
+                    for i, result in enumerate([init, {'tools': tools}], 1)).encode()
+                self.assertEqual(run('headroom_mcp')[0], expected)
+                self.assertNotIn(b'tools/call', execute.call_args.args[2])
+                tools.pop()
+
+    def test_weekday_harvest_uses_latest_bound_phase(self):
+        from context_doctor_probes import headroom_harvest
+        from datetime import datetime, timezone
+        directory = self.root / '.rhize/procedural-memory/routine-state'
+        directory.mkdir(parents=True)
+        state = directory / 'daily-learn-harvest-codex-test.json'
+        phase = {'stepId': 'headroom', 'status': 'completed'}
+        record = {'startedAtEpochMs': 0, 'routineId': 'daily-learn-harvest-codex',
+                  'schedulerRunId': 'test', 'steps': [phase], 'appendCompleted': True}
+        observation = state.with_suffix('.harvest') / 'headroom-observation.json'
+        observation.parent.mkdir()
+        def assess():
+            state.write_text(json.dumps(record))
+            os.utime(state, (monday.timestamp(), monday.timestamp()))
+            return headroom_harvest(self.root)
+        with patch('context_doctor_probes.datetime') as clock:
+            monday = datetime(2026, 12, 14, 17, tzinfo=timezone.utc)
+            clock.now.side_effect = lambda tz: monday.astimezone(tz)
+            self.assertEqual(assess()[1], 'harvest_evidence_missing')
+            self.assertEqual(assess()[2]['expected_slot'], '2026-12-11T18:00:00-05:00')
+            record['startedAtEpochMs'] = int((monday - timedelta(hours=65)).timestamp()*1000)
+            observation.write_text('{"failures":0,"held":0}')
+            self.assertEqual(assess()[0], 'OK')
+            phase['status'] = 'partial'
+            self.assertEqual(assess()[0], 'NOT_RUN')
+            observation.write_text('{"failures":0,"held":3}')
+            self.assertEqual(assess()[0], 'WARNING')
+            observation.write_text('{"failures":1,"held":0}')
+            self.assertEqual(assess()[0], 'PROBLEM')
+            record['appendCompleted'] = False
+            self.assertEqual(assess()[0], 'NOT_RUN')
+            phase['status'] = 'failed'
+            self.assertEqual(assess()[0], 'PROBLEM')
+
+    def test_preventive_quota_guard_and_recovery(self):
+        import sqlite3
+        from context_doctor_probes import capture
+        directory = self.root / '.claude-mem'
+        directory.mkdir()
+        now = doctor.timestamp(doctor.utc_now())
+        ms = int(now.timestamp() * 1000)
+        hour = 3600000
+        reason = {'kind': 'limit_guard', 'resetsAt': ms + hour}
+        cooldown = {'active': True, 'armedAt': ms - 48*hour, 'until': ms - 47*hour, 'reason': reason}
+        health = {'consecutiveFailures': 1, 'lastErrorKind': 'quota_guard',
+                  'lastErrorAt': ms - 48*hour, 'quotaCooldown': cooldown}
+        database = directory / 'claude-mem.db'
+        def assess():
+            (directory / 'observer-health.json').write_text(json.dumps(health))
+            return capture(self.root, (now - timedelta(days=7)).isoformat())[:2]
+        with sqlite3.connect(database) as conn:
+            conn.execute('CREATE TABLE observations (created_at_epoch INTEGER)')
+            conn.execute('CREATE TABLE sdk_sessions (started_at_epoch INTEGER)')
+            self.assertEqual(assess(), ('WARNING', 'capture_quota_guard'))
+            summary = doctor.summarize([{'required': True, 'outcome': 'WARNING'}])
+            self.assertEqual(summary['problems'], 0)
+            self.assertIn('warning', summary['headline'])
+            del reason['resetsAt']
+            self.assertEqual(assess(), ('NOT_RUN', 'capture_guard_unconfirmed'))
+            reason['resetsAt'] = ms - 36*hour
+            self.assertEqual(assess(), ('NOT_RUN', 'capture_awaiting_activity'))
+            conn.execute('INSERT INTO sdk_sessions VALUES (?)', (ms-hour,))
+            conn.commit()
+            self.assertEqual(assess(), ('NOT_RUN', 'capture_recovery_pending'))
+            conn.execute('INSERT INTO sdk_sessions VALUES (?)', (ms-30*hour,))
+            conn.commit()
+            self.assertEqual(assess(), ('PROBLEM', 'capture_missing_after_reset'))
+            conn.execute('INSERT INTO observations VALUES (?)', (ms-1000,))
+            conn.commit()
+            health.update(consecutiveFailures=0, lastSuccessAt=ms)
+            self.assertEqual(assess(), ('OK', 'capture_persisted'))
+
+    def test_guard_warning_is_persisted_without_error_checkin(self):
+        import sqlite3
+        from types import SimpleNamespace
+        from contextlib import redirect_stdout
+        import io
+        directory = self.root / '.claude-mem'
+        directory.mkdir()
+        ms = int(time.time() * 1000)
+        (directory / 'observer-health.json').write_text(json.dumps({
+            'lastErrorKind': 'quota_guard', 'lastErrorAt': ms, 'consecutiveFailures': 1,
+            'quotaCooldown': {'active': True, 'armedAt': ms, 'until': ms+300000,
+                              'reason': {'kind': 'limit_guard', 'resetsAt': ms+3600000}}}))
+        with sqlite3.connect(directory / 'claude-mem.db') as conn:
+            conn.execute('CREATE TABLE observations (created_at_epoch INTEGER)')
+            conn.execute('CREATE TABLE sdk_sessions (started_at_epoch INTEGER)')
+        config = self.root / 'config.json'
+        config.write_text(json.dumps({'schema_version': 1, 'probes': [
+            dict(self.spec, kind='claude_mem', id='claude_mem', timeout_seconds=5,
+                 params={'maximum_age_hours': 24})]}))
+        args = SimpleNamespace(home=self.root, state_dir=self.root/'state', repo=self.root,
+                               rtk_bin=None, monitor_config='fixture', config=config)
+        with patch('context_doctor_monitor.check_in', return_value={'status': 'accepted'}) as monitor:
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(doctor.run(args), 0)
+            self.assertEqual([call.args[2] for call in monitor.call_args_list], ['in_progress', 'ok'])
+        report = doctor.validate_report(json.loads(next(args.state_dir.glob('*/report.json')).read_text()))
+        self.assertEqual(report['probes'][0]['outcome'], 'WARNING')
+
     def test_missing_executable_is_not_run(self):
         row = doctor.collect_probe(self.spec, self.context, [str(self.root / 'missing')])
         self.assertEqual((row['outcome'], row['reason']), ('NOT_RUN', 'missing_executable'))
@@ -171,7 +306,8 @@ class DoctorContractTests(unittest.TestCase):
         with patch.object(doctor,'utc_now',return_value='2026-10-15T00:00:00Z'):
             self.assertEqual(doctor.validate_config(config),config)
         self.assertEqual({p['id'] for p in config['probes'] if p['required']},
-                         {'headroom','rtk','claude_mem','codegraph','credential_expiry'})
+                         {'headroom', 'headroom_table', 'headroom_routing', 'headroom_mcp',
+                          'headroom_harvest', 'rtk', 'claude_mem', 'codegraph', 'credential_expiry'})
 
     def test_default_optional_reviews_cover_november_run_and_still_expire(self):
         config=json.loads((SCRIPTS/'context-doctor.config.json').read_text())
