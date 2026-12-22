@@ -37,7 +37,8 @@ function taskHold(data, sid) {
     fd = fs.openSync(data.transcript_path, fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW | fs.constants.O_NONBLOCK);
     const stat = fs.fstatSync(fd);
     if (!stat.isFile() || stat.uid !== process.getuid()) return unknown;
-    const tail = Buffer.alloc(Math.min(stat.size, 1024 * 1024));
+    // Tool output can put the previous user event more than a MiB behind the hook.
+    const tail = Buffer.alloc(Math.min(stat.size, 2 * 1024 * 1024));
     const offset = stat.size - tail.length;
     if (fs.readSync(fd, tail, 0, tail.length, offset) !== tail.length || tail.at(-1) !== 10) return unknown;
     const lines = tail.toString('utf8').split('\n');
