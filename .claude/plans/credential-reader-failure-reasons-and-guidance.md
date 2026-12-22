@@ -428,3 +428,33 @@ merges.
 Acceptance: `python3 -m pytest tests/rhize-context-manager/test_context_doctor.py -q` passes with both sets;
 `python3 -m pytest tests/rhize-context-manager -q` has only the known shallow-clone failure;
 `python3 scripts/bump_version.py --check --since origin/main` passes on the committed head.
+
+## Third merge of main (a07d6d5, 2026-12-22)
+
+Main moved again before the merge: two fixes of the skill study in rhize-context-manager (follow-ups after large
+tool output; metadata and in-turn follow-ups left out of task selection), each with a patch bump of
+rhize-context-manager and of the marketplace. They collide with this branch's bump lines only. Main's versions,
+manifests and changelog entries are kept; this branch's six bumps (rhize-devflow, perplexity-research,
+obsidian-second-brain, seo-aeo-geo, rhize-ops, rhize-context-manager) are re-made with `scripts/bump_version.py`
+on top of main's, and the marketplace version follows. Managed docs are re-rendered with
+`scripts/render_skill_map_docs.py` and `scripts/build_skill_map.py`.
+
+Files that arrive from main with this merge, each named in full: `.claude-plugin/marketplace.json`,
+`CHANGELOG.md`, `README.md`, `STATE.md`, `docs/README.md`, `docs/typed-decisions/claude-skill-advice-study.md`,
+`rhize-context-manager/.claude-plugin/plugin.json`, `rhize-context-manager/.codex-plugin/plugin.json`,
+`rhize-context-manager/CHANGELOG.md`, `rhize-context-manager/GUIDE.md`, `rhize-context-manager/README.md`,
+`rhize-context-manager/hooks/lib/codex-study.js`, `rhize-context-manager/hooks/lib/skill-study.js`,
+`rhize-context-manager/hooks/skill-router.js`, `tests/rhize-context-manager/test_codex_study.py`,
+`tests/rhize-context-manager/test_skill_study.py`.
+
+Changed on both sides: only the version lines, the changelogs and the rendered version tables. No source file of
+this branch (the context doctor, its monitor, the Keychain hook, their tests and docs) is touched by main's two
+commits, and this branch touches none of the three hook files that main changed.
+
+Invariants: main's skill study behaves exactly as on main (its tests arrive unchanged and pass); the five files
+pinned by claude-routines `scheduled/context-doctor-release.json` have the same content as at f52fe09 (the pin's
+digests stay equal; only its commit is re-made to main's commit after this pull request merges).
+
+Acceptance: `python3 -m pytest tests/rhize-context-manager -q` and `python3 -m pytest tests/config-lint -q` pass
+(apart from failures that main has in this container too); `python3 scripts/bump_version.py --check --since
+origin/main` passes on the committed head.

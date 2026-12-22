@@ -44,7 +44,22 @@ for(const changed of [{source:'exec'},{originator:'other'},{thread_source:'guard
 emit(meta);
 assert.equal(start({...data,thread_id:'other'}),null);
 assert(!fs.existsSync(path.join(root,'sessions')));
+const append = payload => fs.appendFileSync(data.transcript_path,JSON.stringify({type:'event_msg',payload})+'\n');
+append({type:'task_started',turn_id:'first'});
+append({type:'item_completed',turn_id:'first',thread_id:sid,item:{type:'UserMessage',content:[{type:'text',text:'previous'}]}});
+append({type:'progress',detail:'x'.repeat(1200000)});
+assert.equal(start(data).taskHold,'codex_follow_up');
+append({type:'progress',detail:'x'.repeat(1200000)});
+assert.equal(start(data).taskHold,'codex_unverified_turn');
+append({type:'task_complete',turn_id:'first'});
+assert(!start(data).taskHold);
+fs.appendFileSync(data.transcript_path,'{"type":');
+assert.equal(start(data).taskHold,'codex_unverified_turn');
+emit(meta);
+append({type:'task_started',turn_id:'new'});
 const turn=start(data);
+assert(!turn.taskHold);
+emit(meta);
 assert.equal(turn.arm,arm);
 assert.equal(start(data).arm,arm);
 const plan={config:{mode:'shadow',registryRevision:2,endpoint:'http://127.0.0.1:8000',model:'typed-decisions'},shortlist:['skill:x/a','skill:x/b']};
@@ -75,10 +90,13 @@ def test_codex_trial(tmp_path, arm):
     sid = native["data"]["thread_id"]
     reply = "Laya " + native["token"] + " challenge wrong_choice"
 
-    def rollout(user="request", response=reply, complete=True):
+    def rollout(user="request", response=reply, complete=True, follow_up=False):
         events = [dict(type="task_started", turn_id="t"),
                   dict(type="item_completed", turn_id="t", thread_id=sid,
                        item=dict(type="UserMessage", content=[dict(type="text", text=user)]))]
+        if follow_up:
+            events.append(dict(type="item_completed", turn_id="t", thread_id=sid,
+                               item=dict(type="UserMessage", content=[dict(type="text", text="another instruction")])))
         if complete:
             events.append(dict(type="task_complete", turn_id="t", last_agent_message=response))
         path.write_bytes(meta + b"".join((json.dumps(dict(type="event_msg", timestamp=native["at"],
@@ -88,6 +106,9 @@ def test_codex_trial(tmp_path, arm):
     assert not study.collect(root, sessions)["pending"]
     rollout(user="another request")
     assert not study.collect(root, sessions)["pending"]
+    rollout(follow_up=True)
+    assert not study.collect(root, sessions)["pending"]
+    assert not list(root.glob("sessions/*/*.stop.json"))
     rollout()
     result = study.collect(root, sessions)
     assert result == study.collect(root, sessions)
@@ -168,6 +189,20 @@ def test_packaged_router_and_paired_admin(tmp_path):
         def invoke():
             out = run("--require", fixture, "hooks/skill-router.js", "--packaged", payload=data)
             return json.loads(out)["hookSpecificOutput"]["additionalContext"]
+        header = rollout.read_text()
+        def event(kind, **extra):
+            payload = dict(type=kind, turn_id="ongoing", thread_id=sid, **extra)
+            return json.dumps(dict(type="event_msg", payload=payload, timestamp=meta["timestamp"])) + "\n"
+        rollout.write_text(header + event("task_started") + event("item_completed",
+                           item=dict(type="UserMessage", content=[dict(type="text", text="earlier")])))
+        assert "Laya suggests" not in invoke()
+        folder = base / "codex-skill-advice-study-v1/sessions" / study.digest(sid.encode())
+        held, = folder.glob("*.turn.json")
+        excluded = json.loads(held.read_bytes())
+        assert excluded["hold"] == "codex_follow_up" and not excluded["eligible"]
+        assert excluded["record"] is None
+        assert not list(folder.glob("*.delivered.json"))
+        rollout.write_text(rollout.read_text() + event("task_complete"))
         message = invoke()
         assert "alpha:context-pack" in message
         assert ("Laya suggests" in message) == live

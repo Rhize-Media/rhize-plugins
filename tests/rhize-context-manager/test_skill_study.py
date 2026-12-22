@@ -74,6 +74,18 @@ function turnWith(p=plan,r=rec,response=laya) {
  mod.delivered(t,msg ? state.incumbentMessage + '\n' + msg : state.incumbentMessage);
  return [t,msg];
 }
+for (const fields of [{prompt:' <relay source="desktop">task</relay>'}, {prompt:'<wake>task</wake>'},
+                      {prompt:'system event',isMeta:true}]) {
+ const meta = mod.startTurn({...data,...fields});
+ const line = mod.prepare(meta,state,plan,laya,{...rec,promptHash:hash(fields.prompt)},s=>s);
+ assert.equal(line,null);
+ mod.delivered(meta,'Use A');
+ mod.stop(data);
+ const held = JSON.parse(fs.readFileSync(path.join(meta.dir,meta.token+'.turn.json')));
+ assert.equal(held.hold,'claude_metadata');
+ assert.equal(held.eligible,false);
+ assert(!fs.existsSync(path.join(meta.dir,meta.token+'.stop.json')));
+}
 let [t,msg] = turnWith();
 assert.equal(!!msg,mode==='live');
 const reply = (token,choice,reason) => ({...data,last_assistant_message:'answer\nLaya '+token+' '+choice+' '+reason});

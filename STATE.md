@@ -2,6 +2,8 @@
 
 ## Verified facts
 
+- 2026-12-22. A Claude relay can reach the prompt hook before the native metadata flag is available. Codex can send several prompt events before a single completion. Filter prospective study inputs at submission and keep ambiguous completed turns out of independent review.
+
 - 2026-12-18. On macOS, an exited Git group can return EPERM until the child is reaped. Confirm absence with a signal-zero probe. A denied probe or surviving group still fails.
 - 2026-12-18. ICM is an authoring check shared by both hosts. Keep the authoritative record in its owning workflow. Source publication and each host's installed version require separate checks. A retained successful review can survive a later failed attempt.
 

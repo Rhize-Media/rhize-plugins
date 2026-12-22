@@ -145,14 +145,17 @@ function startTurn(data) {
   write(join(dir, 'current.json'), { token }, true);
   if (!sameSurface(assignment, data)) return { outsideSurface: true };
   const active = Boolean(cfg && assignment.config === sha(JSON.stringify(cfg)));
+  // Desktop can submit a relay before the transcript exposes its isMeta flag.
+  const metadata = data.isMeta === true || data.is_meta === true || /^\s*<(?:relay|wake)(?=[\s>])/i.test(data.prompt);
   return { dir, token, cfg: active ? cfg : null, arm: assignment.arm,
+    taskHold: metadata ? 'claude_metadata' : null,
     reason: active ? null : 'window_source_or_population_changed', promptHash: sha(data.prompt || '') };
 }
 
 function prepare(turn, state, plan, laya, record, payloadFor) {
   if (turn.outsideSurface) return null;
   const { dir, token, cfg, arm } = turn;
-  const compatible = Boolean(cfg && record && plan.config.mode === 'shadow' && !plan.config.pinned
+  const compatible = Boolean(!turn.taskHold && cfg && record && plan.config.mode === 'shadow' && !plan.config.pinned
     && plan.config.registryRevision === cfg.registryRevision && !process.env.RHIZE_LAYA_ENDPOINT
     && plan.config.endpoint === 'http://127.0.0.1:8000' && plan.config.model === 'typed-decisions'
     && record.indexSha256 === cfg.index && record.layaRevision === cfg.modelRevision
@@ -164,7 +167,8 @@ function prepare(turn, state, plan, laya, record, payloadFor) {
     + ' <follow|challenge|neither|abstain> <fit|wrong_choice|missing_candidate|wrong_question|uncertain>. '
     + 'You may append incumbent or unlisted after a challenge. Use your judgment and continue the task normally.' : null;
   const receipt = { token, session: sha(state.sessionId), promptHash: turn.promptHash, at: state.ts,
-    eligible: state.eligible, compatible, wouldOffer, hold: turn.reason, arm, incumbent: state.incumbentShown,
+    eligible: state.eligible && !turn.taskHold, compatible, wouldOffer, hold: turn.reason || turn.taskHold || null,
+    arm, incumbent: state.incumbentShown,
     record: record || null, offered: Boolean(line), messageHash: line ? sha(line) : null,
     payloadHash: line ? sha(payloadFor(state.incumbentMessage + '\n' + line)) : null };
   write(join(dir, token + '.turn.json'), receipt);
@@ -172,7 +176,7 @@ function prepare(turn, state, plan, laya, record, payloadFor) {
 }
 
 function delivered(turn, payload) {
-  if (turn.outsideSurface) return;
+  if (turn.outsideSurface || turn.taskHold) return;
   write(join(turn.dir, turn.token + '.delivered.json'), { token: turn.token, payloadHash: sha(payload || '') });
 }
 
@@ -183,7 +187,7 @@ function current(data) {
   const { token } = read(join(dir, 'current.json'));
   if (!/^[a-f0-9]{32}$/.test(token)) return null;
   const turn = read(join(dir, token + '.turn.json'));
-  if (turn.session !== sha(data.session_id) || turn.token !== token) return null;
+  if (turn.session !== sha(data.session_id) || turn.token !== token || turn.hold === 'claude_metadata') return null;
   return { dir, token, turn };
 }
 
