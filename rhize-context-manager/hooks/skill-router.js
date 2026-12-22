@@ -833,7 +833,7 @@ async function main() {
   // building), so that work counts against it; the reads are small local files.
   const optionalStartedAt = performance.now();
   let plan = null;
-  if (state.eligible && !state.study?.outsideSurface) {
+  if (state.eligible && !state.study?.outsideSurface && !state.study?.taskHold) {
     try { plan = planLaya(state); } catch (_) { plan = null; }
   }
 

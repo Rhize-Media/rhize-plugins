@@ -528,6 +528,8 @@ Waiting and unavailable responses do not establish model speed, acceptance or ea
 
 Fresh terminal and local macOS Claude Code Desktop sessions can participate in the opt-in skill trial. Half see ordinary routing alone. The working agent can challenge Laya or choose neither. [Study and measures](../docs/typed-decisions/claude-skill-advice-study.md).
 
+New study sessions exclude Claude metadata, relay and wake prompts and Codex follow-ups within an open task from first-task selection. The private turn records the reason. Ordinary suggestions still work. A completed Codex turn containing multiple user messages stays ungraded.
+
 Codex can join a matching trial in fresh interactive Desktop or CLI threads. Both hosts keep their usual recommendations and shadow authority. An optional alternative can appear only in the live group. Codex records stay separate and require completed native turns for outcome review. [Codex setup and evidence](../docs/typed-decisions/claude-skill-advice-study.md#matching-codex-trial).
 
 [Compare relationship hints](docs/skill-advisor.md) on reviewed development tasks for Claude and Codex. The separate command holds the candidate list constant and reports host coverage. It has no live hook or study writer. Newly built local indexes also keep observed next steps in chronological order.

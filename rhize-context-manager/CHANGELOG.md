@@ -29,6 +29,7 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- _2026-12-22_ version bump — 0.57.0 → 0.57.1 (patch); marketplace 2.147.0 → 2.147.1.
 - _2026-12-19_ version bump — 0.56.0 → 0.57.0 (minor); marketplace 2.146.0 → 2.147.0.
 - Weekly context doctor: add an independent signed heartbeat to the n8n monitoring intake beside the Sentry check-in (`"heartbeat": {"mode": "advisory"|"required"}` in the monitor config). The secret is read from Keychain `claude-code:MONITOR_HEARTBEAT_SECRET` only. `scheduledAt` is the Thursday 08:00 America/New_York occurrence, fixed at the start; early runs and expired catch-ups send nothing and stay visible. One retry for 503, network error or timeout; redirects refused; only 202 `recorded`/`duplicate`/`stale` accepted. Results gain per-sink entries and fixed reason codes; Sentry-only configs keep their behavior.
 - _2026-12-17_ version bump — 0.55.0 → 0.56.0 (minor); marketplace 2.144.0 → 2.145.0.
