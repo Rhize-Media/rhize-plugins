@@ -46,6 +46,12 @@ NOT_DELIVERABLE = ('heartbeat_early_run', 'heartbeat_catchup_expired')
 _SCHEDULES = {}
 
 
+# Low byte of the OSStatus that `security` returns: 44 item not found, 36 interaction not
+# allowed (locked), 51 authorization failed, 128 user cancelled. Any other code stays generic.
+CREDENTIAL_REASONS = {44:'monitor_credential_missing', 36:'monitor_credential_interaction_not_allowed',
+                      51:'monitor_credential_denied', 128:'monitor_credential_denied'}
+
+
 class _RefuseRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         raise urllib.error.HTTPError(req.full_url, code, 'redirect_refused', headers, fp)
@@ -79,6 +85,13 @@ def _keychain(service):
     return None if result.returncode else result.stdout
 
 
+def _keychain_status(service):
+    """Return (exit status, stdout) of the lookup, for a reason per exit; a timeout raises."""
+    result = subprocess.run(['/usr/bin/security', 'find-generic-password', '-s', service, '-w'],
+                            stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=3)
+    return result.returncode, result.stdout
+
+
 def load_config(config_path):
     config = json.loads(Path(config_path).read_text())
     if not isinstance(config, dict) or not config:
@@ -102,9 +115,14 @@ def load_config(config_path):
 
 def _sentry(config, run_id, status):
     try:
-        credential = _keychain(config['keychain_service'])
-        if credential is None:
-            return {'status':'failed', 'reason':'monitor_credential_unavailable'}
+        service = config['keychain_service']
+        try:
+            code, credential = _keychain_status(service)
+        except subprocess.TimeoutExpired:
+            return {'status':'failed', 'reason':'monitor_credential_timeout', 'service':service}
+        if code:
+            reason = CREDENTIAL_REASONS.get(code, 'monitor_credential_unavailable')
+            return {'status':'failed', 'reason':reason, 'service':service}
         dsn = credential.decode().strip()
         parsed = urlsplit(dsn)
         if parsed.scheme != 'https' or not parsed.hostname or not parsed.hostname.endswith('.sentry.io') or not parsed.username or parsed.password or not parsed.path.strip('/').isdigit() or parsed.query or parsed.fragment:
@@ -278,7 +296,10 @@ def check_in(config_path, run_id, status, now=None):
     if heartbeat.get('mode') == 'required' and heartbeat['status'] == 'failed':
         counted.append(heartbeat)
     if counted:
-        return {'status':'failed', 'reason':counted[0]['reason'], 'sinks':sinks}
+        failed = {'status':'failed', 'reason':counted[0]['reason'], 'sinks':sinks}
+        if counted[0].get('service'):  # a Sentry Keychain failure names its configured service
+            failed['service'] = counted[0]['service']
+        return failed
     if heartbeat['status'] in ('failed', 'skipped'):
         return {'status':'degraded', 'reason':heartbeat['reason'], 'sinks':sinks}
     return {'status':'accepted', 'sinks':sinks}

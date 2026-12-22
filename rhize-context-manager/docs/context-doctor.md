@@ -79,10 +79,18 @@ Each attempt has a private directory in `~/.claude/context-manager/doctor/v1/`:
 Runner contract failures retain `delivery.json` with both monitor attempts even
 when no report can be generated. A failed start delivery remains exit 2 even if
 completion delivery is accepted. Normal console output includes both transport
-phases and their fixed failure codes. A Keychain lookup failure proves unavailable
-access in that execution context, not that the credential was deleted or expired.
-Check the approved host context before repairing authentication; do not alter ACLs
-or fall back to a different secret to make monitoring pass.
+phases and their fixed failure codes. A Keychain lookup that exits 44 reports
+`monitor_credential_missing`: no item has the configured name, so it was renamed or
+deleted, and the fix is the `keychain_service` name in the monitor config. Exit 36
+(`monitor_credential_interaction_not_allowed`: the Keychain could not ask for access in this
+session, so unlock it or allow the tool once from an interactive session), 51 or 128 (`monitor_credential_denied`) and a lookup
+timeout (`monitor_credential_timeout`) prove only that access was unavailable in that
+execution context, not that the credential was deleted or expired; any other exit
+keeps `monitor_credential_unavailable`. The failed result and the console line name the
+configured service (`reason service`), never a value. A transport failure after a
+successful lookup stays `monitor_delivery_failed`. Check the approved host context
+before repairing authentication; do not alter ACLs or fall back to a different secret
+to make monitoring pass.
 
 Directories use 0700 and files 0600 with atomic replacement. A killed runner leaves
 started evidence without completion. A completed assessment can report problems.
@@ -159,7 +167,8 @@ timeout gets one retry after 2 s with the same body and a new timestamp and sign
 
 `check_in` returns `{'status', 'reason'?, 'sinks': {'sentry': {...}, 'heartbeat': {...}}}`.
 Each sink has `status` `accepted`, `failed`, `skipped` or `disabled` (not configured), and may
-carry `reason`, `outcome` (heartbeat) and `mode` (heartbeat). The top-level status is:
+carry `reason`, `outcome` (heartbeat), `mode` (heartbeat) and `service` (a Sentry Keychain
+failure, also copied to the top level when that failure decides it). The top-level status is:
 
 - `failed` when the Sentry sink failed, or a `required` heartbeat failed. This makes the run
   exit 2.
@@ -172,7 +181,11 @@ carry `reason`, `outcome` (heartbeat) and `mode` (heartbeat). The top-level stat
 
 | Reason | Sink | Meaning |
 |---|---|---|
-| `monitor_credential_unavailable` | Sentry | Keychain refused the DSN lookup. |
+| `monitor_credential_missing` | Sentry | `security` exit 44: no item has the configured name. |
+| `monitor_credential_interaction_not_allowed` | Sentry | Exit 36: Keychain could not ask for access in this session. |
+| `monitor_credential_denied` | Sentry | Exit 51 or 128. |
+| `monitor_credential_timeout` | Sentry | The DSN lookup timed out. |
+| `monitor_credential_unavailable` | Sentry | Any other non-zero exit of the DSN lookup. |
 | `monitor_delivery_failed` | Sentry / config | Invalid config or status, invalid DSN, or delivery failure. |
 | `heartbeat_credential_unavailable` | heartbeat | Keychain refused or timed out. |
 | `heartbeat_credential_invalid` | heartbeat | The secret is not 64 lowercase hex characters. |
@@ -185,9 +198,9 @@ carry `reason`, `outcome` (heartbeat) and `mode` (heartbeat). The top-level stat
 | `heartbeat_no_start` | heartbeat | Finish without a start; counts as a failure. |
 | `heartbeat_early_run`, `heartbeat_catchup_expired` | heartbeat | Skipped; never a failure. |
 
-The console prints `Monitor HTTP <phase>: <status> (<reason>)` and then one line per
-configured sink, for example `Monitor HTTP completion heartbeat: failed [advisory]
-(heartbeat_unavailable)`. `delivery.json` stores the same fixed codes and outcome words.
+The console prints `Monitor HTTP <phase>: <status> (<reason>)` (`(<reason> <service>)` for a
+Sentry Keychain failure) and then one line per configured sink, for example `Monitor HTTP
+completion heartbeat: failed [advisory] (heartbeat_unavailable)`. `delivery.json` stores the same fixed codes and outcome words.
 
 ### Rollout and rollback
 

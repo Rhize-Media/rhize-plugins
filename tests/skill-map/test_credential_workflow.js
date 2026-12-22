@@ -69,6 +69,78 @@ async function main() {
   const clarify = await workflow.run(store, { ...options, call: async () => ({ status: 'unavailable' }) });
   assert(clarify.hookSpecificOutput.additionalContext.includes('clarify'));
 
+  for (const [operation, procedure, command] of [
+    ['rename', 'keychain_rename', 'rename the Keychain item EXAMPLE_API_KEY and repoint its readers'],
+    ['rename', 'keychain_rename', 'repoint every reader to the new keychain service name'],
+    ['delete', 'keychain_delete', 'security delete-generic-password -s claude-code:EXAMPLE_API_KEY'],
+    ['delete', 'keychain_delete', 'delete the old keychain item after the move'],
+    ['delete', 'keychain_delete', 'remove the stored credential for the example service'],
+  ]) {
+    const changed = { ...event, tool_input: { command } };
+    assert.strictEqual(workflow.signalFor(changed).operation, operation, command);
+    const selected = await workflow.run(changed, { ...options, call: async (args) => {
+      assert.deepStrictEqual(Object.values(args.keyMap), [procedure, 'clarify']);
+      return { status: 'ok', choice: procedure };
+    } });
+    assert(selected.hookSpecificOutput.additionalContext.includes(catalog.procedures[procedure]));
+    assert(!('permissionDecision' in selected.hookSpecificOutput));
+    const fallbackChange = await workflow.run(changed, { ...options, call: async () => ({ status: 'unavailable' }) });
+    assert(fallbackChange.hookSpecificOutput.additionalContext.includes(catalog.procedures.clarify));
+  }
+  for (const id of ['keychain_rename', 'keychain_delete']) {
+    assert(catalog.procedures[id].includes('guarded delete command when one is installed'));
+    assert(catalog.procedures[id].includes('never a raw `security delete-generic-password`'));
+  }
+  assert.strictEqual(workflow.signalFor({ ...event, tool_input: { command: 'security add-generic-password -s fixture' } }).operation, 'store');
+  assert.strictEqual(workflow.signalFor(event).operation, 'lookup');
+  // Delete or remove wording alone is not a credential-store signal: it appears in unrelated work.
+  // An item name alone is a signal only for a rename or a delete of it, never for text that merely names an item.
+  for (const command of ["remove the credentials: 'include' option from the fetch call", 'delete the credentials block from config.example.yml',
+    'kc-lint impact claude-code:OLD_TOKEN', 'echo "docs: mention claude-code:OLD_TOKEN"', 'never delete claude-code:OLD_TOKEN',
+    // the item name must sit in the clause that selects the operation
+    'Rename the token in the parser, then document claude-code:OLD_TOKEN']) {
+    assert.strictEqual(workflow.signalFor({ ...event, tool_input: { command } }), null, command);
+  }
+  // Delete wording with a stored-credential object, and a rename verb needs a credential object.
+  for (const [operation, command] of [
+    ['delete', 'Delete the stored token'],
+    ['delete', 'remove the stored passwords for the old CRM'],
+    ['lookup', 'Look up the Keychain item before I rename the config file'],
+    ['rename', 'rename the Keychain item'],
+    ['rename', 'repoint the readers of the old Keychain service'],
+    ['rename', 'the Keychain token was renamed last month'],
+    ['rename', 'the Keychain item was renamed'],
+    ['delete', 'security delete-generic-password -s fixture'],
+    // Clause scoping: a verb never borrows an object from another clause, and "renamed" as an adjective is not a rename.
+    ['lookup', 'Rename the config file, then look up the Keychain item'],
+    ['lookup', 'look up the renamed Keychain item'],
+    ['lookup', 'Remove the debug log, then look up the stored token'],
+    ['lookup', 'Do not delete the credential, just look up the Keychain item'],
+    ['lookup', "Don't rename the Keychain item, just look up the stored token"],
+    ['rename', 'Look up the config, then rename the Keychain item'],
+    // An item named in the standard form is a credential object, and its colon does not end the clause.
+    ['rename', 'rename claude-code:OLD_TOKEN to claude-code:NEW_TOKEN in the Keychain'],
+    ['delete', 'delete claude-code:OLD_TOKEN from the Keychain'],
+    ['lookup', 'Rename config.json: then look up the Keychain item'],
+    ['lookup', 'never delete claude-code:OLD_TOKEN, just look up the Keychain item'],
+    // Clause-level negation, objects after a preposition, and the standalone item name.
+    ['lookup', 'Rename the file containing credentials, then look up the Keychain item'],
+    ['lookup', "Don't rename or delete the Keychain item, just look up the stored token"],
+    ['lookup', 'Look up the stored token. Do not run security delete-generic-password'],
+    ['rename', 'Rename the item in the Keychain'],
+    ['delete', 'Delete claude-code:OLD_TOKEN'],
+    ['delete', 'delete the item in the Keychain'],
+    ['delete', "Don't rename the Keychain item, just delete the stored token"],
+    ['rename', 'Rename the token for the mail service in the Keychain'],
+    // "not to" and "avoid" negate; a conjunction ends the verb's reach; a credential word that only describes the next noun is no object.
+    ['lookup', 'Be careful not to delete the Keychain item. Look up the stored token.'],
+    ['lookup', 'Avoid deleting the Keychain item, just look up the stored token'],
+    ['delete', 'Rename files and delete Keychain items'],
+    ['lookup', 'Delete the credentials block from config.example.yml, then look up the Keychain item'],
+    ['lookup', 'Rename the token file, then look up the Keychain item'],
+    ['delete', 'Delete the credentials for the old CRM from the Keychain'],
+  ]) assert.strictEqual(workflow.signalFor({ ...event, tool_input: { command } }).operation, operation, command);
+
   const prompt = { hook_event_name: 'UserPromptSubmit', prompt: 'Use stored Keychain credentials', session_id: 'fixture' };
   assert((await workflow.run(prompt, { ...options, call: async () => ({ status: 'ok', choice: 'clarify' }) }))
     .hookSpecificOutput.additionalContext.includes(catalog.procedures.clarify));

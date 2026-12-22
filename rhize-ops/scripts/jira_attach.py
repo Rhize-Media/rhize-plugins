@@ -46,7 +46,10 @@ from typing import Any
 DEFAULT_CONFIG_PATH = Path.home() / ".claude" / "rhize-ops" / "delegate.config.json"
 CREDENTIAL_STORE_HINT = (
     'security add-generic-password -a "$USER" -s "claude-code:ATLASSIAN_API_TOKEN" '
-    '-l "Atlassian API token" -U -w "$(pbpaste)"'
+    '-l "Atlassian API token" -U -w '
+    "(run it yourself in a terminal and type the token at the prompt; never put it on the command line. "
+    "The prompt truncates a value over 128 bytes, so for a long token use a tool that writes through "
+    "`security -i` stdin, such as `kc-put ATLASSIAN_API_TOKEN`, where installed)"
 )
 
 # Tests replace this with a fake so no real network call is ever made.

@@ -335,15 +335,17 @@ def watch(state, max_age_hours, max_runtime_seconds, expected_repo=None, expecte
 
 def monitor_lines(phase, result):
     """One line per phase, then one per configured sink: fixed codes and outcome words only."""
+    def because(entry):  # a Sentry Keychain failure also names its configured service
+        return (' (' + entry['reason'] + (' ' + entry['service'] if entry.get('service') else '') + ')'
+                if entry.get('reason') else '')
     def describe(entry):
         text = entry['status']
         if entry.get('mode'):
             text += ' [' + entry['mode'] + ']'
         if entry.get('outcome'):
             text += ' ' + entry['outcome']
-        return text + (' (' + entry['reason'] + ')' if entry.get('reason') else '')
-    lines = ['Monitor HTTP ' + phase + ': ' + result['status'] +
-             (' (' + result['reason'] + ')' if result.get('reason') else '')]
+        return text + because(entry)
+    lines = ['Monitor HTTP ' + phase + ': ' + result['status'] + because(result)]
     for sink in ('sentry', 'heartbeat'):
         entry = result.get('sinks', {}).get(sink)
         if entry and entry['status'] != 'disabled':

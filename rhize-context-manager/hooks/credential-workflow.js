@@ -15,6 +15,41 @@ const MAX_INPUT = 1 << 20;
 const SOURCE_TOOLS = new Set(['read', 'write', 'edit', 'multiedit', 'notebookedit', 'apply_patch']);
 const FIELDS = new Set(['code', 'command', 'cmd', 'script', 'input']);
 
+// Rename and delete are decided per clause, so a verb never borrows an object from another clause.
+// A full stop or a colon ends a clause only before white space or the end, so `claude-code:NAME` and `config.json` stay whole.
+const CLAUSE_BREAK = /[!?,;\r\n]+|[.:]+(?=\s|$)|\b(?:and\s+then|then|before|after)\b/i;
+// A negator anywhere before the verb or command, in the same clause, cancels that clause.
+const NEGATOR = /(?:\bdo\s+not|\bdon['’]t|\bnever|\bwithout|\bno\s+need\s+to|\bnot\s+to|\bavoid|\bmust\s+not|\bshould\s+not|\bshouldn['’]t|\bcannot|\bcan['’]t|\bwon['’]t)\b/i;
+// Up to three words between the verb and its object; none may be a preposition, relative word or conjunction, which starts a different phrase.
+const GAP = '(?:\\s+(?!(?:containing|with|holding|for|of|in|from|that|which|about|and|or)\\b)[\\w-]+){0,3}\\s+';
+// A credential word that only describes the next noun ("the credentials block", "the token file") is not the object.
+const NOT_A_MODIFIER = '(?!\\s+(?:blocks?|sections?|files?|fields?|lines?|folders?|director(?:y|ies)|comments?|columns?|tables?|docs?|pages?|tests?|fixtures?|examples?|options?|parsers?|variables?)\\b)';
+const ITEM_NAME = 'claude-code:\\w+';  // an item named in the standard form is a credential object by itself
+const ITEM_IN_KEYCHAIN = 'items?\\s+(?:in|from)\\s+the\\s+keychain';
+const RENAME_NOUN = `(?:keychain\\s+(?:items?|entry|entries)|${ITEM_IN_KEYCHAIN}|credentials?|secrets?|tokens?|passwords?|loaders?|readers?|service\\s+names?|${ITEM_NAME})\\b${NOT_A_MODIFIER}`;
+const RENAME_ACTIVE = new RegExp(`\\b(?:rename|renaming|repoint|repointing)${GAP}${RENAME_NOUN}`, 'i');
+const RENAME_PASSIVE = new RegExp(`\\b${RENAME_NOUN}\\s+(?:was|were|is|got|has\\s+been|have\\s+been|being|to\\s+be)\\s+(?:renamed|repointed)\\b`, 'i');
+const DELETE_COMMAND = /\bdelete-(?:generic|internet)-password\b/i;
+const DELETE_ACTIVE = new RegExp(`\\b(?:delete|deleting|remove|removing)${GAP}(?:keychain\\s+(?:items?|entry|entries)|${ITEM_IN_KEYCHAIN}|credentials?|stored\\s+(?:passwords?|tokens?)|${ITEM_NAME})\\b${NOT_A_MODIFIER}`, 'i');
+
+// True when the clause matches and no negator precedes the match.
+function affirmed(clause, ...patterns) {
+  return patterns.some(re => {
+    const m = re.exec(clause);
+    return m !== null && !NEGATOR.test(clause.slice(0, m.index));
+  });
+}
+
+// The operation and the clause that selected it, or null.
+function changeOperation(text) {
+  for (const clause of text.split(CLAUSE_BREAK)) {
+    if (!clause) continue;
+    if (affirmed(clause, RENAME_ACTIVE, RENAME_PASSIVE)) return { operation: 'rename', clause };
+    if (affirmed(clause, DELETE_COMMAND, DELETE_ACTIVE)) return { operation: 'delete', clause };
+  }
+  return null;
+}
+
 function signalFor(data) {
   if (!data || typeof data !== 'object') return null;
   const event = data.hook_event_name;
@@ -36,14 +71,23 @@ function signalFor(data) {
   } else return null;
   if (typeof text !== 'string' || Buffer.byteLength(text) > MAX_INPUT) return null;
   text = text.normalize('NFKC').replace(/\p{Cf}/gu, '').replace(/\\ /g, ' ');
-  if (!/keychain|com\.apple\.keychainaccess|security\s+(?:find|add)-(?:generic|internet)-password|stored\s+(?:credentials?|passwords?|tokens?)/i.test(text)) return null;
+  const change = changeOperation(text);
+  if (!/keychain|com\.apple\.keychainaccess|security\s+(?:find|add|delete)-(?:generic|internet)-password|stored\s+(?:credentials?|passwords?|tokens?)/i.test(text)) {
+    // A `claude-code:NAME` item alone is a credential signal only for a rename or a delete of it, named in the
+    // clause that selects the operation; any other text that merely names an item (a commit message, a lint
+    // command, a later clause) is not a credential step.
+    return change && /claude-code:\w+/i.test(change.clause) ? { event, toolClass, operation: change.operation } : null;
+  }
+  if (change) return { event, toolClass, operation: change.operation };
   const store = /\b(?:store|save|add-generic-password|add-internet-password)\b/i.test(text);
-  const lookup = /\b(?:retrieve|lookup|find-generic-password|find-internet-password|stored)\b/i.test(text);
+  const lookup = /\b(?:retrieve|look\s*up|find-generic-password|find-internet-password|stored)\b/i.test(text);
   return { event, toolClass, operation: store && !lookup ? 'store' : lookup && !store ? 'lookup' : 'unknown' };
 }
 
 function buildRequest(signal) {
   const allowed = signal.operation === 'store' ? ['keychain_store', 'clarify']
+    : signal.operation === 'rename' ? ['keychain_rename', 'clarify']
+    : signal.operation === 'delete' ? ['keychain_delete', 'clarify']
     : signal.operation === 'lookup' ? ['service_cli', 'keychain_lookup', 'clarify'] : ['service_cli', 'clarify'];
   const keyMap = Object.fromEntries(allowed.map((id, i) => [`s${i}`, id]));
   const criteria = Object.fromEntries(allowed.map((id, i) => [`s${i}`, catalog.procedures[id]]));
@@ -83,7 +127,7 @@ async function run(data, options = {}) {
   } catch (_) { result = { status: 'unavailable' }; }
   const allowed = Object.values(built.keyMap);
   const validChoice = result && result.status === 'ok' && allowed.includes(result.choice);
-  const fallback = signal.operation === 'store' ? 'clarify' : 'service_cli';
+  const fallback = ['store', 'rename', 'delete'].includes(signal.operation) ? 'clarify' : 'service_cli';
   const selected = mode === 'cosign' && validChoice ? result.choice : fallback;
   const status = result && ['ok', 'timeout', 'unavailable', 'invalid', 'identity_failed', 'redirect_refused'].includes(result.status)
     ? result.status : 'invalid';

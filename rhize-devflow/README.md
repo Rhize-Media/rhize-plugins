@@ -477,6 +477,7 @@ encoded code, opaque app handles, or tools that omit native hooks. Hook errors, 
 untrusted hooks, and specialized host paths can leave coverage unavailable. It is a guardrail
 against the observed workflow mistake, not an OS security sandbox. The guard does not parse
 all possible CLI secret-output patterns; the skill governs private credential consumption.
+The skill also covers changing a credential name: list every reader first, repoint and verify them, and delete the old item only through a guarded delete command when one is installed.
 Context Manager can separately select fixed credential CLI procedure guidance in its bounded
 active policy. It never clears this deterministic GUI deny or grants execution authority.
 The content/general research pilot remains observational; installed activation and native

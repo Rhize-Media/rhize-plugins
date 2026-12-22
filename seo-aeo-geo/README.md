@@ -27,6 +27,8 @@ security add-generic-password -a "$USER" -s "claude-code:DATAFORSEO_USERNAME" -l
 security add-generic-password -a "$USER" -s "claude-code:DATAFORSEO_PASSWORD" -l "DATAFORSEO_PASSWORD" -U -w
 ```
 
+Run it yourself in a terminal and type the value at the prompt. Never put the value on the command line, and never run it from a script or an agent shell, because a non-interactive shell stores an empty secret. The prompt truncates a value over 128 bytes: for a long value use a tool that writes through `security -i` stdin, such as `kc-put DATAFORSEO_PASSWORD` where it is installed.
+
 ### Codex
 
 Codex installs the same `dataforseo-mcp-server@3.1.1` through `.codex-plugin/plugin.json`, not through `.mcp.json`. Codex doesn't expand `${CLAUDE_PLUGIN_ROOT}` (or any `${...}` variable), so the Claude entry's launcher path would reach the OS as literal text and fail with ENOENT. The Codex entry therefore uses `"command": "./scripts/mcp-secret-launcher.sh"` with `"cwd": "."` (the installed plugin root) and the same args and env. `tests/config-lint/test_codex_mcp_parity.py` keeps the two manifests in step.
