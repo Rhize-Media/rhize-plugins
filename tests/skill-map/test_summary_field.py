@@ -18,8 +18,8 @@ Runs scripts/build_skill_map.py against a small hermetic fixture repo in a
 temp directory — NOT against this repository's own marketplace.json/skills
 (see tests/skill-map/test_render_docs.py's docstring for why: a repo-wide
 build here would also make this a write-to-the-real-repo operation, and it
-would be slow for a two-node fixture). Copying the build script (and the
-sources_md.py module it imports) into the fixture's own `scripts/` directory
+would be slow for a two-node fixture). Copying the build script and its local
+helper modules into the fixture's own `scripts/` directory
 is what redirects its REPO_ROOT-derived paths into the fixture tree, same
 technique test_render_docs.py and test_local_build.py already use.
 
@@ -41,6 +41,7 @@ from _util import load_module  # noqa: E402
 REPO_ROOT = Path(__file__).resolve().parents[2]
 BUILD_SCRIPT = REPO_ROOT / "scripts" / "build_skill_map.py"
 SOURCES_MD_MODULE = REPO_ROOT / "scripts" / "sources_md.py"
+PLUGIN_HOOK_PATHS_MODULE = REPO_ROOT / "scripts" / "plugin_hook_paths.py"
 VALIDATE_SCRIPT = REPO_ROOT / "scripts" / "validate_skill_map.py"
 
 VALID_SUMMARY = "Does one plain-language thing, in one sentence, for a first-time reader."
@@ -73,6 +74,7 @@ def _build_fixture_repo(root: Path, *, with_summary_value: str) -> None:
     scripts_dir.mkdir(parents=True)
     shutil.copy2(BUILD_SCRIPT, scripts_dir / BUILD_SCRIPT.name)
     shutil.copy2(SOURCES_MD_MODULE, scripts_dir / SOURCES_MD_MODULE.name)
+    shutil.copy2(PLUGIN_HOOK_PATHS_MODULE, scripts_dir / PLUGIN_HOOK_PATHS_MODULE.name)
 
     (root / "catalog").mkdir()
     (root / "catalog" / "tags.json").write_text("[]", encoding="utf-8")

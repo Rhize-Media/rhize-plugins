@@ -40,6 +40,7 @@ point-in-time record.
 
 ### Added
 
+- _2026-12-27_ version bump — **rhize-context-manager** 0.58.0 → 0.58.1 (patch); marketplace 2.149.1 → 2.149.2.
 - Require scheduled completion checks against the consuming reader during workflow design and procedure reuse.
 - _2026-12-27_ version bump — **procedural-memory** 0.10.2 → 0.10.3 (patch); **rhize-ops** 0.47.1 → 0.47.2 (patch); marketplace 2.149.0 → 2.149.1.
 - _2026-12-22_ version bump — **rhize-context-manager** 0.57.1 → 0.58.0 (minor); marketplace 2.148.4 → 2.149.0.

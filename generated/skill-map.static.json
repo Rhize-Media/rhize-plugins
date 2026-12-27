@@ -4657,7 +4657,7 @@
       "matcher": "",
       "name": "inline-0093f89e",
       "owner": "rhize-context-manager",
-      "path": "rhize-context-manager/hooks/hooks.json",
+      "path": "rhize-context-manager/hooks/claude-skill-study.json",
       "status": "wired"
     },
     {
@@ -4690,7 +4690,7 @@
       "matcher": "",
       "name": "inline-6d0a3a4b",
       "owner": "rhize-context-manager",
-      "path": "rhize-context-manager/hooks/hooks.json",
+      "path": "rhize-context-manager/hooks/claude-skill-study.json",
       "status": "wired"
     },
     {
@@ -4745,7 +4745,7 @@
       "matcher": "Skill",
       "name": "inline-dc7bf545",
       "owner": "rhize-context-manager",
-      "path": "rhize-context-manager/hooks/hooks.json",
+      "path": "rhize-context-manager/hooks/claude-skill-study.json",
       "status": "wired"
     },
     {

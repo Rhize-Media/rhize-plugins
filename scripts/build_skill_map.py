@@ -69,7 +69,8 @@ Inputs and what they produce
 3. Each plugin's `commands/*.md`
    -> one `command` node per file (description from frontmatter if present).
 
-4. Each plugin's `hooks/hooks.json` (auto-wired hooks) AND
+4. Each plugin's `hooks/hooks.json` and Claude manifest-declared supplemental
+   hook files (auto-wired hooks) AND
    `setup/manifest.json` (opt-in hooks, `default: false` items) where present
    -> one `hook` node per hook entry: event, matcher (if any), command path,
       owner (the plugin), and `status` ("wired" for hooks.json entries,
@@ -139,6 +140,7 @@ from pathlib import Path
 SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
+from plugin_hook_paths import plugin_hook_paths  # noqa: E402
 from sources_md import (  # noqa: E402
     _BASELINE_HASH_RE,
     _SOURCE_PATH_RE,
@@ -766,34 +768,32 @@ def hook_slug(command: str, fallback: str) -> str:
 
 
 def load_hooks_json(graph: Graph, plugin_name: str, plugin_dir: Path) -> None:
-    hooks_json_path = plugin_dir / "hooks" / "hooks.json"
-    if not hooks_json_path.is_file():
-        return
-    data = json.loads(hooks_json_path.read_text())
-    hooks_by_event = data.get("hooks", {})
-    for event in sorted(hooks_by_event.keys()):
-        groups = hooks_by_event[event]
-        for group in groups:
-            matcher = group.get("matcher", "")
-            for hook_entry in group.get("hooks", []):
-                command = hook_entry.get("command", "")
-                fallback = f"inline-{hashlib.sha256(command.encode()).hexdigest()[:8]}"
-                slug = hook_slug(command, fallback)
-                node_id = f"hook:{plugin_name}/{slug}"
-                graph.add_node(
-                    {
-                        "id": node_id,
-                        "kind": "hook",
-                        "name": slug,
-                        "path": str(hooks_json_path.relative_to(REPO_ROOT)),
-                        "event": event,
-                        "matcher": matcher,
-                        "command": command,
-                        "owner": plugin_name,
-                        "status": "wired",
-                    }
-                )
-                graph.add_edge(contains_edge(plugin_name, node_id))
+    for hooks_json_path in plugin_hook_paths(plugin_dir):
+        data = json.loads(hooks_json_path.read_text())
+        hooks_by_event = data.get("hooks", {})
+        for event in sorted(hooks_by_event.keys()):
+            groups = hooks_by_event[event]
+            for group in groups:
+                matcher = group.get("matcher", "")
+                for hook_entry in group.get("hooks", []):
+                    command = hook_entry.get("command", "")
+                    fallback = f"inline-{hashlib.sha256(command.encode()).hexdigest()[:8]}"
+                    slug = hook_slug(command, fallback)
+                    node_id = f"hook:{plugin_name}/{slug}"
+                    graph.add_node(
+                        {
+                            "id": node_id,
+                            "kind": "hook",
+                            "name": slug,
+                            "path": str(hooks_json_path.relative_to(REPO_ROOT)),
+                            "event": event,
+                            "matcher": matcher,
+                            "command": command,
+                            "owner": plugin_name,
+                            "status": "wired",
+                        }
+                    )
+                    graph.add_edge(contains_edge(plugin_name, node_id))
 
 
 def load_manifest_hooks(graph: Graph, plugin_name: str, plugin_dir: Path) -> None:

@@ -57,6 +57,11 @@ import re
 import sys
 from pathlib import Path
 
+SCRIPTS_DIR = Path(__file__).resolve().parent
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+from plugin_hook_paths import plugin_hook_paths  # noqa: E402
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 # ${VAR} or ${VAR:-default} — used for both check (a) and check (b)'s ${VAR:-...} form.
@@ -130,7 +135,7 @@ def is_excluded(path: Path, root: Path) -> bool:
 
 
 def discover_config_files(root: Path) -> list[tuple[Path, str, str]]:
-    """Return (absolute_path, plugin_name, kind) for every plugin's hooks.json / .mcp.json.
+    """Return (absolute_path, plugin_name, kind) for every plugin's hook files / .mcp.json.
 
     Plugins are top-level directories (the marketplace convention); this does
     not require a `.claude-plugin/plugin.json` manifest to exist.
@@ -138,11 +143,12 @@ def discover_config_files(root: Path) -> list[tuple[Path, str, str]]:
     results: list[tuple[Path, str, str]] = []
     if not root.is_dir():
         return results
-    for hooks_path in sorted(root.glob("*/hooks/hooks.json")):
-        if is_excluded(hooks_path, root):
+    for plugin_dir in sorted(p for p in root.iterdir() if p.is_dir()):
+        if is_excluded(plugin_dir, root):
             continue
-        plugin = hooks_path.relative_to(root).parts[0]
-        results.append((hooks_path, plugin, "hooks"))
+        for hooks_path in plugin_hook_paths(plugin_dir):
+            if not is_excluded(hooks_path, root):
+                results.append((hooks_path, plugin_dir.name, "hooks"))
     for mcp_path in sorted(root.glob("*/.mcp.json")):
         if is_excluded(mcp_path, root):
             continue

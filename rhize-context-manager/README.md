@@ -194,6 +194,8 @@ thresholds, and calibration data.
 
 ## Hooks
 
+The three Claude-only skill-study lifecycle hooks are declared separately by the Claude plugin manifest in `hooks/claude-skill-study.json`. Codex loads `hooks/hooks.json` only, with the active shared hook declarations unchanged. Study scripts and existing study records remain available; no study is started by this packaging change.
+
 | Hook | Event | Purpose |
 |---|---|---|
 | `credential-workflow-prompt.js` | `UserPromptSubmit` | Selects fixed credential CLI guidance only in explicitly activated bounded mode; shadow observes without injection. |
