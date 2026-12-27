@@ -515,6 +515,8 @@ The opt-in trial admits new Claude Code terminal or local macOS Desktop conversa
 
 For a new trial, start a fresh request and let it finish before adding another instruction if you want a separately reviewable outcome. Claude relay and wake envelopes and detected Codex follow-ups are excluded from first-task selection. Earlier trial records retain their original eligibility.
 
+The Claude-only lifecycle study hooks are packaged separately (and are not loaded by Codex). The existing Codex study CLI and saved evidence are unchanged.
+
 With a matching Claude trial open, use `node scripts/skill_study_admin.js --codex start live END_IN_UTC` from Context Manager. Use the Claude end time. Run `python3 scripts/codex_study.py` to join completed local turns and return a review queue without group labels. To end Codex participation early, run `node scripts/skill_study_admin.js --codex stop`. Compare results separately. Neither an emitted suggestion nor a completed turn establishes task success.
 
 To test whether skill relationships help, use the [standalone advisor comparison](docs/skill-advisor.md). Check eligibility on both hosts and inspect the common menu before scoring. The comparison uses separate inputs and cannot change trial assignments. Keep the installed version and resolved map fixed until trial closeout. When you next rebuild your local map, learned next steps follow the observed order and declared steps still take precedence.
