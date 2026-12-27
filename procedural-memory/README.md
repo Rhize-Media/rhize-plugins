@@ -5,6 +5,8 @@ the same data-conversion script, the same tagging routine — is slow and incons
 lets Claude find and re-run a previously verified script from a shared registry instead of
 recomposing it, with the registry's safety checks intact on what it's allowed to touch.
 
+For scheduled procedures, compare the recalled writer with the reader's current completion rule. The shared skill and graph builder require evidence that the consumer recognizes the intended output and that drafts stay invisible.
+
 Wraps the `rhize-skill` CLI from `Rhize-Media/procedural-memory` — a Git-backed registry of
 proven, working code (skills and CLI-library functions) indexed by description in
 Postgres + pgvector, so a task similar to one already solved re-executes the code that solved

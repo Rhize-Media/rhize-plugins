@@ -9,6 +9,7 @@
       "negative_cases": ["icm-run", "icm-status"],
       "quality_contracts": [
         {"id": "icm-ownership", "patterns": ["one status owner", "no permission to run", "original receipt before any retry"]},
+        {"id": "icm-scheduled-completion", "patterns": ["actual consumer", "exact filename or pattern", "renamed file, wrong slot, partial write", "observed classification"]},
         {"id": "icm-verification", "patterns": ["fresh reader", "stale, conflicting", "single command", "pending"]}
       ]
     },

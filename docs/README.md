@@ -45,7 +45,7 @@ Version 0.58.0. Keeps Claude's memory and working context organized across long 
 
 ### rhize-ops
 
-Version 0.47.1. Rhize Media's internal operations toolkit — stress-tests decisions, hands off work with full context, tracks skill health, and helps run multiple agents safely.
+Version 0.47.2. Rhize Media's internal operations toolkit — stress-tests decisions, hands off work with full context, tracks skill health, and helps run multiple agents safely.
 
 [README](../rhize-ops/README.md) · [GUIDE](../rhize-ops/GUIDE.md) · [9 skills](../generated/SKILL-CATALOG.md#rhize-ops)
 
@@ -63,7 +63,7 @@ Version 0.2.3. Sets up the starter files describing a new Cowork client's busine
 
 ### procedural-memory
 
-Version 0.10.2. Lets Claude find and reuse previously verified scripts and automations instead of rebuilding them from scratch each time — for developers who want proven code reused safely.
+Version 0.10.3. Lets Claude find and reuse previously verified scripts and automations instead of rebuilding them from scratch each time — for developers who want proven code reused safely.
 
 [README](../procedural-memory/README.md) · [GUIDE](../procedural-memory/GUIDE.md) · [4 skills](../generated/SKILL-CATALOG.md#procedural-memory)
 

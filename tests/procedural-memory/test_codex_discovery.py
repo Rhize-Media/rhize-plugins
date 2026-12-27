@@ -20,6 +20,14 @@ def test_codex_manifest_discovers_the_shared_skill() -> None:
     assert (PLUGIN / "skills/graph-workflow-builder/agents/openai.yaml").is_file()
 
 
+@pytest.mark.parametrize("name", ["procedural-memory", "graph-workflow-builder"])
+def test_scheduled_reuse_checks_the_consumers_completion_rule(name: str) -> None:
+    guidance = (PLUGIN / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
+    normalized = " ".join(guidance.split())
+    for term in ("real reader", "run identity", "renamed file", "wrong slot", "partial write", "duplicate"):
+        assert term in normalized
+
+
 def test_shared_skill_uses_a_self_relative_launcher() -> None:
     skill = (PLUGIN / "skills/procedural-memory/SKILL.md").read_text(encoding="utf-8")
     launcher = PLUGIN / "skills/procedural-memory/scripts/procedural-memory.sh"

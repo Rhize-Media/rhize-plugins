@@ -4,6 +4,7 @@ Choose the relevant row at design time. Put the decision beside the existing evi
 
 | Existing surface | Present at the decision | Hold or recovery exercise |
 | --- | --- | --- |
+| Scheduled report | Slot, time zone, run identity, producer and watchdog rule. For example, a reader might require a dated folder and `summary.json`. | A draft stays invisible. Verify the expected name, then try the same bytes under `closeout.json` in a fresh fixture. Record both classifications. A partial dependency stays visible in the terminal report. |
 | Search Console opportunity review | Property, dated query/page pairs, selection owner, attempt vs retained digest | A page filter cannot select the ranked URL. Compare Pages for the exact query. Start measurement only from verified publication. |
 | Cross-model, project kickoff and teammate handoff | Recipient-visible evidence, revision, acceptance, permitted output | A local path is unusable to a tool-free worker. Return the missing fact. Reconcile the original request before retry. |
 | Report QA | Input, draft and preview revision, mechanical verdict, named human review and release authorization | A passing count with unchecked PDF layout holds delivery. Invalidate old sign-off on change. |

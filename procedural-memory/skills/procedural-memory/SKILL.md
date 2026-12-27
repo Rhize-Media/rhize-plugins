@@ -129,6 +129,22 @@ adapter; an absent/older CLI remains `unavailable`. Do not scrape this skill, pa
 query registry tables directly, or call `run` as a fallback. Execution remains exclusively behind this skill's existing digest,
 trust, health, and user-approval gates.
 
+## Scheduled procedure reuse and capture
+
+For a scheduled report or automation, include the consumer and its completion rule in
+the recall query. Compare the candidate's outputs with the current reader before reuse.
+Check the slot, time zone, run identity, exact filename or pattern, directory and
+required terminal fields. A lifecycle writer may use a finish flag instead of a file.
+A trusted digest and a successful process exit alone cannot establish compatibility.
+
+At capture or revision, preserve the consumer rule and its revision in the procedure's
+verification evidence. Exercise the real reader with isolated fixtures from the writer.
+Cover the expected output, a renamed file with identical bytes, a wrong slot, a partial
+write and a duplicate. Record observed results, including any condition enforced only
+by the writer. Keep drafts outside the watched pattern. A missing check stays unverified.
+On a mismatch, hold reuse, retain the original receipt and use the normal successor
+process. Never repair a historical run by writing a new completion marker.
+
 ## Read the registry, never write to it directly
 
 This plugin only ever talks to the registry through `rhize-skill`. Never hand-edit files under

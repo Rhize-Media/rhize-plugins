@@ -6,6 +6,8 @@ Rhize Media's **operations** plugin — decision reviews, internal delegation, h
 
 Claude and Codex use [ICM workflow design](skills/icm-workflow/SKILL.md) when creating or changing a workflow or automation. It adds a decision check to the existing work surface and a redacted reader test. Execution, approval, retries and schedules remain with their owners.
 
+For scheduled outputs, ICM checks that the consuming watchdog or lifecycle reader recognizes the writer's terminal evidence. The review includes a same-content rename and an incomplete write in isolation.
+
 ## Graph workflow evaluation coverage
 
 The shared evaluation catalog includes `rhize-ops:icm-workflow` and Procedural Memory's

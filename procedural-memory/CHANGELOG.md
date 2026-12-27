@@ -6,6 +6,8 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- Check scheduled outputs against the current reader before reuse and include renamed, stale, partial and duplicate cases in graph verification.
+- _2026-12-27_ version bump — 0.10.2 → 0.10.3 (patch); marketplace 2.149.0 → 2.149.1.
 - _2026-12-07_ version bump — 0.10.1 → 0.10.2 (patch); marketplace 2.134.5 → 2.134.6.
 - Document every user-data folder in a "Where your data lives" section (README + GUIDE: path, override variable, contents, creating command, safe to delete) and declare the missing folders in `setup/manifest.json` artifacts. No runtime behavior changes.
 - _2026-12-04_ version bump — 0.10.0 → 0.10.1 (patch); marketplace 2.133.3 → 2.133.4.

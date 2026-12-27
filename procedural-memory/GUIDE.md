@@ -12,6 +12,11 @@ one once you've captured working code worth reusing. A second, deliberately sepa
 Functionize repeated CLI usage into an inert proposal for measurement without adding anything to
 that registry.
 
+For a scheduled job, give recall the consumer name and the expected output. Check the
+writer against that reader in isolation. For example, if it watches for `summary.json`,
+try a valid summary and the same bytes under a different name. Preserve the results
+with the procedure's verification evidence and hold an incompatible match.
+
 Claude Code provides the four `/procedural-memory:*` registry commands and advisory session hooks.
 Claude Code and Codex share the `procedural-memory` and `functionize` natural-language skills through
 self-relative launchers. Slash commands remain Claude-specific; where Codex enables the native

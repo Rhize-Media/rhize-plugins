@@ -11,6 +11,8 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- Add scheduled writer and consumer checks to ICM, including a same-content filename test and a live receipt readback.
+- _2026-12-27_ version bump — 0.47.1 → 0.47.2 (patch); marketplace 2.149.0 → 2.149.1.
 - _2026-12-22_ version bump — 0.47.0 → 0.47.1 (patch); marketplace 2.148.3 → 2.148.4.
 - Replace the clipboard and literal-value Atlassian credential store commands in the README and the `jira_attach.py` hint with the interactive prompt form and its caveats (terminal only, never on the command line, 128-byte prompt limit, a stdin-based writer such as `kc-put` where installed for the token).
 - _2026-12-18_ version bump — 0.46.0 → 0.47.0 (minor); marketplace 2.145.1 → 2.146.0.

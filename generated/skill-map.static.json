@@ -5314,7 +5314,7 @@
       "treeHash": "08275eb5a897282ea1fc8a2a2d2982b38f9440549dfc7f46ea62c5d5f044ae7a"
     },
     {
-      "contentHash": "284a380b7068cfcb5c3840875168b3f62d5f5b0dbb640d0912fdf348740c6058",
+      "contentHash": "d3b0df5adafcb3644c39eefcff3d6fa51336946c881cf961eef67ea9e98027ba",
       "description": "Build or revise a reusable execution graph with explicit completion checks, bounded dynamic task expansion, and worktree-isolated parallel workers. Use for requests to design a graph workflow, convert a multi-step goal into an executable workflow, or repair its dependencies and done criteria. Builds and validates by default; runs only when requested. Does not build knowledge graphs over notes or replace a simple one-step command.",
       "fileCount": 7,
       "id": "skill:procedural-memory/graph-workflow-builder",
@@ -5325,19 +5325,19 @@
         "build graph workflow",
         "completion gates"
       ],
-      "totalBytes": 22646,
-      "treeHash": "86af5865daac9c2505dd6c0d2669290e9b47da076c3e39e4cbf8c2e3658f8bc4"
+      "totalBytes": 23063,
+      "treeHash": "58b162b9d13d19011af3b0b5cdf35761e1bed1cde7295a27d4d072b194c81563"
     },
     {
-      "contentHash": "0bffebb5f4e242359345eb48220337716efe7b4d554584aba61d0cf961c530b7",
+      "contentHash": "baf4c11464b39ec38daf17d637948c00cce29d360e949c678843d2fe4e7eeebb",
       "description": "Execute a proven artifact from the procedural-memory registry instead of recomposing a task. Use when the registry may already contain working code: recall ranks matches with trust, health, and success signals, while run stays registry-only, digest-checked, and trust/health-gated. Also use to promote a newly captured script or re-run an artifact's sandboxed verification. This skill executes code with a provenance contract; it does not retrieve past conversations or build vault knowledge graphs. Trigger on \"is there already a tool for this\", \"run the registry version\", \"promote this script\", \"recall a proven artifact\", \"re-verify an artifact\", or \"has this been automated before\". Also use for an explicit request to stage an already human-approved Functionize recipe as a documentation-only registry skill.",
       "fileCount": 3,
       "id": "skill:procedural-memory/procedural-memory",
       "kind": "skill",
       "name": "procedural-memory",
       "path": "procedural-memory/skills/procedural-memory/SKILL.md",
-      "totalBytes": 9939,
-      "treeHash": "e20fc9613dde0e9031f0277dbef882de3835c9e3ee3b525842fd73b8f29dfbc9"
+      "totalBytes": 11008,
+      "treeHash": "310ec511de1ccd40eb81e38e17dbb680cf074c6844f5f7735cb6b60c0384b7e3"
     },
     {
       "contentHash": "ac03c69a9f5248f65aed3c388bd2b3f5788c072ba9d23532347fae99ab32e49b",
@@ -5819,15 +5819,15 @@
       "treeHash": "109015a318ade4e01a623088e2c9076fd5e097f6432aa87102a270b8669942f2"
     },
     {
-      "contentHash": "42736b0f27659df90893aaf55230fc2df717ce2ce1c3f6ded4649eb9bbd2674c",
+      "contentHash": "852307de311e675ee68f92a1a6e514a809c9d641fbef06e7ff44dfb24f3bc34d",
       "description": "Design or revise a workflow or automation using ICM. Map existing stages, evidence, decisions and stops, then walk a redacted handoff cold. Use at authoring and change review, including one-step jobs. Running an existing job belongs to its own entry point.",
       "fileCount": 3,
       "id": "skill:rhize-ops/icm-workflow",
       "kind": "skill",
       "name": "icm-workflow",
       "path": "rhize-ops/skills/icm-workflow/SKILL.md",
-      "totalBytes": 7312,
-      "treeHash": "52aa9dd8a0739c174db290e0c3a32857be24d392552b3607873f4e14c6c9499d"
+      "totalBytes": 8995,
+      "treeHash": "45058c1009f2c6210d2e19b07e89e1ae9c616a33a8a8719283802b835bad05e8"
     },
     {
       "contentHash": "dbca6e8cb5dd04c0604808463fcffdb2a07cbc7c798228ad196c139c6b037b17",

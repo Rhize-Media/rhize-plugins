@@ -2,6 +2,8 @@
 
 ## Verified facts
 
+- 2026-12-27. A watchdog that matches filenames can miss a valid closeout and accept an incomplete file. Verify the exact same bytes under the canonical and alternate names using the actual reader. Check publication safety at the writer and record business outcomes separately.
+
 - 2026-12-22. A Claude relay can reach the prompt hook before the native metadata flag is available. Codex can send several prompt events before a single completion. Filter prospective study inputs at submission and keep ambiguous completed turns out of independent review.
 
 - 2026-12-18. On macOS, an exited Git group can return EPERM until the child is reaped. Confirm absence with a signal-zero probe. A denied probe or surviving group still fails.

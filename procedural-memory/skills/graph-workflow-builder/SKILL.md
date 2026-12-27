@@ -24,6 +24,11 @@ Turn the user's goal into the smallest graph that can prove it finished. Use the
    integrated check. Ask only for information that changes correctness or permission.
    Objective checks take priority; subjective criteria need an explicit rubric with evidence
    anchors and pass/revise/hold thresholds. Missing evidence stays incomplete.
+   For a scheduled graph, bind the final check to the completion rule used by its
+   watchdog or downstream reader. Include the slot, time zone, run identity, exact
+   filename or lifecycle flag and the fields needed to distinguish partial results.
+   Test the real reader with isolated writer fixtures, including a renamed file,
+   wrong slot, partial write and duplicate. Hold a mismatch before reuse or promotion.
 2. **Reuse before composing.** Use the self-relative launcher below for one bounded metadata
    recall. Follow the host's existing workflow-selection context/consult/decision lifecycle
    where available; record reuse, adapt, no_match, or unavailable honestly. The decision layer's

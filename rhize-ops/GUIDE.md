@@ -6,6 +6,7 @@ This guide explains what the rhize-ops plugin does and how to get the most out o
 
 Use these operations skills as needed.
 
+- **Checking a scheduled report** — ask ICM to trace the writer to the watchdog. Capture the required folder, filename or completion flag. Exercise the reader on isolated good, renamed, stale and incomplete examples before rollout.
 - **Designing a workflow or automation** — use [icm-workflow](skills/icm-workflow/SKILL.md) at creation or revision. Try “Design a scheduled review with a missing receipt and show where it stops.” Pick the [matching example](skills/icm-workflow/references/patterns.md), update the owning brief or test and walk a redacted packet before acceptance. Existing jobs continue through their own entry points.
 
 - **Reconciling Wave loan payments** — split supported existing withdrawals and verify both ledger sides while retaining unresolved allocations.
