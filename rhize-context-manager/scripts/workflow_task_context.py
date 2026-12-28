@@ -274,12 +274,17 @@ def _capture_context(receipts, identity, value):
         raise
 
 
-def capture_context(receipts, identity, value, seal=None):
+def capture_context(receipts, identity, value, seal=None, *, context_ids=()):
     """Serialize context/request sealing with the authoritative receipt's writes."""
     result = None
     def update(receipt):
         nonlocal result
+        from workflow_context_packet import link_status
+        status = link_status(receipts, receipt, context_ids)
         result = _capture_context(receipts, identity, value)
+        if status == 'incomplete':
+            diagnostic_context(receipts, identity, 'request_context_incomplete', _hash('request_context_incomplete'))
+            return receipt, False
         if seal is not None:
             try:
                 seal(result, receipt)

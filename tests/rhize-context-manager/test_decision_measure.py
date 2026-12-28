@@ -139,7 +139,7 @@ def test_measurement_binds_only_complete_sealed_observation(tmp_path):
     receipts, root = tmp_path / 'receipts', tmp_path / 'pilot'
     payload = {'prompt': 'invented task', 'session_id': 'fixture', 'turn_id': '1'}
     receipt, _ = workflow.opportunity(payload, 'codex', receipts,
-        {'decisionPilot': {'enabled': True, 'mode': 'shadow', 'cohort': 'v2'}})
+        {'decisionPilot': {'enabled': True, 'mode': 'shadow', 'cohort': 'v2'}}, native_hook=True)
     import workflow_context_packet
     workflow_context_packet.capture_request_snapshot(receipts, receipt, payload)
     identity = receipt['opportunityId']

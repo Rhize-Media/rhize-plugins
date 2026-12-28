@@ -23,7 +23,7 @@ def make(tmp_path, turn='task', *, kind='new_task', action='implement', domain='
     receipts, root = tmp_path / 'receipts', tmp_path / 'pilot'
     payload = {'prompt': 'invented fixture ' + turn, 'session_id': 'session', 'turn_id': turn}
     receipt, _ = workflow.opportunity(payload, 'codex', receipts,
-        {'decisionPilot': {'enabled': True, 'mode': 'shadow', 'cohort': 'v2'}})
+        {'decisionPilot': {'enabled': True, 'mode': 'shadow', 'cohort': 'v2'}}, native_hook=True)
     packets.capture_request_snapshot(receipts, receipt, payload)
     evidence = {'schemaVersion': context.SCHEMA, 'opportunityId': receipt['opportunityId'],
                 'promptHash': receipt['promptHash'], 'sessionHash': receipt['sessionHash'],

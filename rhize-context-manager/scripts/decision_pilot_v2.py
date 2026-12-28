@@ -42,7 +42,7 @@ HELD_REASONS = frozenset('''source_changed parent_source_changed context_missing
     observation_missing result_binding_changed result_decoding_changed invalid_result_metrics
     inherited_result_binding_changed inherited_result_decoding_changed label_binding_changed
     outcome_binding_changed label_contract_changed outcome_contract_changed outcome_acceptance_invalid
-    invalid_consultation request_snapshot_missing'''.split())
+    invalid_consultation request_snapshot_missing request_context_incomplete'''.split())
 SCORING_REASONS = frozenset({'invalid_usage', 'provider_answer_type_mismatch', 'invalid_latency'})
 
 
@@ -120,10 +120,13 @@ def ensure_root(root):
 
 def enqueue(context, receipt, root, spawn=True, receipts=None):
     from decision_pilot import save_once
-    from workflow_task_context import load_context, eligibility
+    from workflow_task_context import load_context, eligibility, receipt_for
+    from workflow_context_packet import link_status
     ensure_root(root)
     receipts = receipts or root.parent / 'receipts'
     identity = receipt['opportunityId']
+    if link_status(receipts, receipt_for(receipts, identity)) == 'incomplete':
+        raise ValueError('request_context_incomplete')
     verified = load_context(receipts, identity)
     if verified != context or receipt.get('decisionPilot') != 'shadow-v2':
         raise ValueError('invalid_context_binding')
@@ -171,7 +174,10 @@ def enqueue(context, receipt, root, spawn=True, receipts=None):
 
 
 def validate_observation(observation, receipts, identity, require_current_source=False, root=None):
-    from workflow_task_context import load_context, eligibility
+    from workflow_task_context import load_context, eligibility, receipt_for
+    from workflow_context_packet import link_status
+    if link_status(receipts, receipt_for(receipts, identity)) == 'incomplete':
+        raise ValueError('request_context_incomplete')
     context = load_context(receipts, identity)
     if not context:
         raise ValueError('context_missing')
@@ -270,6 +276,10 @@ def joined(root, receipts):
                 row['reason'] = disposition['reason']
                 observation = row['observation']
                 if not observation:
+                    if 'requestLinks' in receipt:
+                        from workflow_context_packet import link_status
+                        if link_status(receipts, receipt) == 'incomplete':
+                            raise ValueError('request_context_incomplete')
                     raise ValueError('observation_missing')
                 validate_observation(observation, receipts, identity, require_current_source=True, root=root)
                 consultation = load_consultation(receipts, identity)

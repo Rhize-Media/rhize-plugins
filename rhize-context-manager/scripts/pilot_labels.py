@@ -492,6 +492,8 @@ def replay_cases(receipts, root, policy):
             if workflow_task_context.eligibility(context)['eligible'] is not True:
                 skipped['ineligible_context'] += 1
                 continue
+            if workflow_context_packet.link_status(receipts, receipt) == 'incomplete':
+                raise ValueError('request_context_incomplete')
             snapshot = workflow_context_packet.load_request_snapshot(receipts, identity)
             if snapshot is None:
                 skipped['snapshot_missing'] += 1

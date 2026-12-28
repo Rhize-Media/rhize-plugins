@@ -55,8 +55,11 @@ class Clock:
 def make(tmp_path, prompt, *, session=SESSION, turn=None, kind='new_task', domain='software', action='implement',
          exclusions=None):
     receipts, root = tmp_path / 'receipts', tmp_path / 'pilot'
+    # Transcript fallback exists only for pre-capture receipts.
     receipt, _ = workflow.opportunity({'prompt': prompt, 'session_id': session, 'turn_id': turn or prompt[:24]},
-        'codex', receipts, {'decisionPilot': {'enabled': True, 'mode': 'shadow', 'cohort': 'v2'}})
+                                      'codex', receipts, {})
+    receipt.update(decisionPilot='shadow-v2', selectorDigest=workflow.digest('previous selector'))
+    (receipts / (receipt['opportunityId'] + '.json')).write_text(json.dumps(receipt))
     evidence = {'schemaVersion': context.SCHEMA, 'opportunityId': receipt['opportunityId'],
                 'promptHash': receipt['promptHash'], 'sessionHash': receipt['sessionHash'],
                 'eventKind': kind, 'action': action, 'domain': domain, 'exclusions': exclusions or [],
@@ -422,20 +425,28 @@ def test_snapshot_transcript_matching_rejects_wrong_session_and_outside_window_r
     assert prepared_cases(tmp_path, root, receipts)[0]['contextStatus'] == 'context_binding_mismatch'
 
 
-def native_request(tmp_path, prompt, *, kind='new_task', context_ids=()):
+def native_request(tmp_path, prompt, *, kind='new_task', context_ids=(), native=True):
     receipts, root = tmp_path / 'receipts', tmp_path / 'pilot'
     payload = {'prompt': prompt, 'session_id': SESSION, 'turn_id': prompt}
     receipt, _ = workflow.opportunity(payload, 'codex', receipts,
-                                     {'decisionPilot': {'enabled': True, 'mode': 'shadow', 'cohort': 'v2'}})
-    request_context.capture_request_snapshot(receipts, receipt, payload)
+                                     {'decisionPilot': {'enabled': True, 'mode': 'shadow', 'cohort': 'v2'}}, native_hook=native)
     request_context.capture_request_context(receipts, receipt['opportunityId'], context_ids)
     value = {'schemaVersion': context.SCHEMA, 'opportunityId': receipt['opportunityId'],
              'promptHash': receipt['promptHash'], 'sessionHash': receipt['sessionHash'],
              'eventKind': kind, 'action': 'implement', 'domain': 'software', 'exclusions': [],
              'parentOpportunityId': None, 'preboundFamily': None}
-    context.capture_context(receipts, receipt['opportunityId'], value,
+    context.capture_context(receipts, receipt['opportunityId'], value, context_ids=context_ids,
                             seal=lambda c, r: pilot.enqueue_v2(c, r, root, spawn=False, receipts=receipts))
     return root, receipts, receipt
+
+
+def test_scheduled_submission_defers_label_even_with_matching_transcript(tmp_path):
+    root, receipts, prior = native_request(tmp_path, 'Scheduler summary', kind='scheduled', native=False)
+    _, _, current = native_request(tmp_path, 'Explain the run', context_ids=[prior['opportunityId']])
+    native_rows(tmp_path, [(prior, 'Scheduler summary'), (current, 'Explain the run')])
+    case, = prepared_cases(tmp_path, root, receipts)
+    assert case['contextStatus'] == 'context_missing' and case['packet'] is None
+    assert 'Scheduler summary' not in json.dumps(case)
 
 
 @pytest.mark.parametrize('publication_lag,status', [(15.512, 'ok'), (60, 'ok'),

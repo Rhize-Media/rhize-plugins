@@ -25,7 +25,7 @@ def make(tmp_path, turn='task', *, kind='new_task', action='implement', domain='
     receipts, root = tmp_path / 'receipts', tmp_path / 'pilot'
     payload = {'prompt': 'invented fixture ' + turn, 'session_id': 'session-' + turn, 'turn_id': turn}
     receipt, _ = workflow.opportunity(payload, 'codex', receipts,
-        {'decisionPilot': {'enabled': True, 'mode': 'shadow', 'cohort': 'v2'}})
+        {'decisionPilot': {'enabled': True, 'mode': 'shadow', 'cohort': 'v2'}}, native_hook=True)
     packets.capture_request_snapshot(receipts, receipt, payload)
     evidence = {'schemaVersion': context.SCHEMA, 'opportunityId': receipt['opportunityId'],
                 'promptHash': receipt['promptHash'], 'sessionHash': receipt['sessionHash'],
@@ -102,7 +102,8 @@ def test_unusable_labels_are_skipped_and_counted_by_reason(tmp_path):
     result = labels.replay_cases(receipts, root, POLICY)
     assert {c['case_id'] for c in result['cases']} == {good['opportunityId'], human_only['opportunityId']}
     assert result['provenance']['skipped'] == {
-        'choice_not_explicit': 1, 'snapshot_missing': 1, 'context_or_snapshot_invalid': 1,
+        # A deleted file from a receipt that sealed its hash is invalid, just like a corrupt file.
+        'choice_not_explicit': 1, 'context_or_snapshot_invalid': 2,
         'label_contradicts_exclusions': 1}
     # Policy decides which bases count: with human-only acceptance every AI label is skipped.
     strict = labels.replay_cases(receipts, root, {'schema': labels.POLICY_SCHEMA, 'acceptedBases': [labels.HUMAN]})

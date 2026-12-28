@@ -22,7 +22,7 @@ SCHEMA = "rhize-receipt-manifest-v1"
 FINGERPRINT_FILE_LIMIT = 16 << 20
 RESEARCH_SOURCES = {
     "evals/typed-decision/pilot_cycle.py": "669b5496264bac9d3d23a66138f56b9dbcb63d4fa54447fa347a1f7dde765e21",
-    "rhize-context-manager/scripts/workflow_selection.py": "f19018873788ce0984129cac56bff29812cd9d72ad984066501085b08f260b0e",
+    "rhize-context-manager/scripts/workflow_selection.py": "174343040a4c0b49a3c96623aa4cac67ae38569ec1282e16e34c61e506eb1aac",
 }
 
 

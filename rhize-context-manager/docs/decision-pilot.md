@@ -118,6 +118,27 @@ Neither consultation nor stage receipts are human correctness labels.
 
 ## Source-bound request context and capture errors
 
+The Context Manager recorder owns request capture. Since 0.58.2 a fresh shadow-v2
+opportunity publishes the receipt only after the private write under its lock. The
+v2 receipt binds the capture kind and digest or records `capture_failed`. First writer
+wins. A later hook cannot turn a direct submission into a native request. A crash
+before publication can leave an orphan that no subsequent receipt may adopt.
+
+Direct API calls seal the bounded, redacted caller submission under
+`request-context/submissions/ID.json`. The caller may have summarized the task.
+Only a valid scheduled enum permits a later same-session reference to this artifact.
+Its text stays out of scoring, advice and labeling. The current native request may
+still be scored, while the labeler defers a packet requiring non-native history.
+
+For a missing legacy snapshot, explicit capture failure or absent earlier enum without
+dependent evidence, Context Manager freezes the requested links in the current receipt.
+It records the current enum, returns `requestContextStatus: incomplete`, and withholds
+measurement and advice. The next turn can reference this turn's own native evidence.
+Links are one level deep. After interruption only the same ordered IDs can finish this
+capture. A later arrival cannot upgrade a frozen gap. Conflicting IDs, a missing
+previously sealed file, a hold, a malformed record or a different host/session stop
+the link. Preserve the evidence and diagnose the original capture. Never backfill.
+
 Fresh v2 native hooks write immutable `request-snapshots/ID.json` sidecars beside `receipts`.
 Requests are redacted before persistence, limited to the existing request budget, and bound to
 opportunity, prompt, session, selector and source receipt hashes. Directories are private (0700),
@@ -133,15 +154,15 @@ python3 scripts/workflow_selection.py context --id OPPORTUNITY_ID \
   --context-id EARLIER_OPPORTUNITY_ID
 ```
 
-Repeat `--context-id` at most four times. Each link requires an earlier sealed request and valid
-context in the same native session; it creates a separate immutable request-context sidecar.
+Repeat `--context-id` at most four times. Complete native links require earlier sealed requests
+and valid context in the same session and use a separate immutable request-context sidecar.
 These links supply labeling context, not continuation inheritance. Assistant plans and routing
 results are never copied into label input. A request such as “proceed” without verifiable material
 user context can still require abstention; adding a link does not prove adequate context.
 
 The labeler independently verifies native transcript identity, request hash, timestamps and
 redacted content before using snapshots. Native hosts may publish the matching user turn after the pre-decision hook snapshot. Publication lag is allowed only within the existing 60-second window around the hook observation; exact native session, raw request hash and redacted content must still match. Snapshot creation must still precede context and decision artifacts. Missing snapshots retain the existing user-only
-transcript fallback and earliest-pilot cutoff. Present but invalid snapshots never silently fall
+transcript fallback and earliest-pilot cutoff only for legacy receipts without a capture marker. Present but invalid snapshots never silently fall
 back. Private provenance records the source references and context hashes; exposure stays unknown,
 not claimed blind. Symlink, FIFO, oversized and unavailable sources defer with bounded error codes.
 

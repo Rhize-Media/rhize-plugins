@@ -603,6 +603,9 @@ def prepare_cases(root, receipts, index_factory, ledger, taxonomy_sha, config):
         except OSError:
             contexts[row['id']] = 'context_unavailable'
         except (ValueError, KeyError, TypeError) as exc:
+            if str(exc) in ('request_context_non_native', 'request_context_incomplete'):
+                contexts[row['id']] = 'context_missing'
+                continue
             contexts[row['id']] = ('context_snapshot_late' if str(exc) in ('request_snapshot_late',
                                     'request_snapshot_post_decision', 'request_context_late')
                                    else 'context_binding_mismatch')

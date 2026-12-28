@@ -2,6 +2,11 @@
 
 ## Verified facts
 
+- 2026-12-28. Scheduled direct submissions can bypass native prompt hooks. Context Manager
+  0.58.2 binds the origin at receipt creation and records historical gaps explicitly.
+  An incomplete turn keeps its own enum for the next link. Verify adoption on a natural
+  scheduled run after host reload. Preserve prior receipts and frozen research runtimes.
+
 - 2026-12-27. A watchdog that matches filenames can miss a valid closeout and accept an incomplete file. Verify the exact same bytes under the canonical and alternate names using the actual reader. Check publication safety at the writer and record business outcomes separately.
 
 - 2026-12-22. A Claude relay can reach the prompt hook before the native metadata flag is available. Codex can send several prompt events before a single completion. Filter prospective study inputs at submission and keep ambiguous completed turns out of independent review.

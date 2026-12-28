@@ -494,6 +494,12 @@ coverage plus a deduplicated daily review packet. The explicit `decision_measure
 records real exit status, duration and output hashes without turning a passed check into task
 acceptance. Human adjudication and native host reload/trust remain separate requirements.
 
+Fresh shadow-v2 receipts record whether the request came from a native hook, a direct
+submission, or a failed capture. A direct submission may be a scheduler summary. Its private
+copy can verify a scheduled reference but never supplies user text for scoring or labeling.
+An incomplete historical link preserves the new turn's own context and defers measurement.
+See [request provenance and recovery](docs/decision-pilot.md#source-bound-request-context-and-capture-errors).
+
 Fresh v2 hooks also seal a bounded, redacted original request in a private snapshot before
 consultation. Add up to four `--context-id EARLIER_OPPORTUNITY_ID` flags to the enum `context`
 command when an earlier user request supplies material context; links require verified earlier

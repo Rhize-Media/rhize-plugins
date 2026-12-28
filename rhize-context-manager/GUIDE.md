@@ -477,6 +477,14 @@ unavailable coding-agent token counts. Use the daily packet to inspect distinct 
 explicit human adjudication only after reviewing the original task. See the [v2 lifecycle and
 evidence contract](docs/decision-pilot.md) before opting in.
 
+For scheduled work, submit the request once through the shared recorder and record
+`scheduled` on that same opportunity. A later `requestContextStatus` of
+`scheduled_submission` means the scheduler reference was verified. Only the current
+native request can be scored. If the status is `incomplete`, continue the task with the
+saved enum and leave that turn unscored. Keep every original link on a retry. A missing
+historical request cannot be recreated. Investigate a binding error against the original
+files before proceeding with measurement. Never rerun a job to repair a measurement.
+
 Fresh v2 hooks also seal a bounded, redacted original request in a private snapshot before
 consultation. Add up to four `--context-id EARLIER_OPPORTUNITY_ID` flags to the enum `context`
 command when an earlier user request supplies material context; links require verified earlier

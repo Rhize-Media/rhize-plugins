@@ -19,6 +19,7 @@ import time
 from datetime import datetime, timezone
 
 SCHEMA = 'rhize-workflow-selection-v1'
+CAPTURE_SCHEMA = 'rhize-workflow-selection-v2'
 MAX_INPUT = 65536
 MAX_RECEIPT = 131072
 DEFAULT_ROOT = Path(os.environ.get('XDG_DATA_HOME', str(Path.home() / '.local/share'))) / 'rhize/workflow-selection'
@@ -78,12 +79,18 @@ def laya_advice(decision_type, result, field, note):
                     'basis': 'laya-advise', 'note': note}
 
 
+def _advice_snapshot(root, identity):
+    from workflow_context_packet import link_status, load_request_snapshot
+    from workflow_task_context import receipt_for
+    if link_status(root, receipt_for(root, identity)) != 'incomplete':
+        return load_request_snapshot(root, identity)
+
+
 def workflow_advice(root, identity):
     """Advisory workflow-fit recommendation for a frozen context, or None. Never raises."""
     try:
         import decision_pilot_v2 as pilot
-        from workflow_context_packet import load_request_snapshot
-        snapshot = load_request_snapshot(root, identity)
+        snapshot = _advice_snapshot(root, identity)
         if not isinstance(snapshot, dict) or not isinstance(snapshot.get('originalRequest'), str):
             return None
         result = _advice().advise('workflow-fit', snapshot['originalRequest'], pilot.ADVICE_CANDIDATES, identity,
@@ -106,7 +113,6 @@ def record_advice_outcome(decision, key, chosen):
 def recommend_procedure(root, identity, hits):
     """Advisory procedure-pick over procedural-memory recall hits; returns the CLI output dict."""
     from workflow_task_context import receipt_for
-    from workflow_context_packet import load_request_snapshot
     advice = _advice()
     receipt_for(root, identity)
     candidates = []
@@ -124,7 +130,7 @@ def recommend_procedure(root, identity, hits):
     if not candidates:
         raise ValueError('recommend-procedure needs at least one valid hit')
     try:
-        snapshot = load_request_snapshot(root, identity)
+        snapshot = _advice_snapshot(root, identity)
     except (OSError, ValueError, KeyError, TypeError):
         snapshot = None
     if not isinstance(snapshot, dict) or not isinstance(snapshot.get('originalRequest'), str):
@@ -191,7 +197,7 @@ def locked_update(root, identity, update):
         return value, changed
 
 
-def opportunity(payload, host, root, config):
+def opportunity(payload, host, root, config, *, native_hook=False):
     prompt = payload.get('prompt')
     session = payload.get('session_id') or payload.get('thread_id')
     if not isinstance(prompt, str) or not isinstance(session, str) or not prompt or len(prompt) > 16384:
@@ -212,9 +218,12 @@ def opportunity(payload, host, root, config):
         index, _ = locked_update(root / 'identities', base, slot)
         identity = index['current']
     def replay(old):
+        if old.get('decisionPilot') == 'shadow-v2':
+            from workflow_context_packet import capture_kind
+            capture_kind(old)
         if native_turn and old.get('decisionPilot') == 'shadow-v2' and any(
                 old.get(key) != expected for key, expected in {
-                    'schemaVersion': SCHEMA, 'opportunityId': identity, 'host': host,
+                    'opportunityId': identity, 'host': host,
                     'promptHash': digest(prompt), 'sessionHash': digest(session),
                     'taskHash': digest(task), 'identityMode': 'native-turn'}.items()):
             raise NativeBindingChanged(identity)
@@ -240,7 +249,27 @@ def opportunity(payload, host, root, config):
     result['recommendation'] = 'consult_catalog_before_substantial_work'
     result['capabilityStatus'] = 'lookup_not_requested'
     result['lookupDurationMs'] = round((time.monotonic() - started) * 1000, 3)
-    return locked_update(root, identity, lambda old: replay(old) if old else (result, True))
+    def create(old):
+        if old is not None:
+            return replay(old)
+        if result.get('decisionPilot') == 'shadow-v2':
+            result['schemaVersion'] = CAPTURE_SCHEMA
+            try:
+                from workflow_context_packet import capture_fresh
+                result['requestCapture'] = capture_fresh(root, result, payload, native_hook)
+            except Exception:
+                # Publish a durable gap even when private storage is unavailable.
+                result['requestCapture'] = {'kind': 'capture_failed'}
+        return result, True
+    receipt, fresh = locked_update(root, identity, create)
+    if fresh and not native_hook and receipt.get('requestCapture', {}).get('kind') == 'capture_failed':
+        print('request_capture_unavailable', file=sys.stderr)
+        try:
+            from workflow_task_context import diagnostic_context
+            diagnostic_context(root, identity, 'request_capture_unavailable', digest('capture_failed'))
+        except Exception:
+            print('request_capture_diagnostic_unavailable', file=sys.stderr)
+    return receipt, fresh
 
 
 def detect_host(payload, env, explicit='unknown'):
@@ -299,6 +328,7 @@ def hook_message(receipt):
             '[--exclude EXCLUSION] [--parent-id PRIOR_OPPORTUNITY_ID] [--prebound-family content|general]. '
             'When this request refers to earlier task requests, add --context-id EARLIER_OPPORTUNITY_ID (up to four); '
             'these private request links preserve context without changing routing ancestry. '
+            'If requestContextStatus is incomplete, continue the task without scoring or retrying with fewer links. '
             'KIND: new_task, changed_intent, continuation, status, approval, context_update, background_observer, '
             'summarizer, tool_callback, worker_handback, scheduled, unknown. ACTION: create, revise, investigate, '
             'implement, review, validate, research, explain, handoff, unknown. DOMAIN: content, software, operations, '
@@ -455,7 +485,10 @@ def report(root):
     for path in paths[:10000]:
         try:
             value = read_json(path)
-            if value.get('schemaVersion') != SCHEMA: raise ValueError('unknown receipt')
+            if value.get('schemaVersion') not in (SCHEMA, CAPTURE_SCHEMA): raise ValueError('unknown receipt')
+            if value.get('decisionPilot') == 'shadow-v2':
+                from workflow_context_packet import capture_kind
+                capture_kind(value)
             host = value['host']
             eligible = value['classification']['eligible']
             selection = value['selection']
@@ -550,13 +583,16 @@ def main():
             payload = json.loads(raw)
             if not isinstance(payload, dict): raise ValueError('invalid hook input')
             host = detect_host(payload, os.environ, args.host)
-            receipt, fresh = opportunity(payload, host, args.root, config)
+            receipt, fresh = opportunity(payload, host, args.root, config, native_hook=True)
             operational = False
-            warning = None
+            warning = ('request_capture_unavailable' if receipt and not fresh and
+                       receipt.get('requestCapture', {}).get('kind') in ('direct_submission', 'capture_failed') else None)
             if receipt and fresh and receipt.get('decisionPilot') == 'shadow-v2':
                 try:
-                    from workflow_context_packet import capture_request_snapshot
-                    snapshot = capture_request_snapshot(args.root, receipt, payload)
+                    from workflow_context_packet import load_request_snapshot
+                    snapshot = load_request_snapshot(args.root, receipt['opportunityId'])
+                    if snapshot is None:
+                        raise ValueError('request_capture_unavailable')
                     verified_observer = snapshot['operationalKind'] == 'background_observer'
                     if not verified_observer and os.environ.get('ECC_SKIP_OBSERVE') == '1' and os.environ.get('ECC_HOOK_PROFILE') == 'minimal':
                         from workflow_task_context import diagnostic_context
@@ -627,8 +663,13 @@ def main():
                 except Exception as exc:
                     diagnostic_context(args.root, args.id, 'request_context_unavailable', digest(type(exc).__name__))
                     raise ValueError('request_context_unavailable') from exc
-            context = capture_context(args.root, args.id, value,
+            context = capture_context(args.root, args.id, value, context_ids=args.context_id,
                       seal=lambda c, r: enqueue_v2(c, r, args.root.parent / 'pilot', receipts=args.root))
+            if args.context_id:
+                from workflow_context_packet import link_status
+                status = link_status(args.root, receipt_for(args.root, args.id))
+                if status:
+                    context = {**context, 'requestContextStatus': status}
             advice = workflow_advice(args.root, args.id)
             print(json.dumps({**context, 'layaAdvice': advice} if advice else context))
         elif args.command == 'consult':

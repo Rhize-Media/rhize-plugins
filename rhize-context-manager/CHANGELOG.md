@@ -29,6 +29,9 @@ Entries before 2026-09-03 live in [docs/release/CHANGELOG-history.md](../docs/re
 
 ### Added
 
+- Seal caller-submitted scheduled requests separately from native prompts. Preserve the current turn's context when a historical link is incomplete, defer scoring and reject conflicting retries.
+
+- _2026-12-28_ version bump — 0.58.1 → 0.58.2 (patch); marketplace 2.149.2 → 2.149.3.
 - _2026-12-27_ version bump — 0.58.0 → 0.58.1 (patch); marketplace 2.149.1 → 2.149.2.
 - Remove three Claude-only skill-study hooks from the Codex default hook file; Claude loads the same handlers through a separate manifest-declared file. Preserve all shared hook indices, study scripts and data. The generated inventory and config lint retain Claude-only declarations through the manifest.
 - _2026-12-22_ version bump — 0.57.1 → 0.58.0 (minor); marketplace 2.148.4 → 2.149.0.

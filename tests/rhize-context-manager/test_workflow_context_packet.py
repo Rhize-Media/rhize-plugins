@@ -19,8 +19,10 @@ from workflow_context_packet import (capture_request_snapshot, capture_request_c
 def make(tmp_path, text='Implement a database fix', session='one', turn='one'):
     root = tmp_path / 'receipts'
     payload = {'prompt': text, 'session_id': session, 'turn_id': turn}
-    receipt, fresh = opportunity(payload, 'claude', root,
-                                 {'decisionPilot': {'enabled': True, 'mode': 'shadow', 'cohort': 'v2'}})
+    # The original two-step native API used a v1 receipt without capture state.
+    receipt, fresh = opportunity(payload, 'claude', root, {})
+    receipt.update(decisionPilot='shadow-v2', selectorDigest=digest('previous selector'))
+    (root / (receipt['opportunityId'] + '.json')).write_text(json.dumps(receipt))
     assert fresh
     return root, payload, receipt
 
