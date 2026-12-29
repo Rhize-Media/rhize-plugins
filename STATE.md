@@ -2,6 +2,8 @@
 
 ## Verified facts
 
+- 2026-12-28 Eastern. The December 27 skill-fit host refusal matches the clean-main gate. Start features in linked worktrees. The optional post-checkout warning cannot detect later edits or protect an ongoing run from HEAD changes.
+
 - 2026-12-28. Scheduled direct submissions can bypass native prompt hooks. Context Manager
   0.58.2 binds the origin at receipt creation and records historical gaps explicitly.
   An incomplete turn keeps its own enum for the next link. Verify adoption on a natural

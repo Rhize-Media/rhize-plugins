@@ -6,6 +6,18 @@ rhize-outreach, perplexity-research, rhize-ad-research. Registry:
 `.claude-plugin/marketplace.json`. Start at `START-HERE.md`. Repo is CodeGraph-indexed
 (`.codegraph/`) — see global CLAUDE.md for usage.
 
+## Start feature work
+
+Keep the primary checkout clean on main for Sunday skill-fit. Start from the
+primary with `git worktree add -b feature/name ../.worktrees/name main` and
+work in that directory. Keep the primary HEAD stable during the run, which
+starts Sunday at 18:30 Eastern. If the primary is busy, preserve the work.
+Never switch, stash or reset it on another worker’s behalf.
+
+The optional `.githooks/post-checkout` warns about primary conflicts. Copy it
+to the active hooks directory only if no post-checkout hook already exists.
+It never changes the checkout or admits a run.
+
 ## Curation
 
 A Rhize skill closes a gap an upstream plugin leaves open; it never re-ships one already
